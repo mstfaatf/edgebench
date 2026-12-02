@@ -521,7 +521,9 @@ In the ONNX Runtime test program the label follows the test suite name (see
 new suites accordingly. `npu` tests also share the ctest resource lock `npu`,
 so they run one at a time even with `-j` (the others still run in parallel),
 and have a 300 s timeout (about 8x the slowest one), so a hang is reported as
-a timeout. A test process that crashes prints the exception code on stderr,
+a timeout. In the unit test program, suites ending in `Serial` (a live CPU
+load sample that must see this process's own work) are `RUN_SERIAL`: ctest
+runs nothing else while they run. A test process that crashes prints the exception code on stderr,
 which `--output-on-failure` shows next to ctest's own `***Exception` line.
 Commands per environment:
 

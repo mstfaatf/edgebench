@@ -199,8 +199,10 @@ TEST(LoadAttribution, ProcessListIsReadableAndHoldsThisProcess) {
 // The measuring process's own CPU time is never background load: a thread of this
 // process spinning through the whole sample shows up as own_process_share, not in
 // the load (other test processes running in parallel may of course appear among
-// the top processes under their own names).
-TEST(LoadAttribution, OwnWorkIsNotBackgroundLoad) {
+// the top processes under their own names). The suite runs serially (RUN_SERIAL,
+// engine/CMakeLists.txt): with other tests on every core the spinning thread may
+// not get the CPU time the lower bound expects.
+TEST(LoadAttributionSerial, OwnWorkIsNotBackgroundLoad) {
     const eb::LoadProbe probe = eb::start_load_probe();
     std::atomic<bool> stop{false};
     std::thread spin([&stop] {

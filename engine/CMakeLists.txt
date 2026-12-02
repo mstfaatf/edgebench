@@ -157,8 +157,12 @@ if(EDGEBENCH_BUILD_TESTS)
     EDGEBENCH_SCHEMA_DIR="${PROJECT_SOURCE_DIR}/schemas"
     EDGEBENCH_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
   edgebench_set_warnings(edgebench_tests)
+  # Suites ending in "Serial" measure how this process's own CPU work shows up in a
+  # live system sample; tests running in parallel would take the cores they need.
   gtest_discover_tests(edgebench_tests DISCOVERY_MODE PRE_TEST
-    PROPERTIES LABELS unit)
+    TEST_FILTER "-*Serial.*" PROPERTIES LABELS unit)
+  gtest_discover_tests(edgebench_tests DISCOVERY_MODE PRE_TEST
+    TEST_FILTER "*Serial.*" PROPERTIES LABELS unit RUN_SERIAL TRUE)
 
   # Loads ONNX Runtime from the given DLL first, then runs the loader; used by the
   # foreign-module tests.
