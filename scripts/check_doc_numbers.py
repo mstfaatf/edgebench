@@ -60,6 +60,7 @@ ACCURACY_ROWS = (
     ("int8_npu", "INT8", "NPU (strict)", "INT8"),
     ("int8_folded_npu", "INT8 folded", "NPU (strict)", "INT8"),
     ("fp32_npu_fp16", "FP32 file", "NPU (strict)", "FP16"),
+    ("fp32_folded_npu_fp16", "FP32 folded file", "NPU (strict)", "FP16"),
     ("int8_npu_b8", "INT8", "NPU (strict)", "INT8"),
     ("int8_folded_npu_b8", "INT8 folded", "NPU (strict)", "INT8"),
 )

@@ -79,13 +79,13 @@ def published():
 
 def test_published_results_validate(published):
     results = va.validate_directory(sorted(PUBLISHED.glob("*.json")))
-    assert len(results) == 28
+    assert len(results) == 31
     assert {str(p): i for p, i in results.items() if i} == {}
 
 
 def test_published_runs_cover_the_plan(published):
     runs = {k: v for k, v in published.items() if v["kind"] == "run"}
-    assert len(runs) == 27
+    assert len(runs) == 30
     manifest = {f.file: f for f in reg.read_manifest()[0]}
     eval_full_sha = hashlib.sha256(EVAL_FULL.read_bytes()).hexdigest()
     for run_id, r in runs.items():

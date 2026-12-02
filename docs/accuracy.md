@@ -14,10 +14,10 @@ The time-series autoencoder is evaluated as an anomaly detector instead
 |---|---|---|
 | CPU | FP32, FP32 folded, INT8, INT8 folded of each model | ONNX Runtime 1.32.0 CPU EP, 4 intra-op threads, sequential, all graph optimizations |
 | NPU | INT8, INT8 folded | QNN HTP (QNN EP 2.8.0, QNN 2.52.0), strict mode: `session.disable_cpu_ep_fallback = 1`, so session creation fails if any node would run on the CPU; burst performance mode |
-| NPU, FP16 compute | the FP32 (external normalization) file | as above, plus `enable_htp_fp16_precision = 1`: the FP32 file is computed in **FP16** on the HTP. This is not FP32 on the NPU |
+| NPU, FP16 compute | the FP32 and FP32 folded files | as above, plus `enable_htp_fp16_precision = 1`: the FP32 file is computed in **FP16** on the HTP. This is not FP32 on the NPU |
 | NPU, batch 8 | INT8, INT8 folded at batch 8 | as the NPU row, at the batch size the HTP computes differently from batch 1 ([Batch 8 on the NPU](#batch-8-on-the-npu)) |
 
-27 runs: 12 on the CPU, 15 on the NPU. Every strict NPU session was created; no
+30 runs: 12 on the CPU, 18 on the NPU. Every strict NPU session was created; no
 model was refused. The unpruned INT8 files give bit-identical outputs to the
 pruned ones ([models.md](models.md#pruning)) and are not evaluated separately.
 
@@ -80,6 +80,7 @@ ImageNetV2 eval-full, 10,000 images.
 | MobileNetV2 | INT8 | NPU (strict) | INT8 | 4 | 59.13 (58.16-60.09) | 81.80 (81.03-82.54) |
 | MobileNetV2 | INT8 folded | NPU (strict) | INT8 | 4 | 59.33 (58.36-60.29) | 81.72 (80.95-82.47) |
 | MobileNetV2 | FP32 file | NPU (strict) | **FP16** | 8 | 59.50 (58.53-60.46) | 81.91 (81.14-82.65) |
+| MobileNetV2 | FP32 folded file | NPU (strict) | **FP16** | 8 | 59.49 (58.52-60.45) | 81.92 (81.15-82.66) |
 | MobileNetV2 | INT8 | NPU (strict) | INT8 | 8 | 59.14 (58.17-60.10) | 81.82 (81.05-82.56) |
 | MobileNetV2 | INT8 folded | NPU (strict) | INT8 | 8 | 59.29 (58.32-60.25) | 81.72 (80.95-82.47) |
 | ResNet-18 | FP32 | CPU | FP32 | 8 | 57.28 (56.31-58.25) | 79.89 (79.09-80.66) |
@@ -89,6 +90,7 @@ ImageNetV2 eval-full, 10,000 images.
 | ResNet-18 | INT8 | NPU (strict) | INT8 | 4 | 57.21 (56.24-58.18) | 79.81 (79.01-80.59) |
 | ResNet-18 | INT8 folded | NPU (strict) | INT8 | 4 | 57.27 (56.30-58.24) | 79.86 (79.06-80.63) |
 | ResNet-18 | FP32 file | NPU (strict) | **FP16** | 8 | 57.29 (56.32-58.26) | 79.88 (79.08-80.65) |
+| ResNet-18 | FP32 folded file | NPU (strict) | **FP16** | 8 | 57.28 (56.31-58.25) | 79.89 (79.09-80.66) |
 | ResNet-18 | INT8 | NPU (strict) | INT8 | 8 | 57.14 (56.17-58.11) | 79.71 (78.91-80.49) |
 | ResNet-18 | INT8 folded | NPU (strict) | INT8 | 8 | 57.27 (56.30-58.24) | 79.82 (79.02-80.60) |
 | EfficientNet-Lite0 | FP32 | CPU | FP32 | 8 | 62.77 (61.82-63.71) | 84.02 (83.29-84.73) |
@@ -98,6 +100,7 @@ ImageNetV2 eval-full, 10,000 images.
 | EfficientNet-Lite0 | INT8 | NPU (strict) | INT8 | 4 | 62.60 (61.65-63.54) | 84.12 (83.39-84.82) |
 | EfficientNet-Lite0 | INT8 folded | NPU (strict) | INT8 | 4 | 62.85 (61.90-63.79) | 84.08 (83.35-84.78) |
 | EfficientNet-Lite0 | FP32 file | NPU (strict) | **FP16** | 8 | 62.78 (61.83-63.72) | 84.03 (83.30-84.73) |
+| EfficientNet-Lite0 | FP32 folded file | NPU (strict) | **FP16** | 8 | 62.76 (61.81-63.70) | 84.05 (83.32-84.75) |
 | EfficientNet-Lite0 | INT8 | NPU (strict) | INT8 | 8 | 62.62 (61.67-63.56) | 84.11 (83.38-84.81) |
 | EfficientNet-Lite0 | INT8 folded | NPU (strict) | INT8 | 8 | 62.80 (61.85-63.74) | 84.10 (83.37-84.80) |
 
@@ -112,6 +115,8 @@ ImageNetV2 eval-full, 10,000 images.
 | EfficientNet-Lite0: CPU FP32 folded vs CPU FP32 | +0.00 | 100.00% | 0 | 0 | 1 |
 | EfficientNet-Lite0: CPU INT8 folded vs CPU INT8 | +0.13 | 95.95% | 91 | 78 | 0.356 |
 | EfficientNet-Lite0: NPU FP16 vs CPU FP32 | +0.01 | 99.74% | 7 | 6 | 1 |
+| EfficientNet-Lite0: NPU FP16 folded vs CPU FP32 folded | -0.01 | 99.80% | 5 | 6 | 1 |
+| EfficientNet-Lite0: NPU FP16 folded vs NPU FP16 | -0.02 | 99.84% | 3 | 5 | 0.727 |
 | EfficientNet-Lite0: NPU INT8 b8 vs NPU INT8 b4 | +0.02 | 99.52% | 14 | 12 | 0.845 |
 | EfficientNet-Lite0: NPU INT8 folded b8 vs NPU INT8 folded b4 | -0.05 | 99.50% | 10 | 15 | 0.424 |
 | MobileNetV2: NPU INT8 vs CPU INT8 | -0.05 | 95.22% | 97 | 102 | 0.777 |
@@ -121,6 +126,8 @@ ImageNetV2 eval-full, 10,000 images.
 | MobileNetV2: CPU FP32 folded vs CPU FP32 | +0.00 | 100.00% | 0 | 0 | 1 |
 | MobileNetV2: CPU INT8 folded vs CPU INT8 | +0.01 | 94.34% | 118 | 117 | 1 |
 | MobileNetV2: NPU FP16 vs CPU FP32 | -0.06 | 99.65% | 4 | 10 | 0.18 |
+| MobileNetV2: NPU FP16 folded vs CPU FP32 folded | -0.07 | 99.68% | 2 | 9 | 0.0654 |
+| MobileNetV2: NPU FP16 folded vs NPU FP16 | -0.01 | 99.75% | 5 | 6 | 1 |
 | MobileNetV2: NPU INT8 b8 vs NPU INT8 b4 | +0.01 | 99.60% | 8 | 7 | 1 |
 | MobileNetV2: NPU INT8 folded b8 vs NPU INT8 folded b4 | -0.04 | 99.48% | 10 | 14 | 0.541 |
 | ResNet-18: NPU INT8 vs CPU INT8 | +0.13 | 96.26% | 68 | 55 | 0.279 |
@@ -130,6 +137,8 @@ ImageNetV2 eval-full, 10,000 images.
 | ResNet-18: CPU FP32 folded vs CPU FP32 | +0.00 | 100.00% | 0 | 0 | 1 |
 | ResNet-18: CPU INT8 folded vs CPU INT8 | +0.04 | 95.04% | 94 | 90 | 0.825 |
 | ResNet-18: NPU FP16 vs CPU FP32 | +0.01 | 99.89% | 3 | 2 | 1 |
+| ResNet-18: NPU FP16 folded vs CPU FP32 folded | +0.00 | 99.82% | 3 | 3 | 1 |
+| ResNet-18: NPU FP16 folded vs NPU FP16 | -0.01 | 99.83% | 2 | 3 | 1 |
 | ResNet-18: NPU INT8 b8 vs NPU INT8 b4 | -0.07 | 98.84% | 24 | 31 | 0.419 |
 | ResNet-18: NPU INT8 folded b8 vs NPU INT8 folded b4 | +0.00 | 99.01% | 16 | 16 | 1 |
 
@@ -148,9 +157,12 @@ What they say:
 - **Folding the normalization is free.** FP32 folded and FP32 external give
   the same top-1 class on all 10,000 images. INT8 folded vs INT8 external
   differ by at most 0.13 points (not significant): they are separately
-  calibrated files, so their predictions differ on 4-6% of images.
+  calibrated files, so their predictions differ on 4-6% of images. On the NPU
+  in FP16, the folded FP32 file is within 0.02 points of the external one
+  (same top-1 class on 99.75-99.84% of images, not significant).
 - **FP16 on the NPU is as accurate as FP32 on the CPU**: within 0.06 points,
-  same top-1 class on 99.65-99.89% of images, not significant.
+  same top-1 class on 99.65-99.89% of images, not significant. The folded
+  files show the same (within 0.07 points, 99.68-99.82%, not significant).
 - **Batch 8 on the NPU is a different computation with the same accuracy**
   ([below](#batch-8-on-the-npu)).
 

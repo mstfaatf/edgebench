@@ -25,6 +25,26 @@ first convolution, so the model takes [0, 1] input and the timed run includes
 whatever the fold adds). Only results with the same normalization placement
 measure the same work ([models.md](models.md#normalization-folded-models)).
 
+### Which model file each published result uses
+
+| Model | CPU FP32 | CPU INT8 | NPU INT8 | NPU FP16 |
+|---|---|---|---|---|
+| MobileNetV2, ResNet-18, EfficientNet-Lite0 | `fp32_folded` | `int8_folded` | `int8_folded` | `fp32_folded` (FP16 compute) |
+| Conv1D autoencoder | `fp32` | `int8` | `int8` | `fp32` (FP16 compute) |
+
+The image models use their **normalization-folded** files in every cell: the
+model takes [0, 1] pixels and does the normalization itself, so each number
+covers the whole computation from pixels to logits, on the CPU and the NPU
+alike, and all four cells of a model start from the same input. The folded files
+have the same eval-full accuracy as the external ones on both providers
+([accuracy.md](accuracy.md)). On the NPU the folded INT8 file is also faster
+than the external one, although it does more work
+([npu.md](npu.md#folded-and-external-int8-latency)); on the CPU the two are
+within 2%. The external INT8 files are measured as well, at batch 1 on both
+providers, as a secondary configuration. The autoencoder has one variant: its
+normalization constants are statistics of one series, not a property of the
+input format, so there is nothing to fold.
+
 Latency is only half of a CPU vs NPU comparison: the two devices compute an
 INT8 model with different kernels, so their outputs differ. The accuracy of
 every variant on each device, and whether the NPU's accuracy on the same INT8

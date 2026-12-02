@@ -7,8 +7,8 @@ Runs (pruned files only; the unpruned references give bit-identical outputs):
 - QNN HTP (NPU), strict mode (CPU fallback disabled): INT8 external and INT8
   folded;
 - QNN HTP, strict mode, FP16 compute (``enable_htp_fp16_precision=1``) on the
-  FP32 external file. A strict session the EP refuses is recorded as a
-  ``refused`` result;
+  FP32 external and the FP32 folded file. A strict session the EP refuses is
+  recorded as a ``refused`` result;
 - QNN HTP, strict mode, INT8 external and INT8 folded at batch 8 (``*_npu_b8``):
   the batch size the default graph finalization computes differently from
   batch 1 (docs/npu.md, "Batch size and INT8 outputs"), measured as it is.
@@ -92,7 +92,8 @@ def planned_runs() -> list[Run]:
             runs.append(Run(f"{m}_{v}_cpu", m, v, "cpu", "int8" if v.startswith("int8") else "fp32"))
         for v in ("int8", "int8_folded"):
             runs.append(Run(f"{m}_{v}_npu", m, v, "npu", "int8", dict(QNN_BASE)))
-        runs.append(Run(f"{m}_fp32_npu_fp16", m, "fp32", "npu", "fp16", {**QNN_BASE, **FP16}))
+        for v in ("fp32", "fp32_folded"):
+            runs.append(Run(f"{m}_{v}_npu_fp16", m, v, "npu", "fp16", {**QNN_BASE, **FP16}))
         for v in ("int8", "int8_folded"):
             runs.append(Run(f"{m}_{v}_npu_b8", m, v, "npu", "int8", dict(QNN_BASE), batch=8))
     return runs
@@ -118,6 +119,11 @@ def comparison_plan() -> list[tuple[str, str, str, str]]:
              "accuracy?", f"{m}_int8_folded_cpu", f"{m}_int8_cpu"),
             (f"{m}: NPU FP16 vs CPU FP32", "What does FP16 compute on the NPU cost against FP32 "
              "on the CPU (same FP32 file)?", f"{m}_fp32_npu_fp16", f"{m}_fp32_cpu"),
+            (f"{m}: NPU FP16 folded vs CPU FP32 folded", "What does FP16 compute on the NPU cost "
+             "against FP32 on the CPU (same FP32 file, normalization folded)?",
+             f"{m}_fp32_folded_npu_fp16", f"{m}_fp32_folded_cpu"),
+            (f"{m}: NPU FP16 folded vs NPU FP16", "Does folding the normalization change FP16 "
+             "accuracy on the NPU?", f"{m}_fp32_folded_npu_fp16", f"{m}_fp32_npu_fp16"),
             (f"{m}: NPU INT8 b8 vs NPU INT8 b4", "Does batch 8, which the NPU computes differently "
              "from batch 1, change accuracy against batch 4, which it computes exactly like batch "
              "1 (same INT8 variant, external normalization)?", f"{m}_int8_npu_b8",
