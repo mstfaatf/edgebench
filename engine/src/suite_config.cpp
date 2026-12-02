@@ -322,6 +322,7 @@ struct RawConfiguration {
     std::string source;
     std::string pointer;
     bool sustained = false;  // a sustained-load leg, not a planned run
+    bool probe = false;      // the thermal probe, not a planned run
     double duration_s = 0;
 };
 
@@ -406,8 +407,10 @@ std::string_view to_string(Rotation rotation) {
 }
 
 const std::vector<std::string>& gate_check_names() {
-    static const std::vector<std::string> names = {"power", "sleep",  "npu_users",
-                                                   "idle",  "doctor", "sustained_load"};
+    static const std::vector<std::string> names = {"power",           "sleep",
+                                                   "npu_users",       "idle",
+                                                   "doctor",          "thermal_baseline",
+                                                   "sustained_load",  "thermal_recovery"};
     return names;
 }
 
@@ -422,6 +425,16 @@ std::vector<SustainedLegSpec> PreflightSettings::default_sustained_legs() {
     npu.identity.precision = "int8";
     npu.duration_s = 120;
     return {cpu, npu};
+}
+
+ThermalProbeSpec default_thermal_probe() {
+    ThermalProbeSpec spec;
+    spec.identity.model = "resnet18";
+    spec.identity.provider = ProviderKind::cpu;
+    spec.identity.precision = "fp32";
+    spec.identity.batch = 1;
+    spec.duration_s = 10;
+    return spec;
 }
 
 bool is_valid_suite_name(std::string_view name) {
@@ -492,6 +505,8 @@ RunConfig to_run_config(const ResolvedConfiguration& c, const fs::path& output_d
     r.process_priority = c.params.process_priority;
     r.warmup = c.params.warmup;
     r.iterations = c.params.iterations;
+    if (c.calibrated_duration_s > 0)
+        r.duration_s = c.calibrated_duration_s;
     r.trials = c.params.trials;
     r.cooldown_ms = c.params.trial_cooldown_ms;
     r.load_sample_ms = c.params.load_sample_ms;
@@ -527,6 +542,7 @@ RunConfig cache_build_config(const ResolvedConfiguration& c, const fs::path& out
     RunConfig r = to_run_config(c, output_dir, name, ep_cache_dir);
     r.trials = 1;
     r.iterations = 1;
+    r.duration_s.reset();  // a fixed, minimal build; never sized by duration
     r.warmup = 0;
     r.cooldown_ms = 0;
     r.load_sample_ms = 0;
@@ -551,8 +567,6 @@ std::vector<std::string> run_arguments(const RunConfig& c) {
                                   std::string(cli_name(c.binding)),
                                   "--warmup",
                                   std::to_string(c.warmup),
-                                  "--iterations",
-                                  std::to_string(c.iterations),
                                   "--trials",
                                   std::to_string(c.trials),
                                   "--cooldown-ms",
@@ -561,6 +575,10 @@ std::vector<std::string> run_arguments(const RunConfig& c) {
                                   std::to_string(c.load_sample_ms),
                                   "--output-dir",
                                   path_to_utf8(c.output_dir)};
+    if (c.duration_s)
+        a.insert(a.end(), {"--duration-s", format_seconds(*c.duration_s)});
+    else
+        a.insert(a.end(), {"--iterations", std::to_string(c.iterations)});
     if (c.process_priority != ProcessPriority::normal)
         a.insert(a.end(), {"--process-priority", std::string(to_string(c.process_priority))});
     if (c.name)
@@ -621,7 +639,8 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
     rd.only_keys(doc, "",
                  {"suite_config_version", "name", "description", "output_dir", "models_dir",
                   "models", "configurations", "matrix", "defaults", "overrides", "repetitions",
-                  "rotation", "cooldown_s", "preflight", "in_flight", "retry_flagged"});
+                  "rotation", "cooldown_s", "preflight", "thermal_probe", "in_flight",
+                  "retry_flagged"});
     for (const char* key : {"suite_config_version", "name", "output_dir", "models"}) {
         if (!doc.contains(key))
             rd.add("", std::string("missing required key '") + key + "'");
@@ -711,7 +730,7 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
             plan.retry_flagged = *n;
         }
     }
-    std::vector<RawConfiguration> legs;  // resolved with the configurations below
+    std::vector<RawConfiguration> extra;  // legs and the thermal probe: resolved below, not planned runs
     if (doc.contains("preflight") && rd.is_object(doc["preflight"], "/preflight")) {
         const json& p = doc["preflight"];
         rd.only_keys(p, "/preflight",
@@ -731,9 +750,13 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
             rd.is_object(p["sustained_load"], "/preflight/sustained_load")) {
             const json& s = p["sustained_load"];
             const std::string at = "/preflight/sustained_load";
-            rd.only_keys(s, at, {"legs", "window_s", "max_drift_ratio"});
+            rd.only_keys(s, at, {"legs", "window_s", "mode"});
             number(s, "window_s", at, 1, 3600, plan.preflight.sustained_window_s);
-            number(s, "max_drift_ratio", at, 0, 10, plan.preflight.sustained_max_drift_ratio);
+            if (s.contains("mode")) {
+                if (auto m = rd.choice(s["mode"], ptr(at, "mode"), {"characterize", "off"}))
+                    plan.preflight.sustained_load_mode =
+                        *m == "off" ? SustainedLoadMode::off : SustainedLoadMode::characterize;
+            }
             if (s.contains("legs") && rd.is_array(s["legs"], ptr(at, "legs"), true)) {
                 plan.preflight.sustained_legs.clear();
                 for (std::size_t i = 0; i < s["legs"].size(); ++i) {
@@ -781,6 +804,43 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
             if (auto b = rd.boolean(p["fail_on_warn"], "/preflight/fail_on_warn"))
                 plan.preflight.fail_on_warn = *b;
         }
+        const auto baseline_it = std::find(plan.preflight.checks.begin(),
+                                           plan.preflight.checks.end(), "thermal_baseline");
+        const auto recovery_it = std::find(plan.preflight.checks.begin(),
+                                           plan.preflight.checks.end(), "thermal_recovery");
+        if (recovery_it != plan.preflight.checks.end() &&
+            (baseline_it == plan.preflight.checks.end() || baseline_it > recovery_it)) {
+            rd.add("/preflight/checks",
+                   "'thermal_recovery' needs 'thermal_baseline' earlier in the list",
+                   "thermal_recovery_without_baseline");
+        }
+    }
+
+    // thermal_probe (top-level): the probe thermal_baseline, thermal_recovery and the
+    // in-suite monitor all use, so every measurement is comparable.
+    ThermalProbeSpec probe_spec = default_thermal_probe();
+    if (doc.contains("thermal_probe") && rd.is_object(doc["thermal_probe"], "/thermal_probe")) {
+        const json& t = doc["thermal_probe"];
+        const std::string at = "/thermal_probe";
+        rd.only_keys(t, at,
+                    {"model", "path", "provider", "precision", "batch", "variant", "npu_fp16",
+                     "htp_performance_mode", "duration_s", "tolerance_ratio", "wait_s",
+                     "max_wait_s", "interval_min"});
+        if (t.contains("model") == t.contains("path") && t.contains("model"))
+            rd.add(at, "give at most one of 'model' and 'path'");
+        for (auto it = t.begin(); it != t.end(); ++it) {
+            if (contains(kIdentityKeys, it.key()))
+                read_identity_key(rd, it.value(), ptr(at, it.key()), it.key(), probe_spec.identity);
+        }
+        if (t.contains("path")) {
+            if (auto s = rd.string(t["path"], ptr(at, "path")))
+                probe_spec.path = *s;
+        }
+        number(t, "duration_s", at, 1, 300, probe_spec.duration_s);
+        number(t, "tolerance_ratio", at, 0, 1, plan.thermal_probe_settings.tolerance_ratio);
+        number(t, "wait_s", at, 1, 3600, plan.thermal_probe_settings.wait_s);
+        number(t, "max_wait_s", at, 0, 86400, plan.thermal_probe_settings.max_wait_s);
+        number(t, "interval_min", at, 0.1, 1440, plan.thermal_probe_settings.interval_min);
     }
 
     // Defaults for every configuration: built-in, then cooldown_s, then defaults.
@@ -859,9 +919,11 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
     // Only these models may be used by configurations (legs add their own below).
     const std::size_t configured_models = models.size();
 
-    // The sustained-load legs (only when the check runs): their models need not be
-    // listed in `models`.
-    if (contains(plan.preflight.checks, "sustained_load")) {
+    // The sustained-load legs (only when the check runs its legs): their models
+    // need not be listed in `models`. mode "off" runs nothing, so it needs none
+    // of the legs' models to exist either.
+    if (contains(plan.preflight.checks, "sustained_load") &&
+        plan.preflight.sustained_load_mode != SustainedLoadMode::off) {
         for (std::size_t i = 0; i < plan.preflight.sustained_legs.size(); ++i) {
             const SustainedLegSpec& spec = plan.preflight.sustained_legs[i];
             RawConfiguration leg;
@@ -890,8 +952,41 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
                 need_manifest = true;
                 models.push_back(entry);
             }
-            legs.push_back(std::move(leg));
+            extra.push_back(std::move(leg));
         }
+    }
+
+    // The thermal probe (only when a thermal check runs): its model need not be
+    // listed in `models` either.
+    if (contains(plan.preflight.checks, "thermal_baseline") ||
+        contains(plan.preflight.checks, "thermal_recovery")) {
+        RawConfiguration probe_rc;
+        probe_rc.identity = probe_spec.identity;
+        probe_rc.probe = true;
+        probe_rc.duration_s = probe_spec.duration_s;
+        probe_rc.source = "thermal_probe";
+        probe_rc.pointer = "/thermal_probe";
+        if (probe_spec.path) {
+            ModelEntry entry;
+            entry.name = "thermal-probe";
+            ModelFileEntry file;
+            file.path = (base_dir / from_utf8(*probe_spec.path)).lexically_normal();
+            file.display = *probe_spec.path;
+            file.precision = probe_spec.identity.precision;
+            file.batch = probe_spec.identity.batch;
+            entry.files.push_back(file);
+            models.push_back(entry);
+            probe_rc.identity.model = entry.name;
+        } else if (std::none_of(models.begin(), models.end(), [&](const ModelEntry& m) {
+                       return m.name == probe_spec.identity.model;
+                   })) {
+            ModelEntry entry;
+            entry.name = probe_spec.identity.model;
+            entry.from_manifest = true;
+            need_manifest = true;
+            models.push_back(entry);
+        }
+        extra.push_back(std::move(probe_rc));
     }
 
     // models/manifest.json for manifest models.
@@ -1053,7 +1148,7 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
                     for (const json& pr : precisions)
                         for (const json& b : batches) {
                             const bool npu = p == "npu";
-                            for (const json& extra :
+                            for (const json& npu_combo :
                                  npu ? npu_combos : std::vector<json>{json::object()}) {
                                 RawConfiguration c;
                                 c.source = "matrix";
@@ -1063,7 +1158,7 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
                                 id.provider = *parse_provider(p.get<std::string>());
                                 id.precision = pr.get<std::string>();
                                 id.batch = b.get<int>();
-                                for (auto it = extra.begin(); it != extra.end(); ++it)
+                                for (auto it = npu_combo.begin(); it != npu_combo.end(); ++it)
                                     read_identity_key(rd, it.value(), "/matrix/npu", it.key(), id);
                                 raw.push_back(std::move(c));
                             }
@@ -1140,8 +1235,8 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
     }
 
     const std::size_t planned_count = raw.size();
-    for (RawConfiguration& leg : legs)
-        raw.push_back(std::move(leg));
+    for (RawConfiguration& item : extra)
+        raw.push_back(std::move(item));
 
     // Resolve every configuration.
     std::map<std::string, std::string> seen_ids;  // configuration id -> source
@@ -1153,18 +1248,19 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
         c.source = rc.source;
         c.source_index = index;
         c.params = defaults;
-        if (rc.sustained) {
-            // One continuous trial; the suite sets the iterations from a short calibration.
+        if (rc.sustained || rc.probe) {
+            // One continuous trial, sized by --duration-s from its own measured
+            // time: never a fixed count calibrated from a separate sample.
             c.params = RunParams{};
             c.params.trials = 1;
-            c.params.warmup = 20;
+            c.params.warmup = rc.sustained ? 20 : 5;
             c.params.trial_cooldown_ms = 0;
             c.params.load_sample_ms = 0;
             c.params.cooldown_s = 0;
-            c.sustained_duration_s = rc.duration_s;
+            c.calibrated_duration_s = rc.duration_s;
         }
         for (Override& o : overrides) {
-            if (rc.sustained)
+            if (rc.sustained || rc.probe)
                 break;
             if (matches(o.match, c.identity)) {
                 ++o.match.matched;
@@ -1184,8 +1280,9 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
 
         // The model file.
         const auto model_end =
-            rc.sustained ? models.end()
-                         : models.begin() + static_cast<std::ptrdiff_t>(configured_models);
+            (rc.sustained || rc.probe)
+                ? models.end()
+                : models.begin() + static_cast<std::ptrdiff_t>(configured_models);
         const auto model_it = std::find_if(models.begin(), model_end,
                                            [&](const ModelEntry& m) { return m.name == id.model; });
         if (model_it == model_end) {
@@ -1380,7 +1477,10 @@ LoadOutcome plan_suite(const json& doc, const fs::path& config_file,
         };
         c.configuration_id = sha256_hex(canonical_json(json::parse(c.resolved.dump())));
         if (index >= planned_count) {
-            plan.sustained.push_back(std::move(c));
+            if (rc.probe)
+                plan.thermal_probe = std::move(c);
+            else
+                plan.sustained.push_back(std::move(c));
             continue;
         }
         if (const auto dup = seen_ids.find(c.configuration_id); dup != seen_ids.end()) {

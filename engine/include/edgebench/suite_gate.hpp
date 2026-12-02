@@ -131,6 +131,13 @@ std::vector<double> windowed_p50(std::span<const double> latencies_ms, double wi
 /// fewer than 2 windows.
 std::optional<double> drift_ratio(std::span<const double> series);
 
+/// Whether sustained_load runs its legs at all. Burst latency (what the suite
+/// publishes) is measured from a cool, recovered machine; sustained drift is a
+/// characterization result about the device, recorded for its own sake, and
+/// never a reason to fail the gate (see evaluate_sustained()).
+enum class SustainedLoadMode { characterize, off };
+std::string_view to_string(SustainedLoadMode mode);
+
 /// One continuous run of the sustained-load check.
 struct SustainedLeg {
     std::string label;
@@ -140,10 +147,66 @@ struct SustainedLeg {
     nlohmann::ordered_json details = nlohmann::ordered_json::object();
 };
 
-/// fail if a leg failed, is too short for two windows, or its last window's
-/// p50 is slower than the first by more than `max_drift_ratio`.
-GateResult evaluate_sustained(const std::vector<SustainedLeg>& legs, double window_s,
-                              double max_drift_ratio);
+/// Reports every leg's drift as information, never as a gate failure: `off`
+/// passes without running anything; otherwise `fail` only if a leg's own run
+/// failed, or no legs are configured. A leg whose run succeeded but produced
+/// fewer than two windows (too little data to compute a drift ratio) is
+/// recorded as insufficient_data, not a failure.
+GateResult evaluate_sustained(SustainedLoadMode mode, const std::vector<SustainedLeg>& legs,
+                              double window_s);
+
+// --------------------------------------------------------- thermal baseline
+
+/// One run of the thermal probe: a short, fixed workload (default: ResNet-18
+/// CPU FP32 batch 1) sized by --duration-s, never by a fixed iteration count,
+/// so it is never thrown off by an unrepresentative calibration sample.
+struct ThermalProbeReading {
+    std::optional<std::string> failure;  // the probe's run could not be done
+    double p50_ms = 0;
+    int iterations = 0;
+};
+
+/// A probe with fewer than this many iterations is too little data to trust:
+/// it never counts as "within tolerance" (bursts more measured time is sized
+/// to the probe's duration_s; this only guards an unexpectedly slow model).
+inline constexpr int kMinProbeIterations = 2;
+
+/// probe.p50_ms / baseline_p50_ms - 1; nullopt if the probe failed or there is
+/// no usable baseline.
+std::optional<double> thermal_drift_ratio(const ThermalProbeReading& probe, double baseline_p50_ms);
+
+/// Whether `probe` is within `tolerance_ratio` of the baseline: it did not
+/// fail, has at least kMinProbeIterations, and its drift ratio's magnitude is
+/// at or below the tolerance. A probe with too little data is never within
+/// tolerance (docs/suite.md, "In-flight check").
+bool thermal_within_tolerance(const ThermalProbeReading& probe, double baseline_p50_ms,
+                              double tolerance_ratio);
+
+/// pass: the baseline probe ran and produced at least kMinProbeIterations;
+/// fail otherwise (a run failure, or too little data to trust as a reference).
+GateResult evaluate_thermal_baseline(const ThermalProbeReading& probe);
+
+/// One attempt of the recovery loop: how long was waited since the previous
+/// attempt (or since sustained_load/the baseline ended), and the probe taken
+/// after that wait.
+struct ThermalRecoveryAttempt {
+    double waited_s = 0;
+    ThermalProbeReading probe;
+};
+
+/// pass: some attempt's probe is within tolerance of the baseline (recovered).
+/// fail: there is no baseline, a probe's own run failed, or none of the
+/// attempts recovered (whether because of genuine drift or because every
+/// probe had too little data, which counts as not recovered, never as
+/// passed). Records every attempt, the time to recovery, and the thresholds
+/// used.
+GateResult evaluate_thermal_recovery(double baseline_p50_ms, double tolerance_ratio,
+                                     double max_wait_s,
+                                     const std::vector<ThermalRecoveryAttempt>& attempts);
+
+/// Whether an in-suite periodic probe is due: `elapsed_s` since the last probe
+/// (of any kind) is at least `interval_min` minutes.
+bool thermal_probe_due(double elapsed_s, double interval_min);
 
 // ---------------------------------------------------------------- in flight
 

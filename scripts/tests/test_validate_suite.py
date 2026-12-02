@@ -185,5 +185,7 @@ def test_gate_settings_outside_the_schema_are_rejected(bad):
 def test_the_default_gate_is_the_engines():
     schema = json.loads((REPO / "schemas" / "suite-config.v1.0.0.schema.json").read_text(encoding="utf-8"))
     checks = schema["properties"]["preflight"]["properties"]["checks"]
-    assert tuple(checks["default"]) == vs.GATE_CHECKS
-    assert tuple(checks["items"]["enum"]) == vs.GATE_CHECKS
+    all_checks = tuple(checks["items"]["enum"])
+    assert tuple(checks["default"]) == all_checks  # every check runs by default
+    # every check gates publishability except sustained_load (characterization only)
+    assert vs.GATE_CHECKS == tuple(c for c in all_checks if c != "sustained_load")

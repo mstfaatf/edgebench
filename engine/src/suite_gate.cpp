@@ -454,10 +454,20 @@ std::optional<double> drift_ratio(std::span<const double> series) {
     return series.back() / series.front() - 1.0;
 }
 
-GateResult evaluate_sustained(const std::vector<SustainedLeg>& legs, double window_s,
-                              double max_drift_ratio) {
+std::string_view to_string(SustainedLoadMode mode) {
+    return mode == SustainedLoadMode::off ? "off" : "characterize";
+}
+
+GateResult evaluate_sustained(SustainedLoadMode mode, const std::vector<SustainedLeg>& legs,
+                              double window_s) {
     GateResult g;
     g.name = "sustained_load";
+    if (mode == SustainedLoadMode::off) {
+        g.status = GateStatus::pass;
+        g.summary = "sustained-load characterization is off";
+        g.details = {{"mode", "off"}, {"legs", ojson::array()}};
+        return g;
+    }
     g.status = legs.empty() ? GateStatus::fail : GateStatus::pass;
     ojson out = ojson::array();
     for (const SustainedLeg& leg : legs) {
@@ -474,30 +484,144 @@ GateResult evaluate_sustained(const std::vector<SustainedLeg>& legs, double wind
         d["drift_ratio"] = drift ? ojson(*drift) : ojson(nullptr);
         std::string text;
         if (leg.failure) {
+            // A real execution problem: this is the only thing that can fail the check.
             g.status = GateStatus::fail;
+            d["insufficient_data"] = false;
             text = leg.label + ": " + *leg.failure;
             d["failure"] = *leg.failure;
         } else if (!drift) {
-            g.status = GateStatus::fail;
+            // Characterization only: too little data to compute a drift ratio is
+            // informational, never a gate failure.
+            d["insufficient_data"] = true;
             text = leg.label + ": fewer than two " + std::to_string(static_cast<int>(window_s)) +
-                   " s windows";
+                   " s windows (insufficient data; not gated)";
         } else {
-            char buf[160];
-            std::snprintf(buf, sizeof(buf),
-                          "%s: last window p50 %+.1f%% vs first (%.4g -> %.4g ms)",
-                          leg.label.c_str(), *drift * 100.0, leg.p50_series_ms.front(),
-                          leg.p50_series_ms.back());
+            d["insufficient_data"] = false;
+            char buf[180];
+            std::snprintf(
+                buf, sizeof(buf),
+                "%s: last window p50 %+.1f%% vs first (%.4g -> %.4g ms, informational)",
+                leg.label.c_str(), *drift * 100.0, leg.p50_series_ms.front(),
+                leg.p50_series_ms.back());
             text = buf;
-            if (*drift > max_drift_ratio)
-                g.status = GateStatus::fail;
         }
         g.summary += (g.summary.empty() ? "" : "; ") + text;
         out.push_back(d);
     }
     if (legs.empty())
         g.summary = "no sustained-load legs configured";
-    g.details = {{"max_drift_ratio", max_drift_ratio}, {"window_s", window_s}, {"legs", out}};
+    g.details = {{"mode", "characterize"}, {"window_s", window_s}, {"legs", out}};
     return g;
+}
+
+// --------------------------------------------------------- thermal baseline
+
+std::optional<double> thermal_drift_ratio(const ThermalProbeReading& probe,
+                                          double baseline_p50_ms) {
+    if (probe.failure || baseline_p50_ms <= 0)
+        return std::nullopt;
+    return probe.p50_ms / baseline_p50_ms - 1.0;
+}
+
+bool thermal_within_tolerance(const ThermalProbeReading& probe, double baseline_p50_ms,
+                              double tolerance_ratio) {
+    if (probe.failure || probe.iterations < kMinProbeIterations || baseline_p50_ms <= 0)
+        return false;
+    const double ratio = probe.p50_ms / baseline_p50_ms - 1.0;
+    return std::fabs(ratio) <= tolerance_ratio;
+}
+
+GateResult evaluate_thermal_baseline(const ThermalProbeReading& probe) {
+    GateResult g;
+    g.name = "thermal_baseline";
+    g.details = {{"p50_ms", probe.failure ? ojson(nullptr) : ojson(probe.p50_ms)},
+                 {"iterations", probe.iterations},
+                 {"failure", probe.failure ? ojson(*probe.failure) : ojson(nullptr)}};
+    if (probe.failure) {
+        g.status = GateStatus::fail;
+        g.summary = *probe.failure;
+    } else if (probe.iterations < kMinProbeIterations) {
+        g.status = GateStatus::fail;
+        g.summary = "the baseline probe produced too little data (" +
+                    std::to_string(probe.iterations) + " iteration" +
+                    (probe.iterations == 1 ? "" : "s") +
+                    "; the probe model may be too slow for its configured duration_s)";
+    } else {
+        g.status = GateStatus::pass;
+        char buf[96];
+        std::snprintf(buf, sizeof(buf), "baseline p50 %.4g ms (%d iterations)", probe.p50_ms,
+                      probe.iterations);
+        g.summary = buf;
+    }
+    return g;
+}
+
+GateResult evaluate_thermal_recovery(double baseline_p50_ms, double tolerance_ratio,
+                                     double max_wait_s,
+                                     const std::vector<ThermalRecoveryAttempt>& attempts) {
+    GateResult g;
+    g.name = "thermal_recovery";
+    if (baseline_p50_ms <= 0) {
+        g.status = GateStatus::fail;
+        g.summary = "no thermal baseline available";
+        g.details = {{"baseline_p50_ms", nullptr}, {"probes", ojson::array()}};
+        return g;
+    }
+    ojson probes = ojson::array();
+    double cumulative = 0;
+    std::optional<std::size_t> recovered_at;
+    std::optional<double> recovered_wait_s;
+    for (std::size_t i = 0; i < attempts.size(); ++i) {
+        const ThermalRecoveryAttempt& a = attempts[i];
+        cumulative += a.waited_s;
+        const bool within = thermal_within_tolerance(a.probe, baseline_p50_ms, tolerance_ratio);
+        const std::optional<double> ratio = thermal_drift_ratio(a.probe, baseline_p50_ms);
+        probes.push_back({{"waited_s", a.waited_s},
+                          {"cumulative_wait_s", cumulative},
+                          {"p50_ms", a.probe.failure ? ojson(nullptr) : ojson(a.probe.p50_ms)},
+                          {"iterations", a.probe.iterations},
+                          {"drift_ratio", ratio ? ojson(*ratio) : ojson(nullptr)},
+                          {"within_tolerance", within},
+                          {"failure", a.probe.failure ? ojson(*a.probe.failure) : ojson(nullptr)}});
+        if (!recovered_at && within) {
+            recovered_at = i;
+            recovered_wait_s = cumulative;
+        }
+    }
+    g.details = {{"baseline_p50_ms", baseline_p50_ms},
+                 {"tolerance_ratio", tolerance_ratio},
+                 {"max_wait_s", max_wait_s},
+                 {"probes", probes},
+                 {"recovered", recovered_at.has_value()},
+                 {"time_to_recover_s", recovered_wait_s ? ojson(*recovered_wait_s) : ojson(nullptr)}};
+    if (attempts.empty()) {
+        g.status = GateStatus::fail;
+        g.summary = "no recovery probe was taken";
+    } else if (attempts.back().probe.failure) {
+        g.status = GateStatus::fail;
+        g.summary = "a recovery probe failed: " + *attempts.back().probe.failure;
+    } else if (recovered_at) {
+        g.status = GateStatus::pass;
+        char buf[160];
+        std::snprintf(buf, sizeof(buf),
+                      "recovered after %zu probe%s / %.0f s (within %.0f%% of baseline)",
+                      *recovered_at + 1, *recovered_at == 0 ? "" : "s", *recovered_wait_s,
+                      tolerance_ratio * 100.0);
+        g.summary = buf;
+    } else {
+        g.status = GateStatus::fail;
+        const std::optional<double> last_ratio =
+            thermal_drift_ratio(attempts.back().probe, baseline_p50_ms);
+        char buf[200];
+        std::snprintf(buf, sizeof(buf), "did not recover within %.0f s (last probe %+.1f%% vs baseline)",
+                      max_wait_s, last_ratio ? *last_ratio * 100.0 : 0.0);
+        g.summary = buf;
+    }
+    return g;
+}
+
+bool thermal_probe_due(double elapsed_s, double interval_min) {
+    return elapsed_s >= interval_min * 60.0;
 }
 
 // ---------------------------------------------------------------- in flight

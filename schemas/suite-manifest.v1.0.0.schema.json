@@ -8,7 +8,8 @@
   "required": [
     "suite_manifest_version", "suite", "created_utc", "updated_utc", "status", "tool", "versions", "rotation",
     "repetitions", "validator", "publishable", "not_publishable_reasons", "gate_passed", "gate_lost",
-    "in_flight_wait_s", "preflight_ever_skipped", "preflight", "invocations", "estimate", "counts", "runs"
+    "in_flight_wait_s", "thermal_baseline", "thermal_probes", "thermal_wait_s", "preflight_ever_skipped",
+    "preflight", "invocations", "estimate", "counts", "runs"
   ],
   "properties": {
     "suite_manifest_version": {"const": "1.0.0"},
@@ -62,6 +63,39 @@
     "gate_passed": {"type": "boolean", "description": "Every gate check of the latest pre-flight that was not skipped passed."},
     "gate_lost": {"type": ["string", "null"], "description": "Why the suite stopped when the power state was lost before a run and not restored."},
     "in_flight_wait_s": {"type": "number", "minimum": 0, "description": "Total time waited before runs for the power state or the background load."},
+    "thermal_baseline": {
+      "type": ["object", "null"],
+      "description": "The thermal_baseline check's probe: {p50_ms, iterations, failure, log_file, result_file}; null if it never ran."
+    },
+    "thermal_probes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at_utc", "trigger", "before_run_order_index", "attempt", "p50_ms", "drift_ratio", "within_tolerance",
+          "failure", "log_file", "result_file"
+        ],
+        "properties": {
+          "at_utc": {"$ref": "#/$defs/timestamp"},
+          "trigger": {"enum": ["periodic", "final"]},
+          "before_run_order_index": {"type": ["integer", "null"], "minimum": 0},
+          "attempt": {"type": "integer", "minimum": 1},
+          "p50_ms": {"type": ["number", "null"], "minimum": 0},
+          "drift_ratio": {"type": ["number", "null"]},
+          "within_tolerance": {"type": "boolean"},
+          "failure": {"type": ["string", "null"]},
+          "log_file": {"$ref": "#/$defs/relativePath"},
+          "result_file": {"$ref": "#/$defs/relativePath"}
+        }
+      },
+      "description": "Every in-suite thermal probe (periodic, a recovery retry, or the final one), in order."
+    },
+    "thermal_wait_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Total time spent waiting for in-suite thermal recovery, separate from in_flight_wait_s."
+    },
     "preflight_ever_skipped": {"type": "boolean", "description": "True once any invocation ran with --skip-preflight; it never becomes false again."},
     "preflight": {
       "type": "array",
@@ -146,7 +180,8 @@
         "run_id", "short_id", "configuration_id", "label", "order_index", "repetition", "configuration", "status",
         "attempts", "exit_code", "exit_code_name", "started_utc", "ended_utc", "duration_s", "cooldown_s_before",
         "estimate_s", "output_dir", "result_file", "result_sha256", "log_file", "failure", "validation",
-        "validation_issues", "warnings", "cache_build", "discarded", "in_flight", "retries", "history"
+        "validation_issues", "warnings", "cache_build", "discarded", "in_flight", "retries", "history",
+        "thermally_unverified"
       ],
       "properties": {
         "run_id": {"$ref": "#/$defs/sha256", "description": "SHA256 of the resolved configuration plus the repetition."},
@@ -209,6 +244,10 @@
           "description": "The check before the latest attempt: power_ready, power_wait_s, load_samples [{cpu_utilization_ratio, window_s, top_processes}], load_wait_s, ran_under_load, wait_s."
         },
         "retries": {"type": "integer", "minimum": 0, "description": "Attempts started by retry_flagged."},
+        "thermally_unverified": {
+          "type": "boolean",
+          "description": "An in-suite thermal probe before this run was out of tolerance and did not recover before it started: not publishable, and retry-worthy like a background-load or trial-spread warning."
+        },
         "history": {
           "type": "array",
           "items": {

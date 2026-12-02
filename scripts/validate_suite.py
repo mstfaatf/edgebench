@@ -40,8 +40,11 @@ import jsonschema
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
 MANIFEST_NAME = "suite-manifest.json"
-# The gate checks a publishable suite passed (engine suite_config.cpp gate_check_names()).
-GATE_CHECKS = ("power", "sleep", "npu_users", "idle", "doctor", "sustained_load")
+# The gate checks a publishable suite passed (engine suite.cpp publish_gate_checks()):
+# every gate_check_names() check except sustained_load, which is characterization only
+# and never gates.
+GATE_CHECKS = ("power", "sleep", "npu_users", "idle", "doctor", "thermal_baseline",
+               "thermal_recovery")
 KINDS = {"suite_config_version": "suite-config", "suite_manifest_version": "suite-manifest"}
 
 
@@ -152,6 +155,8 @@ def manifest_issues(m: dict[str, Any], directory: Path | None) -> list[str]:
                      "preflight_skipped": m["preflight_ever_skipped"], "attempt": r["attempts"]}
         if link is None or any(link.get(k) != v for k, v in want_link.items()):
             add(f"/runs/{i}: the result's suite block {link} does not name this run")
+        if link is not None and r["thermally_unverified"] and link.get("publishable"):
+            add(f"/runs/{i}: thermally_unverified but the result says publishable")
     return out
 
 

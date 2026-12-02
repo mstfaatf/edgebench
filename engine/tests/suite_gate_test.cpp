@@ -184,22 +184,125 @@ TEST(GateSustained, WindowsFollowTheMeasuredTime) {
     EXPECT_TRUE(su::windowed_p50(lat, 0).empty());
 }
 
-TEST(GateSustained, DriftAboveTheLimitFails) {
+TEST(GateSustained, DriftIsReportedButNeverFailsOrWarns) {
+    using su::SustainedLoadMode;
     su::SustainedLeg steady{"cpu", 180, std::nullopt, {12.9, 13.0, 12.95}, {}};
-    su::SustainedLeg throttled{"npu", 120, std::nullopt, {0.35, 0.36, 0.38}, {}};
-    EXPECT_EQ(su::evaluate_sustained({steady}, 30, 0.05).status, su::GateStatus::pass);
-    const su::GateResult g = su::evaluate_sustained({steady, throttled}, 30, 0.05);
-    EXPECT_EQ(g.status, su::GateStatus::fail);  // +8.6 %
+    su::SustainedLeg throttled{"npu", 120, std::nullopt, {0.35, 0.36, 0.38}, {}};  // +8.6 %
+    EXPECT_EQ(su::evaluate_sustained(SustainedLoadMode::characterize, {steady}, 30).status,
+              su::GateStatus::pass);
+    const su::GateResult g =
+        su::evaluate_sustained(SustainedLoadMode::characterize, {steady, throttled}, 30);
+    EXPECT_EQ(g.status, su::GateStatus::pass);  // drift alone never fails the check
     EXPECT_NEAR(g.details["legs"][1]["drift_ratio"].get<double>(), 0.38 / 0.35 - 1, 1e-12);
     EXPECT_EQ(g.details["legs"][1]["p50_series_ms"].size(), 3u);
-    // Faster at the end (warming up) is not throttling.
+    EXPECT_EQ(g.details["legs"][1]["insufficient_data"], false);
+    // Faster at the end (warming up) is reported the same way as slower.
     su::SustainedLeg faster{"cpu", 180, std::nullopt, {14.0, 13.0}, {}};
-    EXPECT_EQ(su::evaluate_sustained({faster}, 30, 0.05).status, su::GateStatus::pass);
-    su::SustainedLeg short_leg{"cpu", 20, std::nullopt, {13.0}, {}};
-    EXPECT_EQ(su::evaluate_sustained({short_leg}, 30, 0.05).status, su::GateStatus::fail);
-    su::SustainedLeg failed{"npu", 120, std::string("the calibration run failed"), {}, {}};
-    EXPECT_EQ(su::evaluate_sustained({failed}, 30, 0.05).status, su::GateStatus::fail);
-    EXPECT_EQ(su::evaluate_sustained({}, 30, 0.05).status, su::GateStatus::fail);
+    EXPECT_EQ(su::evaluate_sustained(SustainedLoadMode::characterize, {faster}, 30).status,
+              su::GateStatus::pass);
+}
+
+TEST(GateSustained, InsufficientDataIsInfoNotAFailure) {
+    using su::SustainedLoadMode;
+    su::SustainedLeg short_leg{"cpu", 20, std::nullopt, {13.0}, {}};  // one window only
+    const su::GateResult g = su::evaluate_sustained(SustainedLoadMode::characterize, {short_leg}, 30);
+    EXPECT_EQ(g.status, su::GateStatus::pass);
+    EXPECT_EQ(g.details["legs"][0]["insufficient_data"], true);
+    EXPECT_TRUE(g.details["legs"][0]["drift_ratio"].is_null());
+    EXPECT_NE(g.summary.find("insufficient data"), std::string::npos) << g.summary;
+}
+
+TEST(GateSustained, OnlyARealExecutionFailureFailsTheCheck) {
+    using su::SustainedLoadMode;
+    su::SustainedLeg failed{"npu", 120, std::string("the run failed"), {}, {}};
+    su::GateResult g = su::evaluate_sustained(SustainedLoadMode::characterize, {failed}, 30);
+    EXPECT_EQ(g.status, su::GateStatus::fail);
+    EXPECT_EQ(g.details["legs"][0]["insufficient_data"], false);
+    EXPECT_EQ(su::evaluate_sustained(SustainedLoadMode::characterize, {}, 30).status,
+              su::GateStatus::fail);  // misconfigured: no legs at all
+}
+
+TEST(GateSustained, OffPassesWithoutRunningAnything) {
+    const su::GateResult g = su::evaluate_sustained(su::SustainedLoadMode::off, {}, 30);
+    EXPECT_EQ(g.status, su::GateStatus::pass);
+    EXPECT_EQ(g.details["mode"], "off");
+}
+
+// --------------------------------------------------------- thermal baseline
+
+su::ThermalProbeReading probe(double p50_ms, int iterations) {
+    su::ThermalProbeReading r;
+    r.p50_ms = p50_ms;
+    r.iterations = iterations;
+    return r;
+}
+
+su::ThermalProbeReading failed_probe(std::string why) {
+    su::ThermalProbeReading r;
+    r.failure = std::move(why);
+    return r;
+}
+
+TEST(GateThermalBaseline, PassesOnlyWithEnoughData) {
+    EXPECT_EQ(su::evaluate_thermal_baseline(probe(12.9, 150)).status, su::GateStatus::pass);
+    EXPECT_EQ(su::evaluate_thermal_baseline(probe(12.9, 1)).status, su::GateStatus::fail);
+    EXPECT_EQ(su::evaluate_thermal_baseline(failed_probe("exit 3")).status, su::GateStatus::fail);
+    const su::GateResult g = su::evaluate_thermal_baseline(probe(12.9, 150));
+    EXPECT_DOUBLE_EQ(g.details["p50_ms"].get<double>(), 12.9);
+    EXPECT_EQ(g.details["iterations"], 150);
+}
+
+TEST(GateThermalTolerance, WithinToleranceNeedsEnoughDataToo) {
+    EXPECT_TRUE(su::thermal_within_tolerance(probe(13.0, 150), 12.9, 0.03));
+    EXPECT_FALSE(su::thermal_within_tolerance(probe(14.0, 150), 12.9, 0.03));  // +8.5 %, out
+    EXPECT_FALSE(su::thermal_within_tolerance(probe(12.9, 1), 12.9, 0.03));    // too little data
+    EXPECT_FALSE(su::thermal_within_tolerance(failed_probe("x"), 12.9, 0.03));
+    EXPECT_FALSE(su::thermal_within_tolerance(probe(12.9, 150), 0, 0.03));  // no baseline
+    EXPECT_NEAR(*su::thermal_drift_ratio(probe(14.0, 150), 10.0), 0.4, 1e-12);
+    EXPECT_FALSE(su::thermal_drift_ratio(failed_probe("x"), 10.0).has_value());
+}
+
+TEST(GateThermalRecovery, RecoversOrFailsAfterTheMaxWait) {
+    using Attempt = su::ThermalRecoveryAttempt;
+    // Recovers on the second attempt: the time to recover is the cumulative wait.
+    const su::GateResult recovered = su::evaluate_thermal_recovery(
+        12.9, 0.03, 600, {Attempt{30, probe(14.5, 150)}, Attempt{30, probe(13.0, 150)}});
+    EXPECT_EQ(recovered.status, su::GateStatus::pass);
+    EXPECT_TRUE(recovered.details["recovered"].get<bool>());
+    EXPECT_DOUBLE_EQ(recovered.details["time_to_recover_s"].get<double>(), 60.0);
+    EXPECT_EQ(recovered.details["probes"].size(), 2u);
+
+    // Never within tolerance: fails, names the last ratio.
+    const su::GateResult not_recovered = su::evaluate_thermal_recovery(
+        12.9, 0.03, 60, {Attempt{30, probe(14.5, 150)}, Attempt{30, probe(14.6, 150)}});
+    EXPECT_EQ(not_recovered.status, su::GateStatus::fail);
+    EXPECT_FALSE(not_recovered.details["recovered"].get<bool>());
+
+    // A probe with too little data counts as not recovered, not as passed.
+    const su::GateResult thin_data =
+        su::evaluate_thermal_recovery(12.9, 0.03, 30, {Attempt{30, probe(12.9, 1)}});
+    EXPECT_EQ(thin_data.status, su::GateStatus::fail);
+
+    // A probe run that fails outright fails the check, naming the failure.
+    const su::GateResult probe_failed = su::evaluate_thermal_recovery(
+        12.9, 0.03, 600, {Attempt{30, probe(14.5, 150)}, Attempt{30, failed_probe("exit 3")}});
+    EXPECT_EQ(probe_failed.status, su::GateStatus::fail);
+    EXPECT_NE(probe_failed.summary.find("exit 3"), std::string::npos) << probe_failed.summary;
+
+    // No baseline at all: fails without attempting anything.
+    const su::GateResult no_baseline = su::evaluate_thermal_recovery(0, 0.03, 600, {});
+    EXPECT_EQ(no_baseline.status, su::GateStatus::fail);
+    EXPECT_NE(no_baseline.summary.find("no thermal baseline"), std::string::npos);
+
+    // No attempts at all (defensive): fails.
+    EXPECT_EQ(su::evaluate_thermal_recovery(12.9, 0.03, 600, {}).status, su::GateStatus::fail);
+}
+
+TEST(GateThermalInSuite, ProbeDueAfterTheInterval) {
+    EXPECT_FALSE(su::thermal_probe_due(29.9 * 60, 30));
+    EXPECT_TRUE(su::thermal_probe_due(30.0 * 60, 30));
+    EXPECT_TRUE(su::thermal_probe_due(31 * 60, 30));
+    EXPECT_FALSE(su::thermal_probe_due(0, 30));
 }
 
 // ---------------------------------------------------------------- in flight
@@ -264,7 +367,7 @@ TEST(GateConfig, DefaultsAndOverrides) {
         {"idle", {{"window_s", 10}, {"max_cpu_ratio", 0.08}}},
         {"sustained_load",
          {{"window_s", 5},
-          {"max_drift_ratio", 0.1},
+          {"mode", "characterize"},
           {"legs",
            {{{"path", "../../../../../engine/tests/fixtures/models/fixed_float32.onnx"},
              {"provider", "cpu"},
@@ -282,11 +385,12 @@ TEST(GateConfig, DefaultsAndOverrides) {
     EXPECT_DOUBLE_EQ(p.preflight.idle_window_s, 10);
     EXPECT_DOUBLE_EQ(p.preflight.idle_max_cpu_ratio, 0.08);
     EXPECT_DOUBLE_EQ(p.preflight.sustained_window_s, 5);
+    EXPECT_EQ(p.preflight.sustained_load_mode, su::SustainedLoadMode::characterize);
     EXPECT_DOUBLE_EQ(p.in_flight.load_sample_s, 3);
     EXPECT_EQ(p.in_flight.on_gate_loss, "stop");
     EXPECT_EQ(p.retry_flagged, 2);
     ASSERT_EQ(p.sustained.size(), 1u);
-    EXPECT_DOUBLE_EQ(p.sustained[0].sustained_duration_s, 12);
+    EXPECT_DOUBLE_EQ(p.sustained[0].calibrated_duration_s, 12);
     EXPECT_EQ(p.sustained[0].params.trials, 1);
     EXPECT_EQ(p.configurations.size(), 2u);  // the leg is not a planned run
 

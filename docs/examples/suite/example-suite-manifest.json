@@ -103,12 +103,16 @@
     "the pre-flight gate did not include 'sleep'",
     "the pre-flight gate did not include 'npu_users'",
     "the pre-flight gate did not include 'idle'",
-    "the pre-flight gate did not include 'sustained_load'",
+    "the pre-flight gate did not include 'thermal_baseline'",
+    "the pre-flight gate did not include 'thermal_recovery'",
     "built from a working tree with uncommitted changes"
   ],
   "gate_passed": false,
   "gate_lost": null,
   "in_flight_wait_s": 0.0,
+  "thermal_baseline": null,
+  "thermal_probes": [],
+  "thermal_wait_s": 0.0,
   "preflight_ever_skipped": false,
   "preflight": [
     {
@@ -130,7 +134,7 @@
         },
         "sustained_load": {
           "window_s": 30.0,
-          "max_drift_ratio": 0.05,
+          "mode": "characterize",
           "legs": []
         },
         "in_flight": {
@@ -274,7 +278,8 @@
         "wait_s": 0.0
       },
       "retries": 0,
-      "history": []
+      "history": [],
+      "thermally_unverified": false
     },
     {
       "run_id": "fde3b93ea2ba32cc43d5209a59797306f580ca0ebf66ddf83fa674a5f50acb5e",
@@ -344,7 +349,8 @@
         "wait_s": 0.0
       },
       "retries": 0,
-      "history": []
+      "history": [],
+      "thermally_unverified": false
     },
     {
       "run_id": "d3fe29a8c88e812048bd04609b315a6ebb356505c99ab0b958817276bb5bde9b",
@@ -414,7 +420,8 @@
         "wait_s": 0.0
       },
       "retries": 0,
-      "history": []
+      "history": [],
+      "thermally_unverified": false
     },
     {
       "run_id": "ac63ff9ae7180aa35c8067484dbaa20bfb36b5856079c1ef5821b596d3b92ed1",
@@ -484,7 +491,8 @@
         "wait_s": 0.0
       },
       "retries": 0,
-      "history": []
+      "history": [],
+      "thermally_unverified": false
     }
   ]
 }

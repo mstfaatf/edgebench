@@ -25,6 +25,7 @@
 
 #include "edgebench/result.hpp"
 #include "edgebench/run_config.hpp"
+#include "edgebench/suite_gate.hpp"
 
 namespace edgebench::suite {
 
@@ -97,7 +98,10 @@ struct ResolvedConfiguration {
     std::string label;                // e.g. "conv1d_autoencoder_b1_npu_int8"
     std::string configuration_id;     // SHA256 of the resolved configuration (no repetition)
     nlohmann::ordered_json resolved;  // what configuration_id hashes (also in the manifest)
-    double sustained_duration_s = 0;  // sustained-load legs only
+    /// Sustained-load legs and the thermal probe only: the --duration-s target
+    /// their single trial is sized to (never a fixed iteration count calibrated
+    /// up front, so it is never thrown off by an unrepresentative sample).
+    double calibrated_duration_s = 0;
 };
 
 struct PlannedRun {
@@ -128,11 +132,33 @@ struct PreflightSettings {
     double idle_max_cpu_ratio = 0.05;
     double sleep_margin_s = 1800;  // sleep/hibernate must not come within estimate + this
     double sustained_window_s = 30;
-    double sustained_max_drift_ratio = 0.05;
+    /// characterize (default): run the legs and report their drift, informational
+    /// only. off: skip them (preflight.sustained_load.mode).
+    SustainedLoadMode sustained_load_mode = SustainedLoadMode::characterize;
     /// Default: ResNet-18 FP32 on the CPU for 3 min, then ResNet-18 INT8 on the NPU for 2 min.
     std::vector<SustainedLegSpec> sustained_legs = default_sustained_legs();
     static std::vector<SustainedLegSpec> default_sustained_legs();
     bool operator==(const PreflightSettings&) const = default;
+};
+
+/// The thermal probe used by thermal_baseline, thermal_recovery and the
+/// in-suite monitor (configuration: top-level `thermal_probe`); the same probe
+/// throughout, so every measurement is comparable.
+struct ThermalProbeSpec {
+    Identity identity;  // default: ResNet-18, CPU, FP32, batch 1
+    std::optional<std::string> path;  // a model file instead of a manifest name
+    double duration_s = 10;
+    bool operator==(const ThermalProbeSpec&) const = default;
+};
+ThermalProbeSpec default_thermal_probe();
+
+/// The probe's thresholds (configuration: top-level `thermal_probe`).
+struct ThermalProbeSettings {
+    double tolerance_ratio = 0.03;  // within this of the baseline counts as recovered
+    double wait_s = 30;             // between recovery attempts
+    double max_wait_s = 600;        // longest total wait before giving up on recovery
+    double interval_min = 30;       // how often the in-suite monitor probes
+    bool operator==(const ThermalProbeSettings&) const = default;
 };
 
 /// The check before every run (configuration: `in_flight`).
@@ -162,6 +188,10 @@ struct SuitePlan {
     /// The sustained-load legs, resolved like configurations (run parameters:
     /// one trial, 20 warm-up, no idle periods; iterations set at run time).
     std::vector<ResolvedConfiguration> sustained;
+    /// The thermal probe, resolved the same way; unset unless thermal_baseline
+    /// or thermal_recovery is in preflight.checks.
+    std::optional<ResolvedConfiguration> thermal_probe;
+    ThermalProbeSettings thermal_probe_settings;
     std::vector<ResolvedConfiguration> configurations;
     std::vector<PlannedRun> runs;  // in run order
 };

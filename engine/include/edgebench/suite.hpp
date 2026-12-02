@@ -57,6 +57,10 @@ struct PreflightContext {
     int attempt = 1;                  // 1-based: the n-th pre-flight of this suite
     const SuitePlan* plan = nullptr;  // thresholds, sustained-load legs
     double estimate_s = 0;            // the suite's estimated duration
+    /// Set by thermal_baseline for thermal_recovery to read (0 if the baseline
+    /// check did not run or failed): the two checks share one probe spec, so the
+    /// recovery check compares against the baseline this same attempt measured.
+    double* thermal_baseline_p50_ms = nullptr;
 };
 
 /// One check of the pre-flight gate. Checks run in order; any fail stops the suite
@@ -180,6 +184,10 @@ struct RunRecord {
     /// Earlier attempts: {attempt, status, exit_code, warnings, result_file, reason, ...}.
     nlohmann::ordered_json history = nlohmann::ordered_json::array();
     int retries = 0;  // attempts started by retry_flagged
+    /// An in-suite thermal probe before this run was out of tolerance and did not
+    /// recover before it started: not publishable, and retry-worthy like a
+    /// background-load or trial-spread warning.
+    bool thermally_unverified = false;
 };
 
 struct PreflightAttempt {
@@ -221,6 +229,16 @@ struct SuiteManifest {
     double in_flight_wait_s = 0;  // waiting for power or load before runs, all invocations
     /// The power state was lost during a run of the suite and not restored in time.
     std::optional<std::string> gate_lost;
+    /// The thermal_baseline check's probe: {p50_ms, iterations, failure, log_file,
+    /// result_file}; null if it never ran.
+    nlohmann::ordered_json thermal_baseline = nullptr;
+    /// Every in-suite probe (periodic, a recovery retry, or the final one), in
+    /// order: {at_utc, trigger, before_run_order_index, attempt, p50_ms,
+    /// drift_ratio, within_tolerance, failure}.
+    nlohmann::ordered_json thermal_probes = nlohmann::ordered_json::array();
+    /// Total time spent waiting for in-suite thermal recovery (separate from
+    /// in_flight_wait_s, which is about power and background load).
+    double thermal_wait_s = 0;
 
     /// Every gate check of the latest (not skipped) pre-flight passed.
     bool gate_passed() const;
@@ -246,7 +264,8 @@ enum class ResumeAction {
 ResumeAction resume_action(const RunRecord& run,
                            const std::function<bool(const RunRecord&)>& result_valid);
 
-/// Warnings that make retry_flagged run a finished run again.
+/// Warnings, or a thermally unverified run, that make retry_flagged run a
+/// finished run again.
 bool retry_worthy(const RunRecord& run);
 
 // ----------------------------------------------------------------------- running

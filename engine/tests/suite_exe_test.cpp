@@ -7,6 +7,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <set>
@@ -38,6 +39,7 @@ const fs::path kTiny =
 const fs::path kRuntimeError =
     kSourceDir / "engine" / "tests" / "fixtures" / "models" / "runtime_error.onnx";
 const fs::path kProbeInt8 = kSourceDir / "engine" / "resources" / "doctor" / "npu_probe_int8.onnx";
+const fs::path kProbeFp32 = kSourceDir / "engine" / "resources" / "doctor" / "npu_probe_fp32.onnx";
 
 std::string utf8(const fs::path& p) {
     return eb::path_to_utf8(p);
@@ -456,7 +458,7 @@ json fixture_leg(const fs::path& model, const std::string& provider, const std::
 json short_gate(std::vector<std::string> checks, json legs) {
     return {{"checks", checks},
             {"idle", {{"window_s", 3}}},
-            {"sustained_load", {{"window_s", 2}, {"max_drift_ratio", 10}, {"legs", legs}}}};
+            {"sustained_load", {{"window_s", 2}, {"legs", legs}}}};
 }
 
 const json* check_named(const json& manifest, const std::string& name) {
@@ -547,6 +549,16 @@ TEST(SuiteRun, FullGateOnThisMachine) {
                                 json::array({fixture_leg(kProbeInt8, "cpu", "int8")}));
     c["preflight"]["sustained_load"]["window_s"] = 1;
     c["in_flight"] = {{"load_sample_s", 1}, {"max_wait_s", 0}, {"power_max_wait_s", 0}};
+    // A fixture model for thermal_baseline/thermal_recovery, with a wide tolerance
+    // and short waits: this test exercises the full gate end to end, not the
+    // recovery loop's own logic (covered by the GateThermal* unit tests).
+    c["thermal_probe"] = {{"path", utf8(kProbeInt8)},
+                          {"provider", "cpu"},
+                          {"precision", "int8"},
+                          {"duration_s", 1},
+                          {"tolerance_ratio", 1.0},
+                          {"wait_s", 1},
+                          {"max_wait_s", 5}};
     write(dir.path() / "suite.json", c);
     const ProcessResult r = suite({(dir.path() / "suite.json").native()});
     const json m = manifest_of(suite_dir(dir.path() / "out"));
@@ -569,6 +581,92 @@ TEST(SuiteRun, FullGateOnThisMachine) {
     const json& run = m["runs"][0];
     EXPECT_TRUE(run["in_flight"]["power_ready"].get<bool>());
     EXPECT_FALSE(run["in_flight"]["load_samples"].empty());
+}
+
+TEST(SuiteRun, InSuiteThermalMonitorProbesAtARunBoundaryAndStaysVerified) {
+    if (auto reason = skip_reason())
+        GTEST_SKIP() << *reason;
+    TempDir dir(L"suite-thermal-ok");
+    json c = cpu_suite(dir.path() / "out");
+    c["repetitions"] = 2;
+    c["cooldown_s"] = 7;
+    c["preflight"] = {{"checks", {"doctor", "thermal_baseline"}}};
+    c["thermal_probe"] = {{"path", utf8(kProbeInt8)},
+                          {"provider", "cpu"},
+                          {"precision", "int8"},
+                          {"duration_s", 1},
+                          {"tolerance_ratio", 1.0},  // always within tolerance: exercises the
+                                                      // wiring, not the drift judgement itself
+                          {"wait_s", 1},
+                          {"max_wait_s", 5},
+                          {"interval_min", 0.1}};  // 6 s: due well within the 7 s cooldowns
+    write(dir.path() / "suite.json", c);
+    const ProcessResult r = suite({(dir.path() / "suite.json").native()});
+    ASSERT_EQ(r.exit_code, 0u) << describe(r);
+    const fs::path sd = suite_dir(dir.path() / "out");
+    const json m = manifest_of(sd);
+    ASSERT_FALSE(m["thermal_probes"].empty()) << m.dump(2);
+    EXPECT_TRUE(std::any_of(m["thermal_probes"].begin(), m["thermal_probes"].end(),
+                            [](const json& p) { return p["trigger"] == "periodic"; }))
+        << m["thermal_probes"].dump(2);
+    for (const json& p : m["thermal_probes"])
+        EXPECT_TRUE(p["within_tolerance"].get<bool>()) << p.dump(2);
+    for (const json& run : m["runs"])
+        EXPECT_FALSE(run["thermally_unverified"].get<bool>()) << run.dump(2);
+    validate_manifest(sd);
+}
+
+TEST(SuiteRun, InSuiteThermalMonitorMarksRunsUnverifiedWhenItNeverRecovers) {
+    if (auto reason = skip_reason())
+        GTEST_SKIP() << *reason;
+    TempDir dir(L"suite-thermal-bad");
+    // A private copy of the probe fixture: once the suite is past its thermal
+    // baseline, the test swaps it for a different model (same path), so every
+    // later probe measures a genuinely different computation and can never
+    // again match the baseline exactly (tolerance_ratio 0) -- unlike relying on
+    // the same workload's own timing noise, which this machine's CPU power
+    // states can make land back on the same measured value by chance.
+    const fs::path probe_copy = dir.path() / "probe.onnx";
+    fs::copy_file(kProbeInt8, probe_copy);
+    json c = cpu_suite(dir.path() / "out");
+    c["repetitions"] = 2;
+    c["cooldown_s"] = 7;
+    c["preflight"] = {{"checks", {"doctor", "thermal_baseline"}}};
+    c["thermal_probe"] = {{"path", utf8(probe_copy)},
+                          {"provider", "cpu"},
+                          {"precision", "int8"},
+                          {"duration_s", 1},
+                          {"tolerance_ratio", 0.0},  // exact match only: never recovers once swapped
+                          {"wait_s", 1},
+                          {"max_wait_s", 2},
+                          {"interval_min", 0.1}};
+    write(dir.path() / "suite.json", c);
+    su::SuiteOptions o;
+    o.config = dir.path() / "suite.json";
+    su::SuiteHooks hooks;
+    bool swapped = false;
+    hooks.run_finished = [&](su::RunRecord&) {
+        if (swapped)
+            return;
+        swapped = true;
+        std::error_code ec;
+        fs::copy_file(kProbeFp32, probe_copy, fs::copy_options::overwrite_existing, ec);
+        ASSERT_FALSE(ec) << ec.message();
+    };
+    EXPECT_EQ(run_in_process(o, hooks), 0);
+    const fs::path sd = suite_dir(dir.path() / "out");
+    const json m = manifest_of(sd);
+    ASSERT_FALSE(m["thermal_probes"].empty()) << m.dump(2);
+    EXPECT_TRUE(std::any_of(m["thermal_probes"].begin(), m["thermal_probes"].end(),
+                            [](const json& p) { return p["trigger"] == "periodic"; }))
+        << m["thermal_probes"].dump(2);
+    EXPECT_TRUE(std::any_of(m["runs"].begin(), m["runs"].end(), [](const json& run) {
+        return run["thermally_unverified"].get<bool>();
+    })) << m.dump(2);
+    EXPECT_TRUE(std::any_of(m["runs"].begin(), m["runs"].end(),
+                            [](const json& run) { return run["retries"].get<int>() > 0; }))
+        << m.dump(2);
+    validate_manifest(sd);
 }
 
 TEST(SuiteNpu, SustainedLoadRunsAnNpuLeg) {

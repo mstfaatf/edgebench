@@ -355,10 +355,52 @@ private:
     std::function<GateResult(const PreflightContext&)> fn_;
 };
 
-// One continuous run per leg: a short calibration run gives the mean latency,
-// then one trial long enough for the leg's duration.
+// One continuous, --duration-s-sized run of `workload`: never a fixed
+// iteration count calibrated from a separate sample, so the achieved sample is
+// always close to `workload.calibrated_duration_s` of real measured time
+// (self-correcting; this is what fixed the "fewer than two windows" failure
+// mode a fixed, pre-calibrated count could produce on a slower machine).
+struct ProbeRunOutcome {
+    std::optional<std::string> failure;
+    double p50_ms = 0;
+    int iterations = 0;
+    std::vector<double> latencies_ms;
+    double seconds = 0;
+    std::string log_file, result_file;  // relative to the suite directory
+};
+ProbeRunOutcome run_probe_workload(const fs::path& exe, const fs::path& suite_dir,
+                                   const ResolvedConfiguration& workload, const fs::path& dir,
+                                   const std::string& name) {
+    ProbeRunOutcome out;
+    RunConfig run = to_run_config(workload, dir / name, name, std::nullopt);
+    const fs::path log = dir / (name + ".log");
+    const ChildOutcome child = run_child(exe, run_arguments(run), log, std::nullopt);
+    out.seconds = child.seconds;
+    out.log_file = rel(log, suite_dir);
+    const fs::path result = dir / name / (name + "_latest.json");
+    const std::optional<json> doc =
+        (child.started && child.exit_code == 0) ? read_json(result) : std::nullopt;
+    if (!doc || !doc->contains("timing") || !(*doc)["timing"].is_object() ||
+        !(*doc)["timing"]["aggregate"].is_object()) {
+        out.failure = "the run failed (exit " + std::to_string(child.exit_code) + "; see " +
+                      out.log_file + ")";
+        return out;
+    }
+    out.result_file = rel(result, suite_dir);
+    const json& stats = (*doc)["timing"]["aggregate"]["stats"];
+    out.p50_ms = stats.value("p50_ms", 0.0);
+    out.iterations = stats.value("count", 0);
+    out.latencies_ms = read_latencies(result);
+    return out;
+}
+
+// One continuous run per leg, sized to its duration_s. sustained_load never
+// fails or warns on drift: it is a characterization result about the device,
+// not a burst-latency guarantee, so it never gates the suite.
 GateResult sustained_load_check(const PreflightContext& ctx) {
     const SuitePlan& plan = *ctx.plan;
+    if (plan.preflight.sustained_load_mode == SustainedLoadMode::off)
+        return evaluate_sustained(SustainedLoadMode::off, {}, plan.preflight.sustained_window_s);
     std::vector<SustainedLeg> legs;
     const fs::path dir = ctx.suite_dir / "preflight" / ("sustained-" + std::to_string(ctx.attempt));
     std::error_code ec;
@@ -367,47 +409,118 @@ GateResult sustained_load_check(const PreflightContext& ctx) {
         const ResolvedConfiguration& c = plan.sustained[i];
         SustainedLeg leg;
         leg.label = c.label;
-        leg.duration_s = c.sustained_duration_s;
-        const fs::path log = dir / (c.label + ".log");
-        RunConfig cal =
-            to_run_config(c, dir / (c.label + "-calibration"), "calibration", std::nullopt);
-        cal.iterations = 200;
+        leg.duration_s = c.calibrated_duration_s;
         std::fprintf(stderr, "suite: pre-flight sustained_load: %s, %.0f s\n", c.label.c_str(),
-                     c.sustained_duration_s);
-        const ChildOutcome a = run_child(ctx.exe, run_arguments(cal), log, std::nullopt);
-        const std::optional<json> cal_doc =
-            read_json(dir / (c.label + "-calibration") / "calibration_latest.json");
-        double mean_ms = 0;
-        if (cal_doc && cal_doc->contains("timing") && (*cal_doc)["timing"].is_object())
-            mean_ms = (*cal_doc)["timing"]["aggregate"]["stats"].value("mean_ms", 0.0);
-        if (!a.started || a.exit_code != 0 || mean_ms <= 0) {
-            leg.failure = "the calibration run failed (exit " + std::to_string(a.exit_code) +
-                          "; see " + rel(log, ctx.suite_dir) + ")";
-            legs.push_back(std::move(leg));
-            continue;
-        }
-        const double wanted = std::ceil(c.sustained_duration_s * 1000.0 / mean_ms);
-        RunConfig run = to_run_config(c, dir / c.label, "sustained", std::nullopt);
-        run.iterations =
-            static_cast<int>(std::clamp(wanted, 100.0, static_cast<double>(kMaxIterations)));
-        const ChildOutcome b = run_child(ctx.exe, run_arguments(run), log, std::nullopt);
-        const fs::path result = dir / c.label / "sustained_latest.json";
-        leg.details = {{"calibration_mean_ms", mean_ms},
-                       {"iterations", run.iterations},
-                       {"seconds", b.seconds},
-                       {"result_file", rel(result, ctx.suite_dir)},
-                       {"log_file", rel(log, ctx.suite_dir)}};
-        if (!b.started || b.exit_code != 0) {
-            leg.failure = "the sustained run failed (exit " + std::to_string(b.exit_code) +
-                          "; see " + rel(log, ctx.suite_dir) + ")";
-        } else {
-            leg.p50_series_ms =
-                windowed_p50(read_latencies(result), plan.preflight.sustained_window_s * 1000.0);
-        }
+                     c.calibrated_duration_s);
+        const ProbeRunOutcome run = run_probe_workload(ctx.exe, ctx.suite_dir, c, dir, c.label);
+        leg.details = {{"iterations", run.iterations},
+                       {"seconds", run.seconds},
+                       {"result_file", run.result_file.empty() ? ojson(nullptr) : ojson(run.result_file)},
+                       {"log_file", run.log_file}};
+        if (run.failure)
+            leg.failure = run.failure;
+        else
+            leg.p50_series_ms = windowed_p50(run.latencies_ms, plan.preflight.sustained_window_s * 1000.0);
         legs.push_back(std::move(leg));
     }
-    return evaluate_sustained(legs, plan.preflight.sustained_window_s,
-                              plan.preflight.sustained_max_drift_ratio);
+    return evaluate_sustained(plan.preflight.sustained_load_mode, legs,
+                              plan.preflight.sustained_window_s);
+}
+
+// --------------------------------------------------------- thermal baseline
+
+ThermalProbeReading to_reading(const ProbeRunOutcome& run) {
+    ThermalProbeReading r;
+    r.failure = run.failure;
+    r.p50_ms = run.p50_ms;
+    r.iterations = run.iterations;
+    return r;
+}
+
+GateResult thermal_baseline_check(const PreflightContext& ctx) {
+    GateResult g;
+    g.name = "thermal_baseline";
+    if (!ctx.plan->thermal_probe) {
+        g.status = GateStatus::fail;
+        g.summary = "no thermal probe model configured";
+        return g;
+    }
+    const fs::path dir = ctx.suite_dir / "preflight" / ("thermal-" + std::to_string(ctx.attempt));
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const ResolvedConfiguration& probe_config = *ctx.plan->thermal_probe;
+    std::fprintf(stderr, "suite: pre-flight thermal_baseline: %s, %.0f s\n",
+                 probe_config.label.c_str(), probe_config.calibrated_duration_s);
+    const ProbeRunOutcome run = run_probe_workload(ctx.exe, ctx.suite_dir, probe_config, dir, "baseline");
+    *ctx.thermal_baseline_p50_ms = run.failure ? 0.0 : run.p50_ms;
+    g = evaluate_thermal_baseline(to_reading(run));
+    g.details["log_file"] = run.log_file;
+    if (!run.result_file.empty())
+        g.details["result_file"] = run.result_file;
+    return g;
+}
+
+// Waits, then probes; repeats until within tolerance of the baseline or
+// `waited_total` reaches `max_wait_s`. The first wait is `first_wait_s` (0 for
+// the in-suite monitor's own due probe, which must run at once; thermal_recovery
+// always waits `wait_s` before every probe, first one included). Returns the
+// ordered attempts and the time actually spent waiting.
+struct RecoveryLoopOutcome {
+    std::vector<ThermalRecoveryAttempt> attempts;
+    ojson probe_records = ojson::array();  // with log/result file paths, for the manifest
+    double waited_s = 0;
+    bool recovered = false;
+};
+RecoveryLoopOutcome run_recovery_loop(const fs::path& exe, const fs::path& suite_dir,
+                                      const ResolvedConfiguration& probe_config,
+                                      const fs::path& dir, const std::string& name_prefix,
+                                      double baseline_p50_ms, double tolerance_ratio,
+                                      double first_wait_s, double wait_s, double max_wait_s) {
+    RecoveryLoopOutcome out;
+    int n = 0;
+    while (!stop_requested()) {
+        const double want = n == 0 ? first_wait_s : wait_s;
+        const double step = std::max(0.0, std::min(want, max_wait_s - out.waited_s));
+        if (step > 0 && wait_or_stop(std::chrono::milliseconds(std::lround(step * 1000))))
+            break;
+        out.waited_s += step;
+        const ProbeRunOutcome run =
+            run_probe_workload(exe, suite_dir, probe_config, dir, name_prefix + std::to_string(++n));
+        ThermalRecoveryAttempt attempt;
+        attempt.waited_s = step;
+        attempt.probe = to_reading(run);
+        out.attempts.push_back(attempt);
+        const bool within = thermal_within_tolerance(attempt.probe, baseline_p50_ms, tolerance_ratio);
+        out.probe_records.push_back(
+            {{"log_file", run.log_file},
+             {"result_file", run.result_file.empty() ? ojson(nullptr) : ojson(run.result_file)}});
+        if (run.failure || within) {
+            out.recovered = within;
+            break;
+        }
+        if (out.waited_s >= max_wait_s - 1e-9)
+            break;
+    }
+    return out;
+}
+
+GateResult thermal_recovery_check(const PreflightContext& ctx) {
+    const double baseline = *ctx.thermal_baseline_p50_ms;
+    const ThermalProbeSettings& ts = ctx.plan->thermal_probe_settings;
+    if (baseline <= 0 || !ctx.plan->thermal_probe)
+        return evaluate_thermal_recovery(baseline, ts.tolerance_ratio, ts.max_wait_s, {});
+    const fs::path dir = ctx.suite_dir / "preflight" / ("thermal-" + std::to_string(ctx.attempt));
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const RecoveryLoopOutcome loop =
+        run_recovery_loop(ctx.exe, ctx.suite_dir, *ctx.plan->thermal_probe, dir, "recovery-",
+                          baseline, ts.tolerance_ratio, ts.wait_s, ts.wait_s, ts.max_wait_s);
+    GateResult g = evaluate_thermal_recovery(baseline, ts.tolerance_ratio, ts.max_wait_s, loop.attempts);
+    for (std::size_t i = 0; i < loop.probe_records.size() && i < g.details["probes"].size(); ++i) {
+        g.details["probes"][i]["log_file"] = loop.probe_records[i]["log_file"];
+        g.details["probes"][i]["result_file"] = loop.probe_records[i]["result_file"];
+    }
+    return g;
 }
 
 // --------------------------------------------------------------------- manifest
@@ -487,22 +600,38 @@ std::vector<std::unique_ptr<PreflightCheck>> make_preflight_checks(
         } else if (n == "npu_users") {
             checks.push_back(std::make_unique<FunctionCheck>(
                 n, [](const PreflightContext&) { return evaluate_npu_users(scan_npu_users()); }));
+        } else if (n == "thermal_baseline") {
+            checks.push_back(std::make_unique<FunctionCheck>(n, thermal_baseline_check));
         } else if (n == "sustained_load") {
             checks.push_back(std::make_unique<FunctionCheck>(n, sustained_load_check));
+        } else if (n == "thermal_recovery") {
+            checks.push_back(std::make_unique<FunctionCheck>(n, thermal_recovery_check));
         }
     }
     return checks;
 }
 
 const std::vector<std::string>& publish_gate_checks() {
-    return gate_check_names();
+    // sustained_load is characterization only (docs/methodology.md, "Burst vs
+    // sustained"): it never gates, so it is not required for publishability
+    // even though it runs by default.
+    static const std::vector<std::string> required = [] {
+        std::vector<std::string> names;
+        for (const std::string& n : gate_check_names()) {
+            if (n != "sustained_load")
+                names.push_back(n);
+        }
+        return names;
+    }();
+    return required;
 }
 
 bool retry_worthy(const RunRecord& r) {
     return r.status == RunStatus::done &&
-           std::any_of(r.warnings.begin(), r.warnings.end(), [](const std::string& w) {
-               return w == "background_cpu_load_high" || w == "trial_spread_high";
-           });
+           (r.thermally_unverified ||
+            std::any_of(r.warnings.begin(), r.warnings.end(), [](const std::string& w) {
+                return w == "background_cpu_load_high" || w == "trial_spread_high";
+            }));
 }
 
 bool SuiteManifest::gate_passed() const {
@@ -597,6 +726,7 @@ ojson to_json(const SuiteManifest& m) {
             {"in_flight", r.in_flight},
             {"retries", r.retries},
             {"history", r.history},
+            {"thermally_unverified", r.thermally_unverified},
         });
     }
     ojson preflight = ojson::array();
@@ -642,6 +772,9 @@ ojson to_json(const SuiteManifest& m) {
         {"gate_passed", m.gate_passed()},
         {"gate_lost", opt(m.gate_lost)},
         {"in_flight_wait_s", m.in_flight_wait_s},
+        {"thermal_baseline", m.thermal_baseline},
+        {"thermal_probes", m.thermal_probes},
+        {"thermal_wait_s", m.thermal_wait_s},
         {"preflight_ever_skipped", m.preflight_ever_skipped},
         {"preflight", preflight},
         {"invocations", invocations},
@@ -712,6 +845,9 @@ Result<SuiteManifest> manifest_from_json(const json& j) {
         m.estimate.gate_s = j.at("estimate").at("gate_s").get<double>();
         m.gate_lost = get_opt<std::string>(j, "gate_lost");
         m.in_flight_wait_s = j.at("in_flight_wait_s").get<double>();
+        m.thermal_baseline = ojson::parse(j.value("thermal_baseline", json(nullptr)).dump());
+        m.thermal_probes = ojson::parse(j.value("thermal_probes", json::array()).dump());
+        m.thermal_wait_s = j.value("thermal_wait_s", 0.0);
         m.estimate.from_prior = j.at("estimate").at("configurations_from_prior_results").get<int>();
         m.estimate.from_heuristic = j.at("estimate").at("configurations_from_heuristic").get<int>();
         for (const json& r : j.at("runs")) {
@@ -747,6 +883,7 @@ Result<SuiteManifest> manifest_from_json(const json& j) {
             x.in_flight = ojson::parse(r.at("in_flight").dump());
             x.retries = r.at("retries").get<int>();
             x.history = ojson::parse(r.at("history").dump());
+            x.thermally_unverified = r.value("thermally_unverified", false);
             m.runs.push_back(std::move(x));
         }
         return m;
@@ -944,8 +1081,10 @@ SuiteEstimate estimate_suite(const SuitePlan& plan, const PriorResults& prior) {
         (found ? e.from_prior : e.from_heuristic) += 1;
         per_config.push_back(estimate_run_s(c, found ? *found : heuristic_basis(c)));
     }
-    // The gate: doctor, the idle sample, each sustained-load leg (a calibration
-    // run of 220 inferences, then the leg) and a second for the quick checks.
+    // The gate: doctor, the idle sample, each sustained-load leg (duration_s of
+    // measured time plus its process overhead, no separate calibration run) and
+    // the thermal probe runs (baseline once, recovery one probe assuming it
+    // passes on the first try).
     const auto has = [&](const char* name) {
         return std::find(plan.preflight.checks.begin(), plan.preflight.checks.end(), name) !=
                plan.preflight.checks.end();
@@ -954,17 +1093,24 @@ SuiteEstimate estimate_suite(const SuitePlan& plan, const PriorResults& prior) {
     gate += 1.0;
     if (has("idle"))
         gate += plan.preflight.idle_window_s;
-    if (has("sustained_load")) {
-        for (const ResolvedConfiguration& c : plan.sustained) {
-            const std::optional<TimingBasis> found = prior.find(c);
-            const TimingBasis b = found ? *found : heuristic_basis(c);
-            const bool npu = c.identity.provider == ProviderKind::npu;
-            const double overhead = npu ? kNpuProcessOverheadS : kProcessOverheadS;
-            const double cold = b.cold_init_s > 0 ? b.cold_init_s : heuristic_basis(c).cold_init_s;
-            const double it_s =
-                (b.iteration_ms > 0 ? b.iteration_ms : heuristic_basis(c).iteration_ms) / 1000.0;
-            gate += 2 * (overhead + 2 * cold) + 240 * it_s + c.sustained_duration_s;
-        }
+    const auto leg_cost = [&](const ResolvedConfiguration& c) {
+        const std::optional<TimingBasis> found = prior.find(c);
+        const TimingBasis b = found ? *found : heuristic_basis(c);
+        const bool npu = c.identity.provider == ProviderKind::npu;
+        const double overhead = npu ? kNpuProcessOverheadS : kProcessOverheadS;
+        const double cold = b.cold_init_s > 0 ? b.cold_init_s : heuristic_basis(c).cold_init_s;
+        return overhead + cold + c.calibrated_duration_s;
+    };
+    if (has("sustained_load") && plan.preflight.sustained_load_mode != SustainedLoadMode::off) {
+        for (const ResolvedConfiguration& c : plan.sustained)
+            gate += leg_cost(c);
+    }
+    if (plan.thermal_probe) {
+        const double probe_cost = leg_cost(*plan.thermal_probe);
+        if (has("thermal_baseline"))
+            gate += probe_cost;
+        if (has("thermal_recovery"))
+            gate += probe_cost;  // assumes the first probe is within tolerance
     }
     e.gate_s = gate * kEstimateMargin;
     e.total_s = e.gate_s;
@@ -977,6 +1123,23 @@ SuiteEstimate estimate_suite(const SuitePlan& plan, const PriorResults& prior) {
             s += (plan.in_flight.load_sample_s - cooldown) * kEstimateMargin;
         e.run_s.push_back(s);
         e.total_s += s;
+    }
+    // The in-suite thermal monitor: one probe every interval_min of planned run
+    // time, plus the final probe after the last run (each assumed to pass on the
+    // first try, like the gate's recovery estimate above).
+    if (plan.thermal_probe && (has("thermal_baseline") || has("thermal_recovery"))) {
+        const double probe_cost = leg_cost(*plan.thermal_probe) * kEstimateMargin;
+        const double interval_s = plan.thermal_probe_settings.interval_min * 60.0;
+        double since_last_probe = 0;
+        for (double& run_cost : e.run_s) {
+            since_last_probe += run_cost;
+            if (interval_s > 0 && since_last_probe >= interval_s) {
+                e.total_s += probe_cost;
+                since_last_probe = 0;
+            }
+        }
+        if (!plan.runs.empty())
+            e.total_s += probe_cost;  // the forced probe after the last run
     }
     return e;
 }
@@ -1014,7 +1177,14 @@ std::string format_plan(const SuitePlan& plan, const SuiteEstimate& est) {
     };
     o << "Plan        " << count(plan.configurations.size(), "configuration") << " x "
       << count(static_cast<std::size_t>(plan.repetitions), "repetition") << " = "
-      << count(plan.runs.size(), "run") << ", rotation " << to_string(plan.rotation) << "\n\n";
+      << count(plan.runs.size(), "run") << ", rotation " << to_string(plan.rotation) << "\n";
+    if (plan.thermal_probe) {
+        o << "Thermal     probe " << plan.thermal_probe->label << ", "
+          << plan.thermal_probe->calibrated_duration_s << " s, every "
+          << plan.thermal_probe_settings.interval_min << " min, tolerance "
+          << plan.thermal_probe_settings.tolerance_ratio * 100.0 << "%\n";
+    }
+    o << "\n";
     std::size_t model_w = 5;
     for (const ResolvedConfiguration& c : plan.configurations)
         model_w = std::max(model_w, c.identity.model.size());
@@ -1072,13 +1242,28 @@ std::string format_summary(const SuiteManifest& m, double wall_s) {
         o << "\n";
     }
     int retries = 0;
-    for (const RunRecord& r : m.runs)
+    int thermally_unverified_runs = 0;
+    for (const RunRecord& r : m.runs) {
         retries += r.retries;
+        if (r.thermally_unverified)
+            ++thermally_unverified_runs;
+    }
     char wait_text[96];
     std::snprintf(wait_text, sizeof(wait_text),
                   "%.0f s before runs (power or background load), %d retries", m.in_flight_wait_s,
                   retries);
     o << "Waiting     " << wait_text << "\n";
+    if (m.thermal_baseline.is_object() || !m.thermal_probes.empty()) {
+        o << "Thermal     ";
+        if (m.thermal_baseline.is_object() && !m.thermal_baseline.value("p50_ms", json(nullptr)).is_null())
+            o << "baseline p50 " << m.thermal_baseline.value("p50_ms", 0.0) << " ms, ";
+        o << m.thermal_probes.size() << " in-suite probe" << (m.thermal_probes.size() == 1 ? "" : "s")
+          << ", " << m.thermal_wait_s << " s waited for recovery";
+        if (thermally_unverified_runs > 0)
+            o << "; " << thermally_unverified_runs << " run"
+              << (thermally_unverified_runs == 1 ? "" : "s") << " thermally unverified";
+        o << "\n";
+    }
     o << "Publishable " << (m.publishable() ? "yes" : "no");
     for (const std::string& r : m.not_publishable_reasons())
         o << "; " << r;
@@ -1150,6 +1335,14 @@ struct Runner {
     fs::path python;
     fs::path validator;
     fs::path repo;
+    // The thermal probe: the baseline measured by the gate (0 if none), the
+    // wall-clock time of the last probe (periodic or final; unset until the
+    // gate establishes a baseline), and whether the last probe failed to
+    // recover (every later run is marked thermally_unverified until one does).
+    double thermal_baseline_p50_ms = 0;
+    std::optional<Clock::time_point> thermal_last_probe_at;
+    bool thermal_currently_unverified = false;
+    int thermal_monitor_count = 0;
 
     Result<void> save() {
         manifest.updated_utc = now_utc();
@@ -1273,7 +1466,7 @@ struct Runner {
         l.preflight_skipped = manifest.preflight_ever_skipped;
         l.attempt = r.attempts;
         l.gate_passed = manifest.gate_passed();
-        l.publishable = manifest.publishable();
+        l.publishable = manifest.publishable() && !r.thermally_unverified;
         l.in_flight_wait_s = run_wait_s;
         return l;
     }
@@ -1392,9 +1585,81 @@ struct Runner {
         return Attempt::ran;
     }
 
+    // Records one probe's reading into the manifest, against the baseline.
+    void record_thermal_probe(const std::string& trigger, std::optional<int> before_run_order_index,
+                              int attempt, const ThermalProbeReading& reading,
+                              const ojson& probe_record) {
+        const ThermalProbeSettings& ts = plan.thermal_probe_settings;
+        const std::optional<double> drift = thermal_drift_ratio(reading, thermal_baseline_p50_ms);
+        manifest.thermal_probes.push_back(
+            {{"at_utc", now_utc()},
+             {"trigger", trigger},
+             {"before_run_order_index", before_run_order_index ? ojson(*before_run_order_index)
+                                                                : ojson(nullptr)},
+             {"attempt", attempt},
+             {"p50_ms", reading.failure ? ojson(nullptr) : ojson(reading.p50_ms)},
+             {"drift_ratio", drift ? ojson(*drift) : ojson(nullptr)},
+             {"within_tolerance",
+              thermal_within_tolerance(reading, thermal_baseline_p50_ms, ts.tolerance_ratio)},
+             {"failure", reading.failure ? ojson(*reading.failure) : ojson(nullptr)},
+             {"log_file", probe_record.value("log_file", ojson(nullptr))},
+             {"result_file", probe_record.value("result_file", ojson(nullptr))}});
+    }
+
+    // Due at a run boundary when `interval_min` has passed since the last probe
+    // (periodic, a recovery retry, or the final one); never inside a run. A
+    // probe out of tolerance is retried with the same wait-and-reprobe logic as
+    // thermal_recovery, but never blocks the suite: on giving up within
+    // max_wait_s, every run until a later probe passes is marked
+    // thermally_unverified (not publishable, and retried like a flagged run).
+    void thermal_monitor_check(RunRecord& next_run) {
+        if (!plan.thermal_probe || !thermal_last_probe_at)
+            return;
+        const ThermalProbeSettings& ts = plan.thermal_probe_settings;
+        const double elapsed =
+            std::chrono::duration<double>(Clock::now() - *thermal_last_probe_at).count();
+        if (!thermal_probe_due(elapsed, ts.interval_min)) {
+            next_run.thermally_unverified = thermal_currently_unverified;
+            return;
+        }
+        const fs::path pdir = dir / "preflight" / "thermal-monitor";
+        std::error_code ec;
+        fs::create_directories(pdir, ec);
+        ++thermal_monitor_count;
+        std::fprintf(stderr, "suite: thermal probe before run %d of %zu\n",
+                     next_run.order_index + 1, manifest.runs.size());
+        const RecoveryLoopOutcome loop = run_recovery_loop(
+            options.exe, dir, *plan.thermal_probe, pdir,
+            "monitor-" + std::to_string(thermal_monitor_count) + "-", thermal_baseline_p50_ms,
+            ts.tolerance_ratio, 0, ts.wait_s, ts.max_wait_s);
+        manifest.thermal_wait_s += loop.waited_s;
+        for (std::size_t i = 0; i < loop.attempts.size(); ++i) {
+            record_thermal_probe("periodic", next_run.order_index, static_cast<int>(i) + 1,
+                                 loop.attempts[i].probe,
+                                 i < loop.probe_records.size() ? loop.probe_records[i] : ojson({}));
+        }
+        thermal_last_probe_at = Clock::now();
+        if (loop.recovered) {
+            thermal_currently_unverified = false;
+        } else {
+            thermal_currently_unverified = true;
+            print_warning("thermal_drift_unrecovered",
+                          "the machine has not recovered to within " +
+                              format_seconds(ts.tolerance_ratio * 100) +
+                              "% of the thermal baseline after waiting " +
+                              format_seconds(loop.waited_s) +
+                              " s; runs from here are marked thermally unverified until a "
+                              "later probe passes");
+        }
+        next_run.thermally_unverified = thermal_currently_unverified;
+    }
+
     // One attempt of one run.
     Attempt execute(RunRecord& r, const ResolvedConfiguration& c) {
         std::error_code ec;
+        thermal_monitor_check(r);
+        if (stop_requested())
+            return Attempt::interrupted;
         if (const Attempt a = in_flight_check(r, c); a != Attempt::ran)
             return a;
         const double cooldown = c.params.cooldown_s;
@@ -1506,13 +1771,13 @@ struct Runner {
             return save_or_fail();
         }
         PreflightContext ctx{options.exe, dir, static_cast<int>(manifest.preflight.size()) + 1,
-                             &plan, estimate_s};
+                             &plan, estimate_s, &thermal_baseline_p50_ms};
         const PreflightSettings& ps = plan.preflight;
         ojson legs = ojson::array();
         for (const ResolvedConfiguration& c : plan.sustained)
             legs.push_back({{"label", c.label},
                             {"model_file", c.model_file_display},
-                            {"duration_s", c.sustained_duration_s}});
+                            {"duration_s", c.calibrated_duration_s}});
         attempt.settings = {
             {"checks", ps.checks},
             {"fail_on_warn", ps.fail_on_warn},
@@ -1520,7 +1785,7 @@ struct Runner {
             {"sleep", {{"margin_s", ps.sleep_margin_s}, {"estimate_s", estimate_s}}},
             {"sustained_load",
              {{"window_s", ps.sustained_window_s},
-              {"max_drift_ratio", ps.sustained_max_drift_ratio},
+              {"mode", to_string(ps.sustained_load_mode)},
               {"legs", legs}}},
             {"in_flight",
              {{"load_sample_s", plan.in_flight.load_sample_s},
@@ -1528,6 +1793,15 @@ struct Runner {
               {"power_max_wait_s", plan.in_flight.power_max_wait_s},
               {"on_gate_loss", plan.in_flight.on_gate_loss}}},
             {"retry_flagged", plan.retry_flagged}};
+        if (plan.thermal_probe) {
+            attempt.settings["thermal_probe"] = {
+                {"model_file", plan.thermal_probe->model_file_display},
+                {"duration_s", plan.thermal_probe->calibrated_duration_s},
+                {"tolerance_ratio", plan.thermal_probe_settings.tolerance_ratio},
+                {"wait_s", plan.thermal_probe_settings.wait_s},
+                {"max_wait_s", plan.thermal_probe_settings.max_wait_s},
+                {"interval_min", plan.thermal_probe_settings.interval_min}};
+        }
         for (std::unique_ptr<PreflightCheck>& check :
              make_preflight_checks(plan.preflight.checks)) {
             std::fprintf(stderr, "suite: pre-flight %s\n", check->name().c_str());
@@ -1536,6 +1810,8 @@ struct Runner {
                          std::string(to_string(g.status)).c_str(), g.summary.c_str());
             if (g.name == "doctor" && g.details.contains("versions"))
                 attempt_versions = g.details["versions"];
+            if (g.name == "thermal_baseline")
+                manifest.thermal_baseline = g.details;
             attempt.checks.push_back(std::move(g));
             if (stop_requested())
                 break;
@@ -1557,6 +1833,10 @@ struct Runner {
                     path_to_utf8(dir) + "'.");
             return to_int(ExitCode::internal_error);
         }
+        // The gate just confirmed the machine is at (or recovered to) the
+        // thermal baseline: the in-suite monitor's clock starts now.
+        if (plan.thermal_probe && thermal_baseline_p50_ms > 0)
+            thermal_last_probe_at = Clock::now();
         return save_or_fail();
     }
 
@@ -1862,6 +2142,8 @@ int run_suite(const SuiteOptions& options, const SuiteHooks& hooks) {
             for (const std::string& w : r.warnings)
                 if (w == "background_cpu_load_high" || w == "trial_spread_high")
                     codes += (codes.empty() ? "" : ", ") + w;
+            if (r.thermally_unverified)
+                codes += (codes.empty() ? "" : ", ") + std::string("thermally_unverified");
             std::fprintf(stderr, "suite: run %d again (%s)\n", r.order_index + 1, codes.c_str());
             runner.discard_output(r, "retry_flagged: " + codes);
             ++r.retries;
@@ -1886,6 +2168,21 @@ int run_suite(const SuiteOptions& options, const SuiteHooks& hooks) {
         std::fprintf(stderr, "suite: interrupted; resume with: edgebench suite --resume %s\n",
                      path_to_utf8(runner.dir).c_str());
         return finish(to_int(ExitCode::interrupted));
+    }
+    // One last thermal probe after the last run, for the record (no run follows
+    // it to gate, so it never waits for recovery or marks anything unverified).
+    if (p.thermal_probe && runner.thermal_last_probe_at && !m.runs.empty() &&
+        !stop_requested()) {
+        const fs::path pdir = runner.dir / "preflight" / "thermal-monitor";
+        std::error_code probe_ec;
+        fs::create_directories(pdir, probe_ec);
+        const ProbeRunOutcome run =
+            run_probe_workload(options.exe, runner.dir, *p.thermal_probe, pdir, "final");
+        runner.record_thermal_probe("final", std::nullopt, 1, to_reading(run),
+                                    {{"log_file", run.log_file},
+                                     {"result_file",
+                                      run.result_file.empty() ? ojson(nullptr) : ojson(run.result_file)}});
+        runner.save_or_fail();
     }
     m.status = aborted ? "aborted" : "completed";
     any_failed = any_failed || std::any_of(m.runs.begin(), m.runs.end(), [](const RunRecord& r) {
