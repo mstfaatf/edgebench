@@ -406,7 +406,8 @@ TEST(ResultFiles, RealRunWritesValidatedFiles) {
             ADD_FAILURE() << "a batch-1 fixture is equivalent to batch 1: " << warn.message;
         else  // the machine's state may legitimately trigger these (short trials vary)
             EXPECT_TRUE(warn.code == "background_cpu_load_high" ||
-                        warn.code == "power_state_changed" || warn.code == "trial_spread_high")
+                        warn.code == "power_state_changed" || warn.code == "trial_spread_high" ||
+                        warn.code == "latency_spikes_high")
                 << warn.code << ": " << warn.message;
     }
 }
