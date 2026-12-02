@@ -306,6 +306,37 @@ TEST(Benchmark, UsageErrorsComeFromSessionCreation) {
         << r.failure->error.message;
 }
 
+TEST(Benchmark, DurationSSizesTheFirstTrialAndReusesItsCount) {
+    eb::RunConfig c = short_run(kFixtures / "fixed_float32.onnx");
+    c.duration_s = 0.01;  // 10 ms; the fixture is fast enough to stay well under the cap
+    c.trials = 3;
+    const eb::BenchmarkResult r = run(c);
+    ASSERT_FALSE(r.failure) << r.failure->error.message;
+    ASSERT_EQ(r.timing.trials.size(), 3u);
+    const std::size_t count = r.timing.trials[0].stats.count;
+    EXPECT_GT(count, 0u);
+    EXPECT_LT(count, static_cast<std::size_t>(eb::kMaxIterations));  // the duration, not the cap
+    double sum_ms = 0;
+    for (double v : r.timing.trials[0].latencies_ms)
+        sum_ms += v;
+    EXPECT_GE(sum_ms, *c.duration_s * 1000.0);
+    // Every later trial reuses the first trial's achieved count exactly.
+    for (const eb::TrialResult& trial : r.timing.trials)
+        EXPECT_EQ(trial.stats.count, count);
+    // The resolved config (and so the written result) reports the achieved count.
+    EXPECT_EQ(static_cast<std::size_t>(r.config.iterations), count);
+}
+
+TEST(Benchmark, DurationSStopsAtTheIterationCapIfNeverReached) {
+    eb::RunConfig c = short_run(kFixtures / "fixed_float32.onnx");
+    c.duration_s = eb::kMaxDurationS;  // far more than this trivial fixture can sum in time
+    c.trials = 1;
+    const eb::BenchmarkResult r = run(c);
+    ASSERT_FALSE(r.failure) << r.failure->error.message;
+    EXPECT_EQ(r.timing.trials[0].stats.count, eb::kMaxIterations);
+    EXPECT_EQ(r.config.iterations, eb::kMaxIterations);
+}
+
 TEST(Benchmark, ZeroWarmupHasNoFirstInference) {
     eb::RunConfig c = short_run(kFixtures / "fixed_float32.onnx");
     c.warmup = 0;

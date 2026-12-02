@@ -92,10 +92,21 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
                     "Unmeasured iterations before each trial" + range(0, kMaxWarmup))
         ->type_name("N")
         ->capture_default_str();
-    run->add_option("--iterations", cfg.iterations,
-                    "Measured iterations per trial" + range(1, kMaxIterations))
-        ->type_name("N")
-        ->capture_default_str();
+    CLI::Option* iterations_opt =
+        run->add_option("--iterations", cfg.iterations,
+                        "Measured iterations per trial" + range(1, kMaxIterations))
+            ->type_name("N")
+            ->capture_default_str();
+    double duration_s = 0.0;
+    CLI::Option* duration_opt =
+        run->add_option("--duration-s", duration_s,
+                        "Size the first trial's measured iterations to run for about this many "
+                        "seconds of measured time instead of a fixed count; every later trial of "
+                        "the run reuses the count the first trial took. Self-correcting (it keeps "
+                        "measuring until enough time has actually accumulated); cannot be combined "
+                        "with --iterations" +
+                            range(0, static_cast<int>(kMaxDurationS)))
+            ->type_name("SECONDS");
     run->add_option("--trials", cfg.trials, "Number of trials" + range(1, kMaxTrials))
         ->type_name("N")
         ->capture_default_str();
@@ -326,6 +337,16 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
         cfg.output_dir = std::filesystem::path(std::u8string(output_dir.begin(), output_dir.end()));
         if (profile_iterations_opt->count() > 0)
             cfg.profile_iterations = profile_iterations;
+        if (duration_opt->count() > 0) {
+            if (iterations_opt->count() > 0) {
+                result.err =
+                    format_error("usage_error", "--duration-s cannot be combined with --iterations",
+                                "Run 'edgebench run --help' for the options.");
+                result.exit = ExitCode::usage_error;
+                return result;
+            }
+            cfg.duration_s = duration_s;
+        }
         const std::size_t suite_given = suite_name_opt->count() + suite_hash_opt->count() +
                                         suite_run_opt->count() + suite_rep_opt->count() +
                                         suite_order_opt->count() + suite_cooldown_opt->count() +

@@ -486,10 +486,16 @@ constexpr std::string_view kQnnHtpBackendFile = "QnnHtp.dll";
 
 // One trial: fresh session, warm-up, measured iterations. Stop requests are
 // honoured before and after session creation and between iterations (never
-// inside the timed bracket).
+// inside the timed bracket). `iterations` is the fixed count to measure,
+// unless `adaptive_duration_ms` is set, in which case the loop keeps measuring
+// (ignoring `iterations`) until the sum of its own latencies reaches that many
+// milliseconds, or kMaxIterations is hit; the achieved count is then
+// `trial.latencies_ms.size()`. Used only for the first trial of a --duration-s
+// run: every later trial of the same run measures the count the first one took.
 Result<TrialResult> run_trial(Provider& provider, const RunConfig& config, const ScheduledTrial& st,
                               const std::filesystem::path& source, BenchmarkResult& result,
-                              const StopHook& hook, TrialOutcome& out) {
+                              const StopHook& hook, TrialOutcome& out, int iterations,
+                              std::optional<double> adaptive_duration_ms) {
     const std::string where = trial_label(st.trial_index, config.trials);
     out.failed_stage = "session_creation";
     if (should_stop(hook, StopPoint::before_session, st.trial_index, 0))
@@ -554,11 +560,15 @@ Result<TrialResult> run_trial(Provider& provider, const RunConfig& config, const
     }
 
     out.failed_stage = "measurement";
-    trial.latencies_ms.reserve(static_cast<std::size_t>(config.iterations));
+    trial.latencies_ms.reserve(static_cast<std::size_t>(adaptive_duration_ms ? 64 : iterations));
     // Background load across the measured iterations (other processes only), read
     // outside the timed brackets.
     const LoadProbe load_probe = start_load_probe();
-    for (int i = 0; i < config.iterations; ++i) {
+    double accumulated_ms = 0;
+    for (int i = 0; adaptive_duration_ms
+                       ? (accumulated_ms < *adaptive_duration_ms && i < kMaxIterations)
+                       : (i < iterations);
+        ++i) {
         if (should_stop(hook, StopPoint::measured, st.trial_index, i)) {
             out.discarded_iterations = i;
             return interrupted_error(where + ", measured iteration " + std::to_string(i + 1));
@@ -569,7 +579,9 @@ Result<TrialResult> run_trial(Provider& provider, const RunConfig& config, const
         if (!r) {
             return with_context(r.error(), where + ", measured iteration " + std::to_string(i + 1));
         }
-        trial.latencies_ms.push_back(ms_between(t0, t1));
+        const double latency_ms = ms_between(t0, t1);
+        trial.latencies_ms.push_back(latency_ms);
+        accumulated_ms += latency_ms;
     }
     trial.during = finish_load_probe(load_probe);
 
@@ -850,6 +862,10 @@ BenchmarkResult run_benchmark(Runtime& runtime, Provider& provider, const RunCon
         r.ep_cache.context_path ? *r.ep_cache.context_path : r.model.file.path;
 
     std::vector<std::vector<std::byte>> reference_outputs;
+    // --duration-s: the first trial sizes itself from real measured time; every
+    // later trial reuses the count it took (config.iterations is never read for
+    // sizing in that case, only this local copy).
+    int iterations_for_trial = config.iterations;
     for (const ScheduledTrial& st : schedule_trials(1, config.trials)) {
         // Every trial, the first included, starts after the same idle period, so
         // session creation always meets the CPU in the same power state. With
@@ -898,11 +914,18 @@ BenchmarkResult run_benchmark(Runtime& runtime, Provider& provider, const RunCon
             set_failure(r, i.error(), "measurement");
             break;
         }
+        const std::optional<double> adaptive_ms =
+            (config.duration_s && st.trial_index == 0)
+                ? std::optional<double>(*config.duration_s * 1000.0)
+                : std::nullopt;
         report(trial_label(st.trial_index, config.trials) + ": creating session, " +
-               std::to_string(config.warmup) + " warm-up + " + std::to_string(config.iterations) +
-               " measured iterations");
+               std::to_string(config.warmup) + " warm-up + " +
+               (adaptive_ms ? "measured iterations sized to " + format_seconds(*config.duration_s) +
+                                  " s"
+                            : std::to_string(iterations_for_trial) + " measured iterations"));
         TrialOutcome outcome;
-        Result<TrialResult> trial = run_trial(provider, config, st, timed_source, r, hook, outcome);
+        Result<TrialResult> trial = run_trial(provider, config, st, timed_source, r, hook, outcome,
+                                              iterations_for_trial, adaptive_ms);
         if (!trial) {
             set_failure(r, trial.error(), outcome.failed_stage);
             if (outcome.discarded_iterations >= 0) {
@@ -910,7 +933,8 @@ BenchmarkResult run_benchmark(Runtime& runtime, Provider& provider, const RunCon
                     {"interrupted_trial_discarded",
                      label + " was interrupted after " +
                          std::to_string(outcome.discarded_iterations) + " of " +
-                         std::to_string(config.iterations) +
+                         (adaptive_ms ? std::string("an iteration count sized to the target duration")
+                                      : std::to_string(iterations_for_trial)) +
                          " measured iterations; the trial is not part of the result",
                      std::nullopt});
             }
@@ -935,6 +959,13 @@ BenchmarkResult run_benchmark(Runtime& runtime, Provider& provider, const RunCon
             break;
         }
         TrialResult& done = trial.value();
+        if (adaptive_ms) {
+            // The first trial's achieved count becomes the fixed count every later
+            // trial measures, and what the result reports (config.measured_iterations
+            // is otherwise whatever --duration-s left unresolved in r.config).
+            iterations_for_trial = static_cast<int>(done.latencies_ms.size());
+            r.config.iterations = iterations_for_trial;
+        }
         done.idle_before = idle;
         SessionInitResult& init = r.timing.session_init;
         init.timed_ms.push_back(done.session_create_ms);

@@ -54,6 +54,11 @@ std::vector<ConfigError> validate(const RunConfig& c) {
     range("trials", c.trials, 1, kMaxTrials);
     range("cooldown-ms", c.cooldown_ms, 0, kMaxCooldownMs);
     range("load-sample-ms", c.load_sample_ms, 0, kMaxLoadSampleMs);
+    if (c.duration_s &&
+        (!std::isfinite(*c.duration_s) || *c.duration_s <= 0 || *c.duration_s > kMaxDurationS)) {
+        add("duration-s", "must be between 0 (exclusive) and " + format_seconds(kMaxDurationS) +
+                              " (got " + format_seconds(*c.duration_s) + ")");
+    }
     if (c.name && !is_valid_result_name(*c.name)) {
         add("name",
             "may only contain letters, digits, '-', '_' and '.', and must not start "
@@ -320,6 +325,7 @@ nlohmann::ordered_json resolved_config_json(const RunConfig& c) {
         {"input", input},
         {"warmup_iterations", c.warmup},
         {"measured_iterations", c.iterations},
+        {"duration_s", c.duration_s ? json(*c.duration_s) : json(nullptr)},
         {"trials", c.trials},
         {"run_api", "sync"},
         {"ort_execution_mode", "sequential"},

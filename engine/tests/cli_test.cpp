@@ -75,9 +75,9 @@ TEST(Cli, SubcommandHelp) {
     const eb::ParseResult run = parse({"run", "--help"});
     ASSERT_EQ(run.exit, eb::ExitCode::success);
     for (const char* option :
-         {"--model", "--provider", "--threads", "--binding", "--warmup", "--iterations", "--trials",
-          "--cooldown-ms", "--input", "--seed", "--constant-value", "--graph-opt", "--label",
-          "--output-dir", "--dry-run"}) {
+         {"--model", "--provider", "--threads", "--binding", "--warmup", "--iterations",
+          "--duration-s", "--trials", "--cooldown-ms", "--input", "--seed", "--constant-value",
+          "--graph-opt", "--label", "--output-dir", "--dry-run"}) {
         EXPECT_TRUE(contains(run.out, option)) << option;
     }
     const eb::ParseResult doctor = parse({"doctor", "--help"});
@@ -146,6 +146,33 @@ TEST(CliRun, EveryOption) {
     EXPECT_EQ(c.label, "my run");
     EXPECT_EQ(c.output_dir, std::filesystem::path("out"));
     EXPECT_TRUE(c.dry_run);
+}
+
+TEST(CliRun, DurationSInsteadOfIterations) {
+    TempModel model;
+    const eb::ParseResult r = parse(run_args(model, {"--duration-s", "2.5"}));
+    ASSERT_FALSE(r.exit.has_value()) << r.err;
+    ASSERT_TRUE(r.run.duration_s.has_value());
+    EXPECT_DOUBLE_EQ(*r.run.duration_s, 2.5);
+    EXPECT_EQ(r.run.iterations, eb::RunConfig{}.iterations);  // unused for sizing; left at the default
+
+    EXPECT_FALSE(parse(run_args(model)).run.duration_s.has_value());
+}
+
+TEST(CliRun, DurationSCannotCombineWithIterations) {
+    TempModel model;
+    expect_usage_error(parse(run_args(model, {"--duration-s", "2", "--iterations", "5"})),
+                       "--duration-s cannot be combined with --iterations");
+    expect_usage_error(parse(run_args(model, {"--iterations", "5", "--duration-s", "2"})),
+                       "--duration-s cannot be combined with --iterations");
+}
+
+TEST(CliRun, DurationSRange) {
+    TempModel model;
+    expect_usage_error(parse(run_args(model, {"--duration-s", "0"})), "--duration-s");
+    expect_usage_error(parse(run_args(model, {"--duration-s", "-1"})), "--duration-s");
+    expect_usage_error(parse(run_args(model, {"--duration-s", "7201"})), "--duration-s");
+    EXPECT_FALSE(parse(run_args(model, {"--duration-s", "7200"})).exit.has_value());
 }
 
 TEST(CliRun, SeedWithRandomInput) {

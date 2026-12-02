@@ -21,6 +21,7 @@ inline constexpr int kMaxWarmup = 100'000;
 inline constexpr int kMaxCooldownMs = 600'000;
 inline constexpr int kMaxLoadSampleMs = 600'000;
 inline constexpr int kMaxThreads = 256;
+inline constexpr double kMaxDurationS = 7200.0;
 /// Inferences of the profiled accelerator pass unless --profile-iterations is given.
 inline constexpr int kDefaultProfileIterations = 50;
 enum class RunBinding { run, iobinding_preallocated };
@@ -68,6 +69,15 @@ struct RunConfig {
     RunBinding binding = RunBinding::iobinding_preallocated;
     int warmup = 20;
     int iterations = 200;
+    /// --duration-s: size the first trial's measured iterations to run for about
+    /// this many seconds of measured time (the sum of its own latencies) instead
+    /// of a fixed count; every later trial of the run reuses the count the first
+    /// trial took. Self-correcting (it keeps measuring until enough real time has
+    /// accumulated), unlike sizing from a separate calibration sample. Cannot be
+    /// combined with an explicit --iterations; `iterations` above is then unused
+    /// for sizing (kept at its default) and is overwritten with the achieved
+    /// count once the first trial completes.
+    std::optional<double> duration_s;
     int trials = 3;
     int cooldown_ms = 2000;
     int load_sample_ms = 1000;  // background-load sample before trial 1 when cooldown_ms is 0

@@ -132,6 +132,20 @@ TEST(Validate, IterationCounts) {
     }
 }
 
+TEST(Validate, DurationS) {
+    TempModel model;
+    eb::RunConfig c = valid_config(model);
+    EXPECT_TRUE(eb::validate(c).empty());  // unset: no constraint
+    for (double bad : {0.0, -1.0, 7200.0001, std::numeric_limits<double>::infinity()}) {
+        c.duration_s = bad;
+        EXPECT_EQ(fields(eb::validate(c)), std::vector<std::string>{"duration-s"}) << bad;
+    }
+    for (double ok : {0.001, 1.0, 7200.0}) {
+        c.duration_s = ok;
+        EXPECT_TRUE(eb::validate(c).empty()) << ok;
+    }
+}
+
 TEST(Validate, SeedOnlyWithRandomInput) {
     TempModel model;
     eb::RunConfig c = valid_config(model);
@@ -234,6 +248,7 @@ TEST(ResolvedConfig, UsesSchemaFieldNamesAndDefaults) {
     EXPECT_TRUE(c.at("input").at("constant_value").is_null());
     EXPECT_EQ(c.at("warmup_iterations"), 20);
     EXPECT_EQ(c.at("measured_iterations"), 200);
+    EXPECT_TRUE(c.at("duration_s").is_null());
     EXPECT_EQ(c.at("trials"), 3);
     EXPECT_EQ(c.at("intra_op_threads"), 4);
     EXPECT_EQ(c.at("graph_optimization_level"), "enable_all");
@@ -244,6 +259,13 @@ TEST(ResolvedConfig, UsesSchemaFieldNamesAndDefaults) {
     EXPECT_TRUE(j.at("label").is_null());
     EXPECT_EQ(j.at("model").at("size_bytes"), model.size());
     EXPECT_TRUE(fs::path(j.at("output_dir").get<std::string>()).is_absolute());
+}
+
+TEST(ResolvedConfig, DurationSShowsInTheDryRunJsonOnly) {
+    TempModel model;
+    eb::RunConfig c = valid_config(model);
+    c.duration_s = 2.5;
+    EXPECT_DOUBLE_EQ(eb::resolved_config_json(c).at("config").at("duration_s").get<double>(), 2.5);
 }
 
 TEST(ResolvedConfig, ConstantInput) {
