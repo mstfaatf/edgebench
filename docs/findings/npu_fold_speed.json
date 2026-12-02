@@ -1,0 +1,175 @@
+{
+ "findings_version": "1.0.0",
+ "description": "Why mobilenetv2 int8_folded is faster than int8 on the NPU (QNN HTP); written by scripts/investigate_fold_speed.py",
+ "environment": {
+  "onnxruntime": "1.32.0",
+  "onnxruntime_qnn": "2.8.0",
+  "qnn_backend": "2.52.0.261104115025",
+  "power": {
+   "power_source": "ac",
+   "battery_percent": 88,
+   "battery_saver_on": false,
+   "power_mode": "Best performance",
+   "power_mode_overlay_guid": "ded574b5-45a0-4f42-8737-46345c09c238",
+   "power_plan": "Balanced",
+   "power_plan_guid": "381b4222-f694-41f0-9685-ff5bb260df2e"
+  }
+ },
+ "model": "mobilenetv2",
+ "runs": 50,
+ "variants": {
+  "int8": {
+   "file": "mobilenetv2_int8_b1.onnx",
+   "size_bytes": 3888242,
+   "wall_clock_ms_per_run": 6.106784000294283,
+   "accelerator_execute_us": 291.0,
+   "rpc_execute_us": 1076.0,
+   "qnn_execute_us": 1185.0,
+   "inferences_in_profile": 70,
+   "op_count": 70,
+   "cycles_total": 680921.0
+  },
+  "int8_folded": {
+   "file": "mobilenetv2_int8_folded_b1.onnx",
+   "size_bytes": 3896332,
+   "wall_clock_ms_per_run": 6.454972000792623,
+   "accelerator_execute_us": 257.0,
+   "rpc_execute_us": 1118.0,
+   "qnn_execute_us": 1236.0,
+   "inferences_in_profile": 70,
+   "op_count": 74,
+   "cycles_total": 762567.0
+  }
+ },
+ "cycles_total_delta": 81646.0,
+ "op_cycle_diff_top20": [
+  {
+   "op": "Transpose",
+   "cycles_a": 83779.0,
+   "cycles_b": 155364.5,
+   "delta": 71585.5
+  },
+  {
+   "op": "/features/features.0/features.0.0/Conv",
+   "cycles_a": 116514.0,
+   "cycles_b": 80353.0,
+   "delta": -36161.0
+  },
+  {
+   "op": "input_QuantizeLinear",
+   "cycles_a": 58759.5,
+   "cycles_b": 92207.5,
+   "delta": 33448.0
+  },
+  {
+   "op": "/features/features.0/features.0.0/Conv_mean_pad/Concat_cols",
+   "cycles_a": null,
+   "cycles_b": 10638.5,
+   "delta": null
+  },
+  {
+   "op": "Input OpId_2 (cycles)",
+   "cycles_a": 8535.0,
+   "cycles_b": 0.0,
+   "delta": -8535.0
+  },
+  {
+   "op": "/features/features.0/features.0.0/Conv_mean_pad/Concat_rows",
+   "cycles_a": null,
+   "cycles_b": 4574.5,
+   "delta": null
+  },
+  {
+   "op": "/features/features.4/conv/conv.1/conv.1.0/Conv",
+   "cycles_a": 41540.5,
+   "cycles_b": 43280.5,
+   "delta": 1740.0
+  },
+  {
+   "op": "/GlobalAveragePool",
+   "cycles_a": 22150.5,
+   "cycles_b": 23762.0,
+   "delta": 1611.5
+  },
+  {
+   "op": "/features/features.3/Add",
+   "cycles_a": 9971.0,
+   "cycles_b": 8552.5,
+   "delta": -1418.5
+  },
+  {
+   "op": "/features/features.3/conv/conv.0/conv.0.0/Conv",
+   "cycles_a": 4192.5,
+   "cycles_b": 5457.0,
+   "delta": 1264.5
+  },
+  {
+   "op": "/features/features.2/conv/conv.1/conv.1.0/Conv",
+   "cycles_a": 99304.5,
+   "cycles_b": 100360.5,
+   "delta": 1056.0
+  },
+  {
+   "op": "/features/features.9/conv/conv.1/conv.1.0/Conv",
+   "cycles_a": 5692.5,
+   "cycles_b": 4647.0,
+   "delta": -1045.5
+  },
+  {
+   "op": "/features/features.2/conv/conv.2/Conv",
+   "cycles_a": 2665.0,
+   "cycles_b": 3536.0,
+   "delta": 871.0
+  },
+  {
+   "op": "/features/features.5/conv/conv.1/conv.1.0/Conv",
+   "cycles_a": 5960.0,
+   "cycles_b": 6802.5,
+   "delta": 842.5
+  },
+  {
+   "op": "/features/features.3/conv/conv.2/Conv",
+   "cycles_a": 2512.5,
+   "cycles_b": 3349.0,
+   "delta": 836.5
+  },
+  {
+   "op": "/features/features.5/conv/conv.0/conv.0.0/Conv",
+   "cycles_a": 2988.5,
+   "cycles_b": 2174.5,
+   "delta": -814.0
+  },
+  {
+   "op": "/features/features.4/conv/conv.0/conv.0.0/Conv",
+   "cycles_a": 4136.0,
+   "cycles_b": 4942.0,
+   "delta": 806.0
+  },
+  {
+   "op": "Output OpId_3 (cycles)",
+   "cycles_a": 4353.0,
+   "cycles_b": 3655.5,
+   "delta": -697.5
+  },
+  {
+   "op": "/features/features.7/conv/conv.1/conv.1.0/Conv",
+   "cycles_a": 24674.0,
+   "cycles_b": 24006.5,
+   "delta": -667.5
+  },
+  {
+   "op": "/features/features.2/conv/conv.0/conv.0.0/Conv",
+   "cycles_a": 12491.5,
+   "cycles_b": 11890.0,
+   "delta": -601.5
+  }
+ ],
+ "ops_only_in_external": [],
+ "ops_only_in_folded": [
+  "/features/features.0/features.0.0/Conv_mean_pad/Concat_cols",
+  "/features/features.0/features.0.0/Conv_mean_pad/Concat_rows",
+  "OpId_17 (cycles)",
+  "OpId_21 (cycles)"
+ ],
+ "duration_s": 5.9
+}

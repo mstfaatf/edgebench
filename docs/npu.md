@@ -425,3 +425,87 @@ Gemm, and on 1,000 images). What the backend's kernel does internally (which
 kernel, why from 7 rows) is inferred from the outputs; the QNN SDK does not
 report it, and settling it would need the backend's per-op profiling or
 Qualcomm's documentation of the FullyConnected kernels.
+
+## Folded and external INT8 latency
+
+### Observation
+
+Every image model has two INT8 files that compute the same function from
+different inputs ([models.md](models.md#normalization-folded-models)):
+
+| | `int8` (external) | `int8_folded` |
+|---|---|---|
+| Input | `(x - mean) / std`, normalized by the caller | `x` in [0, 1]; mean and std folded into the first convolution |
+| Input quantization | scale 0.0186584, zero point 114 | scale 1/255, zero point 0 |
+| First convolution | pads 1 (ResNet-18: 3) on the Conv itself | pads 0; two `Concat` nodes add per-channel mean strips first |
+| Nodes (MobileNetV2 / ResNet-18 / EfficientNet-Lite0) | 303 / 140 / 285 | 313 / 150 / 295 (+2 `Concat`, +6 DQ, +2 Q) |
+| Graph input and output | float32 [b, 3, 224, 224] -> float32 logits | the same |
+
+Both run entirely on the HTP in strict mode, as one QNN partition. Everything
+after the first convolution is the same graph (same weights, scales and
+pruning). The autoencoder has no folded variant: its normalization constants
+are statistics of one series, not a property of the input format.
+
+On the NPU the folded file is faster, although it has more nodes. Suite of
+three rotated repetitions (3 trials x 100 iterations each, cached EP context,
+profiled accelerator pass; investigation, not published; median of the three
+repetitions' p50, range in brackets):
+
+| Model, batch | `int8` p50 ms | `int8_folded` p50 ms | Difference | Accelerator time ms (`int8` / `int8_folded`) |
+|---|---|---|---|---|
+| MobileNetV2, b1 | 0.303 [0.302-0.305] | 0.261 [0.260-0.261] | -0.042 (-14%) | 0.268 / 0.228 |
+| ResNet-18, b1 | 0.352 [0.352-0.354] | 0.314 [0.314-0.314] | -0.038 (-11%) | 0.320 / 0.282 |
+| EfficientNet-Lite0, b1 | 0.330 [0.330-0.331] | 0.294 [0.294-0.295] | -0.037 (-11%) | 0.297 / 0.261 |
+| MobileNetV2, b8 | 1.914 [1.913-1.953] | 1.786 [1.751-1.796] | -0.128 (-7%) | 1.758 / 1.609 |
+
+The ranges never overlap. On the CPU EP the two files are within 2% of each
+other (b1 p50 ms, `int8` / `int8_folded`: MobileNetV2 1.338 / 1.360, ResNet-18
+3.209 / 3.234, EfficientNet-Lite0 1.652 / 1.643), the folded one slightly
+slower on two of three models; the CPU has no counterpart to the NPU's gap.
+
+### Where the time goes
+
+- Not on the host. Latency minus accelerator time (the host and transfer
+  part) is the same for both files: 0.032-0.035 ms at b1 for all three
+  models. The whole difference is accelerator time.
+- At the start of the network. With detailed QNN profiling (MobileNetV2 b1,
+  `scripts/investigate_fold_speed.py`, `docs/findings/npu_fold_speed.json`)
+  the HTP cycles of everything after the first convolution agree within 1.3%.
+  The ops that differ are the input stage: the input QuantizeLinear, the
+  layout Transpose of the input, the first convolution and the folded file's
+  two `Concat` nodes. The first convolution itself takes 31% fewer cycles
+  without padding (80k vs 117k); the folded file's input Transpose and
+  QuantizeLinear take more (155k vs 84k, 92k vs 59k) and its `Concat` nodes
+  15k. The difference scales with the batch (0.040 ms at b1, 0.149 ms at b8 of
+  accelerator time), which fits per-image work in the input stage.
+- Per-op cycles do not add up to the accelerator time: summed, the folded file
+  has 12% more cycles, but its accelerator time is 12% lower in the same
+  profile (257 vs 291 us). The HTP runs ops on several hardware threads and
+  overlaps them, so per-op cycles show where work happens, not how long the
+  inference takes.
+
+### Conclusion
+
+Partially explained. The folded file is faster on the NPU because the HTP
+executes its input stage (input quantization, layout change and first
+convolution) in less time; the host side and the rest of the network are the
+same. Which part of the input stage gains the time is not settled: the
+unpadded first convolution is cheaper, but the per-op cycle counts do not add
+up to the accelerator time, so they cannot apportion the 34-40 us. Candidate
+causes, not tested: the backend's kernel for a padded 3-channel convolution
+with a non-zero input zero point (114) versus an unpadded one with zero point
+0, and how the input stage is split over the HTP's threads. Ruled out: host
+overhead, CPU fallback or a different partitioning (both are one QNN
+partition in strict mode), the rest of the network, pruning (same chains
+removed in both).
+
+The comparison is fair as measured: both files are timed over one `Run` call
+with the same input tensor shape and type, and neither timing includes work
+done outside the graph. They do not cover the same work, though: the folded
+file starts from [0, 1] pixels, while the external file's normalization (about
+0.03 ms on the CPU with NumPy for a 1x3x224x224 tensor) happens before the
+timed call and is excluded, as all preprocessing is
+([methodology.md](methodology.md)). So the folded file does at least as much
+work and is still faster. On eval-full ImageNetV2 the two have the same
+top-1 accuracy within 0.25 points on both providers
+([accuracy.md](accuracy.md)).
