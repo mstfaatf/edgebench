@@ -37,6 +37,7 @@ one inference without measuring or writing anything.
 | `--binding MODE` | `iobinding` | `run`: `Session::Run` with input and output values created per call. `iobinding`: IoBinding with buffers allocated once. Recorded as `config.run_binding` = `run` / `iobinding_preallocated` |
 | `--warmup N` | `20` | Unmeasured iterations before each trial, 0 to 100,000 |
 | `--iterations N` | `200` | Measured iterations per trial, 1 to 1,000,000 |
+| `--duration-s SECONDS` | unset | Size the first trial's measured iterations to run for about this many seconds of measured time (the sum of its own latencies) instead of a fixed count; every later trial reuses the count the first trial took. Self-correcting: it keeps measuring until enough time has actually accumulated (capped at the 1,000,000-iteration limit), rather than trusting a separate calibration sample. Cannot be combined with `--iterations`; the result reports whatever count was reached, exactly as if that count had been passed to `--iterations` |
 | `--trials N` | `3` | Number of trials, 1 to 1,000 |
 | `--cooldown-ms N` | `2000` | Idle period before every trial (the first included), 0 to 600,000; background CPU load is sampled during it |
 | `--load-sample-ms N` | `1000` | With `--cooldown-ms 0`: length of the background-load sample (and idle) before the first trial, 0 to 600,000. `0` takes no sample: `system.load` is null with a `value_unavailable` warning |
