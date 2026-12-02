@@ -101,7 +101,8 @@ are relative to the configuration file's directory. Unknown keys are errors.
 | `repetitions` | How often every configuration runs (default 1) |
 | `rotation` | `rotated` (default) or `blocked` ([Run order](#run-order)) |
 | `cooldown_s` | Default idle period before every run, in seconds (default 5) |
-| `preflight` | `{checks, fail_on_warn, idle {window_s, max_cpu_ratio}, sleep {margin_s}, sustained_load {legs, window_s, max_drift_ratio}}` ([Pre-flight gate](#pre-flight-gate)); a leg is `{model` or `path, provider, precision, batch, duration_s}` |
+| `preflight` | `{checks, fail_on_warn, idle {window_s, max_cpu_ratio}, sleep {margin_s}, sustained_load {legs, window_s, mode}}` ([Pre-flight gate](#pre-flight-gate)); a leg is `{model` or `path, provider, precision, batch, duration_s}` |
+| `thermal_probe` | `{model` or `path, provider, precision, batch, duration_s, tolerance_ratio, wait_s, max_wait_s, interval_min}`: the fixed workload `thermal_baseline`, `thermal_recovery` and the in-suite monitor all measure the machine's thermal state with ([Thermal baseline and recovery](#thermal-baseline-and-recovery)). Default: ResNet-18, CPU, FP32, batch 1, 10 s |
 | `in_flight` | `{load_sample_s, max_wait_s, power_max_wait_s, on_gate_loss}` ([In-flight check](#in-flight-check)) |
 | `retry_flagged` | How many times a run flagged for background load or trial spread runs again (default 1) |
 
@@ -242,9 +243,12 @@ ordered list of checks, each with a name, a status (`pass`, `warn`, `fail`),
 a summary and details (the measured values), all recorded in the manifest
 together with the effective thresholds. Any `fail` stops the suite before its
 first run (exit 1); with `preflight.fail_on_warn` a `warn` does too. The suite
-is **publishable only if every check passed** (no warnings), the gate was
-never skipped, the build had no uncommitted changes, and the gate was not
-lost during the suite (see [In-flight check](#in-flight-check)).
+is **publishable only if every check except `sustained_load` passed** (no
+warnings), the gate was never skipped, the build had no uncommitted changes,
+and the gate was not lost during the suite (see
+[In-flight check](#in-flight-check)). `sustained_load` is excluded because it
+is characterization, not a burst-latency guarantee (below); it still has to
+run for the suite to be publishable, it just cannot fail or warn it.
 
 | Check | Passes when | Details recorded |
 |---|---|---|
@@ -253,11 +257,48 @@ lost during the suite (see [In-flight check](#in-flight-check)).
 | `npu_users` | No other process has `QnnHtp*.dll` or `onnxruntime_providers_qnn.dll` loaded. Another user is a **warning**, never a failure: processes of other users and protected processes cannot be inspected without elevation, and a loaded DLL does not mean the NPU is busy | the users found, processes scanned, processes not inspectable |
 | `idle` | The CPU load of other processes over `preflight.idle.window_s` (default 30 s; this process's own time excluded) is at most `preflight.idle.max_cpu_ratio` (default 0.05), and no known offender is busy (below) | load, window, the top processes by CPU share, every offender found |
 | `doctor` | `edgebench doctor --json --quick` (a child process; the report is saved as `preflight/doctor-<n>.json`) exits 0 without warnings; `warn` if it passes with warnings | every doctor check's status, the versions doctor reports (ONNX Runtime, QNN EP, QAIRT SDK) |
-| `sustained_load` | For each leg (default: ResNet-18 FP32 b1 on the CPU for 180 s, then ResNet-18 INT8 b1 on the NPU for 120 s), one continuous run: a short calibration run (200 inferences) gives the mean latency, then one trial long enough for the leg's duration. The p50 of each `window_s` (default 30 s) of measured time forms a series; the check fails if the last window is slower than the first by more than `max_drift_ratio` (default 0.05) | per leg: the p50 series, first and last window, drift, iterations, the result file |
+| `thermal_baseline` | One `--duration-s`-sized run of the [thermal probe](#thermal-baseline-and-recovery) (default 10 s), right after the idle sample and before anything heats the machine; fails only if the run itself fails or produces fewer than 2 iterations | the probe's p50 and iteration count |
+| `sustained_load` | For each leg (default: ResNet-18 FP32 b1 on the CPU for 180 s, then ResNet-18 INT8 b1 on the NPU for 120 s), one continuous `--duration-s`-sized run — never a fixed iteration count calibrated from a separate sample. The p50 of each `window_s` (default 30 s) of measured time forms a series; the last-vs-first drift is recorded as information only (`mode: "characterize"`, the default) and never fails or warns the check. `mode: "off"` skips the legs. Only a real run failure fails the check; fewer than two windows is recorded as `insufficient_data`, not a failure | per leg: the p50 series, first and last window, drift, whether the data was insufficient, iterations, the result file |
+| `thermal_recovery` | Needs `thermal_baseline` earlier in `preflight.checks`. Repeats: wait `thermal_probe.wait_s` (default 30 s), probe, compare to the baseline; passes once a probe is within `thermal_probe.tolerance_ratio` (default 3 %); fails if it never recovers within `thermal_probe.max_wait_s` (default 600 s), if a probe run fails, or if a probe's iteration count is too low to judge (counted as not recovered, not as a pass) | every probe (wait, p50, drift, within tolerance), total wait, time to recover |
 
 The checks run in the order above: the idle sample comes before the checks
-that load the machine. The sustained-load check runs once per invocation,
-also on every resume.
+that load the machine, and the thermal baseline before anything that heats
+it. `sustained_load` and `thermal_recovery` run once per invocation, also on
+every resume.
+
+### Thermal baseline and recovery
+
+Burst latency (what the engine publishes) is measured from a cool, recovered
+machine; sustained-load drift is a fact about the device, worth recording,
+but never a reason to fail the gate — the two are different questions. So the
+gate establishes a **thermal baseline** (a short, fixed probe run right after
+idle, before the sustained-load legs or anything else heats the machine), then
+**waits for recovery** to that baseline after the legs ran (or right after the
+baseline if `sustained_load` is off), and the suite keeps checking recovery
+throughout the run:
+
+- `thermal_probe` names one fixed workload (default: ResNet-18, CPU, FP32,
+  batch 1, 10 s) used by `thermal_baseline`, `thermal_recovery` and the
+  in-suite monitor, so every measurement is comparable.
+- **In-suite monitoring**: every `thermal_probe.interval_min` (default 30
+  minutes), at a run boundary (never inside a run), and once after the last
+  run, the suite probes again. Within tolerance, nothing happens. Out of
+  tolerance, it waits and reprobes with the same logic as `thermal_recovery`
+  — but it never blocks the suite: if it does not recover within
+  `thermal_probe.max_wait_s`, the suite continues, and every run from there is
+  marked `thermally_unverified` in the manifest until a later probe passes.
+  Those runs are **not publishable** (`suite.publishable: false` in their
+  result) and are retry-worthy, the same as a `background_cpu_load_high` or
+  `trial_spread_high` warning (see [Retries](#in-flight-check) below).
+- Every probe (the baseline, the gate's recovery attempts, and every in-suite
+  one) is recorded: the manifest's top-level `thermal_baseline` and
+  `thermal_probes`, and `thermal_wait_s` for the total time spent waiting for
+  in-suite recovery (separate from `in_flight_wait_s`, which is about power
+  and background load).
+- A probe run with fewer than 2 iterations never counts as "within
+  tolerance": it is treated as not recovered (retried, not passed) everywhere
+  except `thermal_baseline` itself, which fails outright — a baseline that
+  cannot be measured makes every later comparison meaningless.
 
 **Known offenders** (engine `suite_gate.cpp`, `known_offenders()`; shares are
 of all CPU time during the sample):
@@ -272,8 +313,9 @@ of all CPU time during the sample):
 | `SearchIndexer.exe`, `SearchProtocolHost.exe` | indexing | 1 % | warn | pass |
 | `Code.exe`, `chrome.exe`, `msedge.exe`, `Teams.exe`, `ms-teams.exe` | open interactive applications | any | warn | warn |
 
-`preflight.checks` lists the checks to run (default: all six, in this
-order); leaving one out makes the suite not publishable.
+`preflight.checks` lists the checks to run (default: all eight, in this
+order); leaving one out (other than `sustained_load`, which never gates)
+makes the suite not publishable.
 
 `--skip-preflight` is for development. The manifest records it
 (`preflight_ever_skipped`, which never becomes false again for that suite),
@@ -315,11 +357,12 @@ manifest and the summary hold the total time spent waiting. Results carry
 their run's wait in `suite.in_flight_wait_s`.
 
 **Retries.** After the main pass, every run whose result has a
-`background_cpu_load_high` or `trial_spread_high` warning runs again, up to
-`retry_flagged` times (default 1; 0 turns it off). The flagged attempt's
-output is moved to `discarded/` and recorded in the run's `history` with the
-reason; the new attempt has its own in-flight check, and its result
-(`suite.attempt` 2, ...) replaces the old one in the run's entry.
+`background_cpu_load_high` or `trial_spread_high` warning, or that is marked
+`thermally_unverified`, runs again, up to `retry_flagged` times (default 1; 0
+turns it off). The flagged attempt's output is moved to `discarded/` and
+recorded in the run's `history` with the reason; the new attempt has its own
+in-flight check (and its own in-suite thermal probe, if one is due), and its
+result (`suite.attempt` 2, ...) replaces the old one in the run's entry.
 
 ## The manifest
 
@@ -336,7 +379,10 @@ and by `scripts/validate_suite.py`. It holds:
   version) and the versions doctor reported;
 - `publishable` and the reasons when not; `gate_passed`; `gate_lost` (why
   the suite stopped when the power state did not come back); the total time
-  spent waiting before runs (`in_flight_wait_s`);
+  spent waiting before runs (`in_flight_wait_s`); the thermal baseline probe,
+  every in-suite thermal probe, and the total time spent waiting for in-suite
+  recovery (`thermal_baseline`, `thermal_probes`, `thermal_wait_s`; see
+  [Thermal baseline and recovery](#thermal-baseline-and-recovery));
 - every pre-flight attempt with its effective thresholds (`settings`) and every
   check with its measurements, every invocation (start, end, resumed, options,
   exit code), the estimate (with the gate's share), counts by status;
@@ -347,15 +393,17 @@ and by `scripts/validate_suite.py`. It holds:
   result file and its SHA256, log file, the reason it failed, the validation
   outcome and issues, the codes of the result's warnings, the cache-building
   run (`init: "cached"`), the output of discarded attempts, the in-flight
-  check before the latest attempt, the number of `retry_flagged` retries, and
-  the `history` of earlier attempts (status, exit code, warnings, why it was
-  set aside, where its output went).
+  check before the latest attempt, the number of `retry_flagged` retries, the
+  `history` of earlier attempts (status, exit code, warnings, why it was set
+  aside, where its output went), and `thermally_unverified`.
 
 ```text
 <suite dir>/suite-manifest.json
 <suite dir>/suite-config.json          the configuration file as read
 <suite dir>/preflight/doctor-<n>.json  one doctor report (and log) per attempt
 <suite dir>/preflight/sustained-<n>/   the sustained-load runs of attempt n
+<suite dir>/preflight/thermal-<n>/     the baseline and recovery probes of attempt n
+<suite dir>/preflight/thermal-monitor/  the suite's in-suite thermal probes
 <suite dir>/runs/<short id>/           a run: result, latencies, run.log, validation.txt
 <suite dir>/runs/<short id>/cache_build/  its cache-building run (init "cached")
 <suite dir>/qnn-context/               the suite's EP context cache
@@ -426,9 +474,13 @@ in-flight load sample where it is longer than the cooldown. Then ×1.25. The
 fixed costs are calibrated on suite runs of the autoencoder (0.16 s per CPU
 run and 0.6 s per NPU run outside the measured iterations, idle periods and
 session creations; 0.3 s per validation), with a wide margin. The gate adds
-5 s for doctor, the idle window, and per sustained-load leg its duration, two
-process starts and four session creations and 240 inferences of calibration
-and warm-up (×1.25); the output shows the gate's share.
+5 s for doctor, the idle window, each sustained-load leg's duration (none if
+`sustained_load` is `off`), and the thermal probe's duration once for
+`thermal_baseline` and once more for `thermal_recovery` (assuming it
+recovers on the first probe); all multiplied by 1.25; the output shows the
+gate's share. The in-suite monitor adds one more probe for every
+`thermal_probe.interval_min` of planned run time, plus the forced probe
+after the last run (same assumption: the first probe passes).
 
 The latency and session times come from earlier results under
 `benchmarks/results/` (local and published) with the same model SHA256,

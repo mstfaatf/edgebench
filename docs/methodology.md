@@ -226,6 +226,37 @@ top other processes by share, to find the source of the load.
 and the working-set change across session creation). Memory used by drivers or
 on an accelerator is not included.
 
+## Burst vs sustained latency
+
+The trial loop above measures **burst latency**: `warmup + iterations`
+inferences back to back, right after the idle cooldown that every trial gets.
+That is a different question from how latency holds up under continuous load,
+and conflating the two would make published numbers depend on how hot the
+device happened to be. `edgebench suite` (docs/suite.md) keeps them separate:
+
+- The pre-flight gate's **thermal baseline** measures a short, fixed probe
+  workload right after the idle sample, before anything heats the machine, and
+  the gate then **waits for recovery** to that baseline (after the
+  sustained-load legs, if they ran) before the first timed run starts. So
+  every published burst-latency run starts from a machine confirmed to be at
+  (or recovered to) that baseline — this is what "the gate guarantees" means
+  for thermal state.
+- The gate's `sustained_load` check runs fixed-duration legs (default:
+  ResNet-18 FP32 on the CPU for 3 minutes, then ResNet-18 INT8 on the NPU for
+  2 minutes) and reports how their windowed p50 latency drifts from the first
+  window to the last. This drift is **recorded, never gated**: it is a fact
+  about the device under sustained load (useful on its own), not a defect in
+  the burst-latency run that follows it. A machine can show real throttling on
+  the CPU leg and still be perfectly fine for the NPU leg, or vice versa; failing
+  the whole suite on either would conflate the two questions again.
+- During the suite, the same probe workload runs again at run boundaries
+  (never inside a run) to make sure the machine is still at the baseline. A run
+  that started while a probe was out of tolerance and had not recovered is
+  marked **`thermally_unverified`** in the suite manifest: its burst-latency
+  number cannot be trusted to have come from a cool, recovered machine, so it
+  is not publishable (`suite.publishable: false` in its result) and is
+  retried like a run flagged for background load or trial spread.
+
 ## What EdgeBench does not claim
 
 - **No power or energy measurements.** Power mode and source are recorded as
@@ -233,8 +264,10 @@ on an accelerator is not included.
 - **No NPU utilization.** NPU execution is verified by node placement (every
   node on the requested execution provider), not by hardware counters.
 - **No preprocessing or end-to-end application latency.**
-- **No thermal or sustained-load behaviour.** Runs are short; long-running
-  throughput under thermal limits has not been characterized.
+- **No sustained-load guarantee on published numbers.** Published latency is
+  burst latency from a cool, recovered machine (above); `edgebench suite`'s
+  `sustained_load` check characterizes drift under continuous load
+  separately, as information, not as a property of the published runs.
 - **No cross-device generalization.** Results describe one machine in one
   recorded state. They are comparable between configurations measured in the
   same run, and with care between runs whose recorded state matches.
