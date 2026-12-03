@@ -262,6 +262,38 @@ TEST(GateThermalTolerance, WithinToleranceNeedsEnoughDataToo) {
     EXPECT_FALSE(su::thermal_drift_ratio(failed_probe("x"), 10.0).has_value());
 }
 
+TEST(GateThermalTolerance, OnlySlowerThanTheBaselineIsUnrecovered) {
+    // The full suite's numbers: baseline 13.31 ms, probes down to 12.48 ms (-6.2 %).
+    EXPECT_TRUE(su::thermal_within_tolerance(probe(12.48, 750), 13.31, 0.03));
+    EXPECT_TRUE(su::thermal_within_tolerance(probe(13.70, 750), 13.31, 0.03));   // +2.9 %
+    EXPECT_FALSE(su::thermal_within_tolerance(probe(13.75, 750), 13.31, 0.03));  // +3.3 %
+    EXPECT_FALSE(su::thermal_within_tolerance(probe(5.0, 1), 13.31, 0.03));      // too little data
+    // Faster beyond the tolerance is reported, never a failure.
+    EXPECT_TRUE(su::thermal_faster_than_baseline(probe(12.48, 750), 13.31, 0.03));
+    EXPECT_FALSE(su::thermal_faster_than_baseline(probe(13.0, 750), 13.31, 0.03));  // -2.3 %
+    EXPECT_FALSE(su::thermal_faster_than_baseline(probe(14.0, 750), 13.31, 0.03));
+    EXPECT_FALSE(su::thermal_faster_than_baseline(probe(5.0, 1), 13.31, 0.03));
+    EXPECT_FALSE(su::thermal_faster_than_baseline(failed_probe("x"), 13.31, 0.03));
+    EXPECT_NEAR(*su::thermal_drift_ratio(probe(12.48, 750), 13.31), 12.48 / 13.31 - 1, 1e-12);
+}
+
+TEST(GateThermalRecovery, AFasterProbeRecoversAndIsReported) {
+    using Attempt = su::ThermalRecoveryAttempt;
+    const su::GateResult g =
+        su::evaluate_thermal_recovery(13.31, 0.03, 600, {Attempt{30, probe(12.76, 780)}});
+    EXPECT_EQ(g.status, su::GateStatus::pass);
+    EXPECT_DOUBLE_EQ(g.details["time_to_recover_s"].get<double>(), 30.0);
+    EXPECT_TRUE(g.details["probes"][0]["within_tolerance"].get<bool>());
+    EXPECT_TRUE(g.details["probes"][0]["faster_than_baseline"].get<bool>());
+    EXPECT_NE(g.summary.find("warm machine"), std::string::npos) << g.summary;
+    EXPECT_NE(g.summary.find("-4.1%"), std::string::npos) << g.summary;
+    // Within the tolerance on the fast side: no note.
+    const su::GateResult close =
+        su::evaluate_thermal_recovery(13.31, 0.03, 600, {Attempt{30, probe(13.1, 780)}});
+    EXPECT_FALSE(close.details["probes"][0]["faster_than_baseline"].get<bool>());
+    EXPECT_EQ(close.summary.find("warm"), std::string::npos) << close.summary;
+}
+
 TEST(GateThermalRecovery, RecoversOrFailsAfterTheMaxWait) {
     using Attempt = su::ThermalRecoveryAttempt;
     // Recovers on the second attempt: the time to recover is the cumulative wait.

@@ -527,8 +527,14 @@ bool thermal_within_tolerance(const ThermalProbeReading& probe, double baseline_
                               double tolerance_ratio) {
     if (probe.failure || probe.iterations < kMinProbeIterations || baseline_p50_ms <= 0)
         return false;
-    const double ratio = probe.p50_ms / baseline_p50_ms - 1.0;
-    return std::fabs(ratio) <= tolerance_ratio;
+    return probe.p50_ms / baseline_p50_ms - 1.0 <= tolerance_ratio;
+}
+
+bool thermal_faster_than_baseline(const ThermalProbeReading& probe, double baseline_p50_ms,
+                                  double tolerance_ratio) {
+    if (probe.failure || probe.iterations < kMinProbeIterations || baseline_p50_ms <= 0)
+        return false;
+    return probe.p50_ms / baseline_p50_ms - 1.0 < -tolerance_ratio;
 }
 
 GateResult evaluate_thermal_baseline(const ThermalProbeReading& probe) {
@@ -582,6 +588,8 @@ GateResult evaluate_thermal_recovery(double baseline_p50_ms, double tolerance_ra
                           {"iterations", a.probe.iterations},
                           {"drift_ratio", ratio ? ojson(*ratio) : ojson(nullptr)},
                           {"within_tolerance", within},
+                          {"faster_than_baseline",
+                           thermal_faster_than_baseline(a.probe, baseline_p50_ms, tolerance_ratio)},
                           {"failure", a.probe.failure ? ojson(*a.probe.failure) : ojson(nullptr)}});
         if (!recovered_at && within) {
             recovered_at = i;
@@ -602,12 +610,22 @@ GateResult evaluate_thermal_recovery(double baseline_p50_ms, double tolerance_ra
         g.summary = "a recovery probe failed: " + *attempts.back().probe.failure;
     } else if (recovered_at) {
         g.status = GateStatus::pass;
-        char buf[160];
-        std::snprintf(buf, sizeof(buf),
-                      "recovered after %zu probe%s / %.0f s (within %.0f%% of baseline)",
-                      *recovered_at + 1, *recovered_at == 0 ? "" : "s", *recovered_wait_s,
-                      tolerance_ratio * 100.0);
+        char buf[200];
+        std::snprintf(
+            buf, sizeof(buf),
+            "recovered after %zu probe%s / %.0f s (no more than %.0f%% slower than baseline)",
+            *recovered_at + 1, *recovered_at == 0 ? "" : "s", *recovered_wait_s,
+            tolerance_ratio * 100.0);
         g.summary = buf;
+        // Information, not a failure: the machine ran faster than its baseline.
+        const ThermalProbeReading& last = attempts[*recovered_at].probe;
+        if (thermal_faster_than_baseline(last, baseline_p50_ms, tolerance_ratio)) {
+            std::snprintf(buf, sizeof(buf),
+                          "; probe %+.1f%% vs baseline: faster by more than the tolerance, "
+                          "the baseline may have been taken on a warm machine",
+                          *thermal_drift_ratio(last, baseline_p50_ms) * 100.0);
+            g.summary += buf;
+        }
     } else {
         g.status = GateStatus::fail;
         const std::optional<double> last_ratio =

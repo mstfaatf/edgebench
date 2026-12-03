@@ -175,12 +175,20 @@ inline constexpr int kMinProbeIterations = 2;
 /// no usable baseline.
 std::optional<double> thermal_drift_ratio(const ThermalProbeReading& probe, double baseline_p50_ms);
 
-/// Whether `probe` is within `tolerance_ratio` of the baseline: it did not
-/// fail, has at least kMinProbeIterations, and its drift ratio's magnitude is
-/// at or below the tolerance. A probe with too little data is never within
-/// tolerance (docs/suite.md, "In-flight check").
+/// Whether `probe` counts as recovered: it did not fail, has at least
+/// kMinProbeIterations, and is no more than `tolerance_ratio` SLOWER than the
+/// baseline. One-sided: a probe faster than the baseline is recovered however
+/// much faster (a hot machine is slower; a faster one means the baseline itself
+/// was taken warm, which thermal_faster_than_baseline reports as information).
+/// A probe with too little data is never within tolerance (docs/suite.md,
+/// "Thermal baseline and recovery").
 bool thermal_within_tolerance(const ThermalProbeReading& probe, double baseline_p50_ms,
                               double tolerance_ratio);
+
+/// A usable probe more than `tolerance_ratio` FASTER than the baseline: not a
+/// failure, but a sign the baseline was taken on a machine that was not cool.
+bool thermal_faster_than_baseline(const ThermalProbeReading& probe, double baseline_p50_ms,
+                                  double tolerance_ratio);
 
 /// pass: the baseline probe ran and produced at least kMinProbeIterations;
 /// fail otherwise (a run failure, or too little data to trust as a reference).

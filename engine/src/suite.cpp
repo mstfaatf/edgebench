@@ -1347,6 +1347,32 @@ std::string format_summary(const SuiteManifest& m, double wall_s) {
         if (thermally_unverified_runs > 0)
             o << "; " << thermally_unverified_runs << " run"
               << (thermally_unverified_runs == 1 ? "" : "s") << " thermally unverified";
+        // Information: probes (the gate's recovery probes and the in-suite ones)
+        // that ran faster than the baseline by more than the tolerance.
+        int faster = 0;
+        double fastest = 0;
+        auto count_faster = [&](const ojson& p) {
+            if (p.is_object() && p.value("faster_than_baseline", false)) {
+                ++faster;
+                if (p.contains("drift_ratio") && p["drift_ratio"].is_number())
+                    fastest = std::min(fastest, p["drift_ratio"].get<double>());
+            }
+        };
+        if (!m.preflight.empty())
+            for (const GateResult& g : m.preflight.back().checks)
+                if (g.name == "thermal_recovery" && g.details.contains("probes"))
+                    for (const ojson& p : g.details["probes"])
+                        count_faster(p);
+        for (const ojson& p : m.thermal_probes)
+            count_faster(p);
+        if (faster > 0) {
+            char text[200];
+            std::snprintf(text, sizeof(text),
+                          "; %d probe%s faster than the baseline beyond the tolerance (down to "
+                          "%+.1f%%): the baseline may have been taken on a warm machine",
+                          faster, faster == 1 ? "" : "s", fastest * 100.0);
+            o << text;
+        }
         o << "\n";
     }
     // Retries that did not run, and why (grouped by reason).
@@ -1360,7 +1386,7 @@ std::string format_summary(const SuiteManifest& m, double wall_s) {
           << format_run_numbers(numbers) << "): " << reason << "\n";
     // Per run: how many results are publishable, how many are not, and why.
     const int publishable_runs = m.publishable_run_count();
-    o << "Runs        " << publishable_runs << " of " << m.runs.size() << " publishable";
+    o << "Results     " << publishable_runs << " of " << m.runs.size() << " publishable";
     if (publishable_runs != static_cast<int>(m.runs.size())) {
         std::map<std::string, std::vector<int>> by_reason;
         for (const RunRecord& r : m.runs)
@@ -1703,13 +1729,15 @@ struct Runner {
         manifest.thermal_probes.push_back(
             {{"at_utc", now_utc()},
              {"trigger", trigger},
-             {"before_run_order_index", before_run_order_index ? ojson(*before_run_order_index)
-                                                                : ojson(nullptr)},
+             {"before_run_order_index",
+              before_run_order_index ? ojson(*before_run_order_index) : ojson(nullptr)},
              {"attempt", attempt},
              {"p50_ms", reading.failure ? ojson(nullptr) : ojson(reading.p50_ms)},
              {"drift_ratio", drift ? ojson(*drift) : ojson(nullptr)},
              {"within_tolerance",
               thermal_within_tolerance(reading, thermal_baseline_p50_ms, ts.tolerance_ratio)},
+             {"faster_than_baseline",
+              thermal_faster_than_baseline(reading, thermal_baseline_p50_ms, ts.tolerance_ratio)},
              {"failure", reading.failure ? ojson(*reading.failure) : ojson(nullptr)},
              {"log_file", probe_record.value("log_file", ojson(nullptr))},
              {"result_file", probe_record.value("result_file", ojson(nullptr))}});

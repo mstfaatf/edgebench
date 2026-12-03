@@ -278,6 +278,19 @@ device happened to be. `edgebench suite` (docs/suite.md) keeps them separate:
   retried like a run flagged for background load or trial spread, but only
   once a probe shows the machine has recovered; if it never does, the run keeps
   its attempt, stays unverified, and the suite summary says so.
+- **"Recovered" is one-sided**: a probe passes when it is no more than the
+  tolerance (default 3 %) *slower* than the baseline, however much faster it
+  is. Heat only makes the machine slower, so a faster probe is no evidence of
+  a hot machine. It is evidence that the baseline was taken warm, and that is
+  what happened in a full overnight suite run: Windows had logged that firmware
+  was limiting the speed of six CPU cores 13 minutes before the suite started,
+  the baseline probe measured 13.31 ms, and as the machine cooled during the
+  night the probe settled 5.6-6.3 % *faster* (12.5 ms). A two-sided tolerance
+  marked the last 54 runs thermally unverified for that, although their
+  latencies were indistinguishable from the verified repetitions of the same
+  configurations (mean absolute difference 1.4 % on the CPU and 0.4 % on the
+  NPU, against 1.0 % and 0.3 % between verified repetitions). Faster probes
+  beyond the tolerance are therefore recorded and reported, not failed.
 
 ## What EdgeBench does not claim
 

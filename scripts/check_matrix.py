@@ -27,7 +27,8 @@ entries (settings per run). For every run:
   profiled pass's median accelerator time is not above the median timed latency
   (in a suite, each only for runs whose configuration asks for it: init "cached",
   init_breakdown, profile_accelerator);
-- no warning or note outside EXPECTED below.
+- no warning or note outside EXPECTED below; warnings in REPORTED are expected
+  too but listed after the runs (how many runs carry them), not failures.
 
 Every unexpected item is listed and makes the check fail (exit 1). Then the
 sanity table (median of the trials' p50 latencies per model, batch and
@@ -74,6 +75,28 @@ EXPECTED = {
     ("note", "batch_rounding_only", "/execution/batch_equivalence/bitwise_equal_to_b1"):
         "runs whose batch-equivalence entry differs in bits only",
 }
+
+
+# Expected warnings that are worth seeing: counted and listed after the runs,
+# never a failure.
+REPORTED = {
+    # Single iterations far above their trial's median; medians and percentiles
+    # are unaffected. Common in sub-millisecond NPU runs, where one host-side
+    # hiccup of a few tenths of a millisecond moves the mean by several percent.
+    ("warning", "latency_spikes_high", "/timing/aggregate/spikes"):
+        "runs with single-iteration latency spikes (p50 unaffected)",
+}
+
+
+def reported_items(doc: dict | None) -> list[tuple[str, str, str]]:
+    """The REPORTED (kind, code, path) keys a result carries."""
+    if doc is None:
+        return []
+    out = []
+    for kind, items in (("warning", doc.get("warnings", [])), ("note", doc.get("notes", []))):
+        out += [(kind, w["code"], w["path"]) for w in items
+                if (kind, w["code"], w["path"]) in REPORTED]
+    return out
 
 
 def compile_options(ep_options: dict[str, str]) -> dict[str, str]:
@@ -184,6 +207,8 @@ def check_run(run: dict, root: Path, plan: dict, summary: dict,
     for kind, items in (("warning", doc["warnings"]), ("note", doc.get("notes", []))):
         for w in items:
             key = (kind, w["code"], w["path"])
+            if key in REPORTED:
+                continue
             if key not in EXPECTED:
                 add(f"unexpected {kind} [{w['code']}] at {w['path']}: {w['message'][:160]}")
             elif w["code"] == "value_unavailable" and w["path"] == "/runtime/qnn/soc_model" \
@@ -345,6 +370,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{'FAIL' if problems else 'OK  '} {run['run_id']}")
         for p in problems:
             print(f"     {p}")
+    reported: dict[tuple[str, str, str], list[str]] = {}
+    for run, doc in rows:
+        for key in reported_items(doc):
+            reported.setdefault(key, []).append(run.get("label", run["run_id"]))
+    for key, labels in reported.items():
+        print(f"\nReported (expected, not a failure): {len(labels)} runs with {key[0]} "
+              f"[{key[1]}]: {REPORTED[key]}")
     doctor = plan.get("doctor", {}).get("checks", {})
     print(f"\n{len(rows) - failed} of {len(rows)} runs as expected, {failed} with unexpected items; "
           f"doctor before the runs: " + ", ".join(f"{k} {v}" for k, v in doctor.items()

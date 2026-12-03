@@ -621,25 +621,26 @@ TEST(SuiteRun, InSuiteThermalMonitorMarksRunsUnverifiedWhenItNeverRecovers) {
         GTEST_SKIP() << *reason;
     TempDir dir(L"suite-thermal-bad");
     // A private copy of the probe fixture: once the suite is past its thermal
-    // baseline, the test swaps it for a different model (same path), so every
-    // later probe measures a genuinely different computation and can never
-    // again match the baseline exactly (tolerance_ratio 0) -- unlike relying on
-    // the same workload's own timing noise, which this machine's CPU power
-    // states can make land back on the same measured value by chance.
+    // baseline, the test swaps the FP32 probe for the INT8 one (same path; on
+    // the CPU the tiny QDQ model is about three times slower), so every later
+    // probe measures a genuinely slower computation and never recovers under the
+    // one-sided tolerance -- unlike relying on the same workload's own timing
+    // noise, which this machine's CPU power states can make go either way.
     const fs::path probe_copy = dir.path() / "probe.onnx";
-    fs::copy_file(kProbeInt8, probe_copy);
+    fs::copy_file(kProbeFp32, probe_copy);
     json c = cpu_suite(dir.path() / "out");
     c["repetitions"] = 2;
     c["cooldown_s"] = 7;
     c["preflight"] = {{"checks", {"doctor", "thermal_baseline"}}};
-    c["thermal_probe"] = {{"path", utf8(probe_copy)},
-                          {"provider", "cpu"},
-                          {"precision", "int8"},
-                          {"duration_s", 1},
-                          {"tolerance_ratio", 0.0},  // exact match only: never recovers once swapped
-                          {"wait_s", 1},
-                          {"max_wait_s", 2},
-                          {"interval_min", 0.1}};
+    c["thermal_probe"] = {
+        {"path", utf8(probe_copy)},
+        {"provider", "cpu"},
+        {"precision", "fp32"},
+        {"duration_s", 1},
+        {"tolerance_ratio", 0.0},  // no slowdown allowed: never recovers once swapped
+        {"wait_s", 1},
+        {"max_wait_s", 2},
+        {"interval_min", 0.1}};
     write(dir.path() / "suite.json", c);
     su::SuiteOptions o;
     o.config = dir.path() / "suite.json";
@@ -650,7 +651,7 @@ TEST(SuiteRun, InSuiteThermalMonitorMarksRunsUnverifiedWhenItNeverRecovers) {
             return;
         swapped = true;
         std::error_code ec;
-        fs::copy_file(kProbeFp32, probe_copy, fs::copy_options::overwrite_existing, ec);
+        fs::copy_file(kProbeInt8, probe_copy, fs::copy_options::overwrite_existing, ec);
         ASSERT_FALSE(ec) << ec.message();
     };
     EXPECT_EQ(run_in_process(o, hooks), 0);
@@ -663,6 +664,10 @@ TEST(SuiteRun, InSuiteThermalMonitorMarksRunsUnverifiedWhenItNeverRecovers) {
     EXPECT_TRUE(std::any_of(m["runs"].begin(), m["runs"].end(), [](const json& run) {
         return run["thermally_unverified"].get<bool>();
     })) << m.dump(2);
+    // Every probe after the swap is slower than the baseline.
+    for (const json& p : m["thermal_probes"])
+        if (p["drift_ratio"].is_number())
+            EXPECT_GT(p["drift_ratio"].get<double>(), 0.0) << p.dump(2);
     // The machine never recovers, so retry_flagged probes first (trigger "retry"),
     // gives up after max_wait_s and runs nothing again: every unverified run keeps
     // its attempt and says why it was not retried.

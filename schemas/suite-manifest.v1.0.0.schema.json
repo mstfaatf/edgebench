@@ -83,7 +83,8 @@
           "attempt": {"type": "integer", "minimum": 1},
           "p50_ms": {"type": ["number", "null"], "minimum": 0},
           "drift_ratio": {"type": ["number", "null"]},
-          "within_tolerance": {"type": "boolean"},
+          "within_tolerance": {"type": "boolean", "description": "Recovered: no more than thermal_probe.tolerance_ratio slower than the baseline (one-sided; a faster probe is within tolerance)."},
+          "faster_than_baseline": {"type": "boolean", "description": "Faster than the baseline by more than the tolerance: information, not a failure (the baseline may have been taken on a warm machine). Optional: absent in manifests written before it existed."},
           "failure": {"type": ["string", "null"]},
           "log_file": {"$ref": "#/$defs/relativePath"},
           "result_file": {"$ref": "#/$defs/relativePath"}

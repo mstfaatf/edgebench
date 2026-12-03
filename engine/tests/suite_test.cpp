@@ -542,7 +542,7 @@ TEST(SuiteManifest, ThermallyUnverifiedRunsMakeTheSuiteNotPublishable) {
 
     const std::string summary = su::format_summary(m, 60);
     EXPECT_NE(
-        summary.find("Runs        1 of 3 publishable; 2 not: thermally unverified (runs 2-3)"),
+        summary.find("Results     1 of 3 publishable; 2 not: thermally unverified (runs 2-3)"),
         std::string::npos)
         << summary;
     EXPECT_NE(summary.find("Publishable no; 2 of 3 runs thermally unverified: runs 2-3"),
@@ -559,6 +559,28 @@ TEST(SuiteManifest, ManifestsWithoutTheNewRunKeysStillLoad) {
     const eb::Result<su::SuiteManifest> back = su::manifest_from_json(j);
     ASSERT_TRUE(back) << back.error().message;
     EXPECT_FALSE(back.value().runs[0].retry_skipped);
+}
+
+TEST(SuiteManifest, SummaryReportsProbesFasterThanTheBaseline) {
+    su::SuiteManifest m = sample_manifest();
+    m.thermal_baseline = {{"p50_ms", 13.31}};
+    auto probe = [](double drift, bool faster) {
+        return nlohmann::ordered_json{{"trigger", "periodic"},
+                                      {"drift_ratio", drift},
+                                      {"within_tolerance", true},
+                                      {"faster_than_baseline", faster}};
+    };
+    m.thermal_probes.push_back(probe(0.001, false));
+    const std::string calm = su::format_summary(m, 60);
+    EXPECT_EQ(calm.find("faster than the baseline"), std::string::npos) << calm;
+    m.thermal_probes.push_back(probe(-0.0575, true));
+    m.thermal_probes.push_back(probe(-0.0625, true));
+    const std::string warm = su::format_summary(m, 60);
+    EXPECT_NE(warm.find("2 probes faster than the baseline beyond the tolerance (down to -6.2%)"),
+              std::string::npos)
+        << warm;
+    // Information only: nothing becomes unverified or unpublishable because of it.
+    EXPECT_EQ(warm.find("thermally unverified"), std::string::npos) << warm;
 }
 
 TEST(SuiteManifest, RunNumbersAreCompactRanges) {
@@ -639,7 +661,7 @@ TEST(SuiteRetry, ARetryAfterRecoveryCounts) {
     EXPECT_EQ(m.publishable_run_count(), 3);
     EXPECT_TRUE(m.publishable());
     const std::string summary = su::format_summary(m, 60);
-    EXPECT_NE(summary.find("Runs        3 of 3 publishable\n"), std::string::npos) << summary;
+    EXPECT_NE(summary.find("Results     3 of 3 publishable\n"), std::string::npos) << summary;
     EXPECT_NE(summary.find("Publishable yes\n"), std::string::npos) << summary;
     EXPECT_EQ(summary.find("not run again"), std::string::npos) << summary;
 }
@@ -678,7 +700,7 @@ TEST(SuiteRetry, WithoutRecoveryNothingRunsAgainAndTheSummarySaysWhy) {
     EXPECT_NE(summary.find("Retries     2 flagged runs not run again (runs 1-2): " + reason),
               std::string::npos)
         << summary;
-    EXPECT_NE(summary.find("Runs        2 of 3 publishable; 1 not: thermally unverified (run 2)"),
+    EXPECT_NE(summary.find("Results     2 of 3 publishable; 1 not: thermally unverified (run 2)"),
               std::string::npos)
         << summary;
     // A later pass on a recovered machine (a resume) runs them and clears the reason.

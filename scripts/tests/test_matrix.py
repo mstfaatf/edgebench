@@ -171,3 +171,14 @@ def test_a_suite_manifest_reads_as_a_plan():
         assert run["result"] == record["result_file"]
         assert run["cached"] is (c["init"] == "cached")
     assert plan["doctor"]["checks"]  # from the last pre-flight attempt
+
+
+def test_latency_spikes_are_reported_not_failed():
+    spikes = {"code": "latency_spikes_high", "path": "/timing/aggregate/spikes", "message": "x"}
+    other = {"code": "trial_spread_high", "path": "/timing/aggregate/trial_spread", "message": "y"}
+    doc = {"warnings": [spikes, other], "notes": []}
+    assert cm.reported_items(doc) == [("warning", "latency_spikes_high", "/timing/aggregate/spikes")]
+    assert cm.reported_items(None) == []
+    # Reported, so not in the list of expected-and-silent items, and never unexpected.
+    key = ("warning", "latency_spikes_high", "/timing/aggregate/spikes")
+    assert key in cm.REPORTED and key not in cm.EXPECTED
