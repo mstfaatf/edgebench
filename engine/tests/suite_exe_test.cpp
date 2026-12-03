@@ -663,9 +663,20 @@ TEST(SuiteRun, InSuiteThermalMonitorMarksRunsUnverifiedWhenItNeverRecovers) {
     EXPECT_TRUE(std::any_of(m["runs"].begin(), m["runs"].end(), [](const json& run) {
         return run["thermally_unverified"].get<bool>();
     })) << m.dump(2);
-    EXPECT_TRUE(std::any_of(m["runs"].begin(), m["runs"].end(),
-                            [](const json& run) { return run["retries"].get<int>() > 0; }))
-        << m.dump(2);
+    // The machine never recovers, so retry_flagged probes first (trigger "retry"),
+    // gives up after max_wait_s and runs nothing again: every unverified run keeps
+    // its attempt and says why it was not retried.
+    EXPECT_TRUE(std::any_of(m["thermal_probes"].begin(), m["thermal_probes"].end(),
+                            [](const json& p) { return p["trigger"] == "retry"; }))
+        << m["thermal_probes"].dump(2);
+    for (const json& run : m["runs"]) {
+        EXPECT_EQ(run["retries"], 0) << run.dump(2);
+        if (run["thermally_unverified"].get<bool>()) {
+            EXPECT_TRUE(run["retry_skipped"].is_string()) << run.dump(2);
+            EXPECT_FALSE(run["publishable"].get<bool>());
+        }
+    }
+    EXPECT_FALSE(m["publishable"].get<bool>());
     validate_manifest(sd);
 }
 

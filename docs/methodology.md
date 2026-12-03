@@ -275,7 +275,9 @@ device happened to be. `edgebench suite` (docs/suite.md) keeps them separate:
   marked **`thermally_unverified`** in the suite manifest: its burst-latency
   number cannot be trusted to have come from a cool, recovered machine, so it
   is not publishable (`suite.publishable: false` in its result) and is
-  retried like a run flagged for background load or trial spread.
+  retried like a run flagged for background load or trial spread, but only
+  once a probe shows the machine has recovered; if it never does, the run keeps
+  its attempt, stays unverified, and the suite summary says so.
 
 ## What EdgeBench does not claim
 

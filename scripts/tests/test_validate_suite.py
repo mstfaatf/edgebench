@@ -163,6 +163,77 @@ def test_a_lost_gate_is_not_publishable():
     assert any("/publishable" in i for i in tampered(change))
 
 
+def passing_gate(m):
+    """Make the example's suite-wide conditions publishable (its gate warned)."""
+    for c in m["preflight"][-1]["checks"]:
+        c["status"] = "pass"
+    names = {c["name"] for c in m["preflight"][-1]["checks"]}
+    for name in vs.GATE_CHECKS:
+        if name not in names:
+            m["preflight"][-1]["checks"].append(
+                {"name": name, "status": "pass", "summary": "", "details": {}})
+    m["gate_passed"] = True
+    m["tool"]["git_dirty"] = False
+    m["publishable"] = True
+    m["not_publishable_reasons"] = []
+
+
+def test_a_publishable_suite_passes_with_a_passing_gate():
+    assert tampered(passing_gate) == []
+
+
+def test_a_thermally_unverified_run_makes_the_suite_not_publishable():
+    def change(m):
+        passing_gate(m)
+        m["runs"][2]["thermally_unverified"] = True
+    issues = tampered(change)
+    assert any("/publishable" in i and "1 are thermally unverified" in i for i in issues), issues
+
+
+def test_a_runs_publishable_flag_follows_its_status_and_thermal_state():
+    def unverified_but_publishable(m):
+        passing_gate(m)
+        m["publishable"] = False
+        m["not_publishable_reasons"] = ["1 of 4 runs thermally unverified: run 1"]
+        m["runs"][0]["thermally_unverified"] = True
+        m["runs"][0]["publishable"] = True
+    assert any("/runs/0/publishable" in i for i in tampered(unverified_but_publishable))
+
+    def consistent(m):
+        passing_gate(m)
+        m["publishable"] = False
+        m["not_publishable_reasons"] = ["1 of 4 runs thermally unverified: run 1"]
+        m["runs"][0]["thermally_unverified"] = True
+        m["runs"][0]["publishable"] = False
+        m["runs"][1]["publishable"] = True
+    assert tampered(consistent) == []
+
+    def gate_not_passed(m):  # the example's own gate warned: no run is publishable
+        m["runs"][1]["publishable"] = True
+    assert any("/runs/1/publishable" in i for i in tampered(gate_not_passed))
+
+
+def test_retry_skipped_only_on_a_retry_worthy_run():
+    def on_a_clean_run(m):
+        m["runs"][0]["retry_skipped"] = "the machine did not recover"
+    assert any("/runs/0/retry_skipped" in i for i in tampered(on_a_clean_run))
+
+    def on_an_unverified_run(m):
+        m["runs"][0]["thermally_unverified"] = True
+        m["runs"][0]["retry_skipped"] = "the machine did not recover"
+    assert not any("retry_skipped" in i for i in tampered(on_an_unverified_run))
+
+
+def test_a_retry_probe_is_a_valid_trigger():
+    def change(m):
+        m["thermal_probes"].append({
+            "at_utc": "2026-11-28T02:05:00.000Z", "trigger": "retry", "before_run_order_index": 0,
+            "attempt": 1, "p50_ms": 1.0, "drift_ratio": 0.0, "within_tolerance": True,
+            "failure": None, "log_file": "preflight/thermal-monitor/retry-1-1.log",
+            "result_file": None})
+    assert tampered(change) == []
+
+
 def test_retries_need_a_history():
     def change(m):
         m["runs"][0]["retries"] = 1

@@ -860,7 +860,8 @@ def v1_2_issues(doc: dict[str, Any]) -> list[Issue]:
             skipped_warning or not suite["preflight_skipped"]):
         # Valid, but --strict (how published results are checked) must reject it.
         report("/suite/publishable", "the suite was not publishable when this run started "
-                                     "(gate not passed, skipped, a dirty build or a lost gate)",
+                                     "(gate not passed, skipped, a dirty build or a lost gate) or the "
+                                     "run is thermally unverified",
                "result_not_publishable")
     if skipped_warning and (suite is None or not suite["preflight_skipped"]):
         report("/suite/preflight_skipped", f"a '{PREFLIGHT_SKIPPED_WARNING}' warning requires "

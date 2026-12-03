@@ -13,6 +13,10 @@ against schemas/suite-manifest.v<version>.schema.json, plus these rules:
 - preflight_ever_skipped is true exactly if an invocation had skip_preflight,
   and then publishable is false; gate_passed says whether every gate check of
   the latest pre-flight passed, and a publishable suite passed it and never lost it;
+- a publishable suite has every run done and none thermally unverified; a run's
+  publishable flag (when present) holds exactly when the suite-wide conditions
+  hold, the run is done and it is not thermally unverified; retry_skipped is set
+  only on a run retry_flagged would run again;
 - a run's retries are covered by its history of earlier attempts;
 - a done run's result file exists, has the recorded SHA256, and its suite block
   names this suite, run, repetition and order (skipped with --no-files).
@@ -45,6 +49,7 @@ MANIFEST_NAME = "suite-manifest.json"
 # and never gates.
 GATE_CHECKS = ("power", "sleep", "npu_users", "idle", "doctor", "thermal_baseline",
                "thermal_recovery")
+RETRIED_WARNINGS = ("background_cpu_load_high", "trial_spread_high")
 KINDS = {"suite_config_version": "suite-config", "suite_manifest_version": "suite-manifest"}
 
 
@@ -76,6 +81,12 @@ def schema_issues(doc: Any, kind: str, version: str) -> list[str]:
         where = "/" + "/".join(str(p) for p in e.absolute_path)
         out.append(f"{where}: {e.message[:200]}")
     return out
+
+
+def retry_worthy(run: dict[str, Any]) -> bool:
+    """Engine suite.cpp retry_worthy(): what retry_flagged runs again."""
+    return run["status"] == "done" and (
+        run["thermally_unverified"] or any(w in RETRIED_WARNINGS for w in run["warnings"]))
 
 
 def manifest_issues(m: dict[str, Any], directory: Path | None) -> list[str]:
@@ -136,6 +147,23 @@ def manifest_issues(m: dict[str, Any], directory: Path | None) -> list[str]:
     for i, r in enumerate(runs):
         if r["retries"] > len(r["history"]):
             add(f"/runs/{i}/retries: {r['retries']} retries but {len(r['history'])} earlier attempts")
+    # A publishable suite is one whose every run is publishable.
+    unfinished = [r["order_index"] + 1 for r in runs if r["status"] != "done"]
+    unverified = [r["order_index"] + 1 for r in runs
+                  if r["status"] == "done" and r["thermally_unverified"]]
+    if m["publishable"] and (unfinished or unverified):
+        add(f"/publishable: true, but {len(unfinished)} runs are not done and {len(unverified)} "
+            "are thermally unverified")
+    suite_ok = (m["gate_passed"] and not m["preflight_ever_skipped"] and m["gate_lost"] is None
+                and (m.get("tool") or {}).get("git_dirty") is not True)
+    for i, r in enumerate(runs):
+        want = suite_ok and r["status"] == "done" and not r["thermally_unverified"]
+        if "publishable" in r and r["publishable"] != want:
+            add(f"/runs/{i}/publishable: {r['publishable']}, expected {want} (suite-wide "
+                f"conditions {suite_ok}, status {r['status']}, thermally_unverified "
+                f"{r['thermally_unverified']})")
+        if r.get("retry_skipped") is not None and not retry_worthy(r):
+            add(f"/runs/{i}/retry_skipped: set, but the run is not retry-worthy")
     if directory is None:
         return out
     for i, r in enumerate(runs):

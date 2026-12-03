@@ -666,7 +666,7 @@ before; the validator never reports it as a missing key.
 | `preflight_skipped` | `true` if the suite ran without its pre-flight gate (`--skip-preflight`). Such a result also has a `preflight_skipped` warning and is not publishable |
 | `attempt` | 1-based attempt of this run in the suite (after an interruption, a failure or a `retry_flagged` retry) |
 | `gate_passed` | Every check of the suite's pre-flight gate passed |
-| `publishable` | The suite was publishable when the run started: gate passed, never skipped, a clean build, the gate not lost. `false` makes the validator report `result_not_publishable` |
+| `publishable` | The suite was publishable when the run started (gate passed, never skipped, a clean build, the gate not lost) and the run is not thermally unverified (see [suite.md](suite.md#thermal-baseline-and-recovery)). `false` makes the validator report `result_not_publishable` |
 | `in_flight_wait_s` | Time the suite waited before this run for the power state or the background load |
 
 ### Spikes
@@ -779,7 +779,7 @@ fields involved are present:
 | `trial_spread_unfounded` | error | A `trial_spread_high` warning although the trial medians are within both thresholds |
 | `preflight_skipped_unflagged` | error | `suite.preflight_skipped` is `true` but there is no `preflight_skipped` warning |
 | `preflight_skipped_unfounded` | error | A `preflight_skipped` warning without `suite.preflight_skipped` `true` |
-| `result_not_publishable` | warning | `suite.publishable` is `false` (gate not passed, skipped, a dirty build, or the gate lost): valid, but `--strict`, which published results are checked with, rejects it |
+| `result_not_publishable` | warning | `suite.publishable` is `false` (gate not passed, skipped, a dirty build, the gate lost, or the run thermally unverified): valid, but `--strict`, which published results are checked with, rejects it |
 | `suite_publishable_inconsistent` | error | `suite.publishable` is `true` although `gate_passed` is `false` or `preflight_skipped` is `true` |
 | `spikes_mismatch` | error | Spike fields differ from those the latency file gives (recomputed when it is next to the result); without it, they disagree with each other or with the trial's count, mean and slowest iteration; the aggregate disagrees with the trials; or the definition and thresholds are not the engine's |
 | `spikes_unflagged` | error | The spikes exceed a threshold but there is no `latency_spikes_high` warning |

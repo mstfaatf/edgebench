@@ -484,7 +484,12 @@ TEST(SuiteManifest, RoundTripsThroughJson) {
     EXPECT_EQ(j["counts"]["done"], 1);
     EXPECT_EQ(j["counts"]["failed"], 1);
     EXPECT_EQ(j["counts"]["running"], 1);
-    EXPECT_TRUE(j["publishable"].get<bool>());
+    // The suite-wide conditions hold, but a failed and an unfinished run are not
+    // publishable, so neither is the suite.
+    EXPECT_FALSE(j["publishable"].get<bool>());
+    EXPECT_TRUE(j["runs"][0]["publishable"].get<bool>());
+    EXPECT_FALSE(j["runs"][1]["publishable"].get<bool>());
+    EXPECT_TRUE(j["runs"][0]["retry_skipped"].is_null());
 
     json wrong = j;
     wrong["suite_manifest_version"] = "9.0.0";
@@ -496,9 +501,12 @@ TEST(SuiteManifest, RoundTripsThroughJson) {
 
 TEST(SuiteManifest, SkippedPreflightOrDirtyBuildIsNotPublishable) {
     su::SuiteManifest m = sample_manifest();
+    for (su::RunRecord& r : m.runs)
+        r.status = su::RunStatus::done;
     EXPECT_TRUE(m.publishable());
     m.preflight_ever_skipped = true;
     EXPECT_FALSE(m.publishable());
+    EXPECT_FALSE(m.run_publishable(m.runs[0]));
     m.preflight_ever_skipped = false;
     m.tool["git_dirty"] = true;
     EXPECT_FALSE(m.publishable());
@@ -506,6 +514,191 @@ TEST(SuiteManifest, SkippedPreflightOrDirtyBuildIsNotPublishable) {
     EXPECT_TRUE(m.publishable());
     m.preflight.back().checks.clear();  // the gate ran without its doctor check
     EXPECT_FALSE(m.publishable());
+    EXPECT_EQ(m.publishable_run_count(), 0);
+}
+
+TEST(SuiteManifest, ThermallyUnverifiedRunsMakeTheSuiteNotPublishable) {
+    // A suite whose gate passed but whose last runs ran on a machine that never
+    // recovered to its thermal baseline: the suite says so, per run and in total.
+    su::SuiteManifest m = sample_manifest();
+    for (su::RunRecord& r : m.runs)
+        r.status = su::RunStatus::done;
+    m.runs[1].thermally_unverified = true;
+    m.runs[2].thermally_unverified = true;
+    EXPECT_TRUE(m.suite_not_publishable_reasons().empty());
+    EXPECT_TRUE(m.run_publishable(m.runs[0]));
+    EXPECT_FALSE(m.run_publishable(m.runs[1]));
+    EXPECT_EQ(m.run_not_publishable_reasons(m.runs[1]),
+              std::vector<std::string>{"thermally unverified"});
+    EXPECT_EQ(m.publishable_run_count(), 1);
+    EXPECT_FALSE(m.publishable());
+    EXPECT_EQ(m.not_publishable_reasons(),
+              std::vector<std::string>{"2 of 3 runs thermally unverified: runs 2-3"});
+
+    const json j = json::parse(su::to_json(m).dump());
+    EXPECT_FALSE(j["publishable"].get<bool>());
+    EXPECT_TRUE(j["runs"][0]["publishable"].get<bool>());
+    EXPECT_FALSE(j["runs"][2]["publishable"].get<bool>());
+
+    const std::string summary = su::format_summary(m, 60);
+    EXPECT_NE(
+        summary.find("Runs        1 of 3 publishable; 2 not: thermally unverified (runs 2-3)"),
+        std::string::npos)
+        << summary;
+    EXPECT_NE(summary.find("Publishable no; 2 of 3 runs thermally unverified: runs 2-3"),
+              std::string::npos)
+        << summary;
+}
+
+TEST(SuiteManifest, ManifestsWithoutTheNewRunKeysStillLoad) {
+    json j = json::parse(su::to_json(sample_manifest()).dump());
+    for (json& r : j["runs"]) {
+        r.erase("retry_skipped");
+        r.erase("publishable");
+    }
+    const eb::Result<su::SuiteManifest> back = su::manifest_from_json(j);
+    ASSERT_TRUE(back) << back.error().message;
+    EXPECT_FALSE(back.value().runs[0].retry_skipped);
+}
+
+TEST(SuiteManifest, RunNumbersAreCompactRanges) {
+    EXPECT_EQ(su::format_run_numbers({}), "");
+    EXPECT_EQ(su::format_run_numbers({17}), "17");
+    EXPECT_EQ(su::format_run_numbers({184, 185, 186, 17, 237}), "17, 184-186, 237");
+    EXPECT_EQ(su::format_run_numbers({3, 2, 1, 2}), "1-3");
+}
+
+// --------------------------------------------------------------- retry_flagged
+
+namespace {
+
+// Three finished runs: one flagged for background load, one thermally
+// unverified, one clean (never retried).
+su::SuiteManifest retry_manifest() {
+    su::SuiteManifest m = sample_manifest();
+    for (su::RunRecord& r : m.runs) {
+        r.status = su::RunStatus::done;
+        r.exit_code = 0;
+        r.warnings = {"latency_spikes_high"};
+    }
+    m.runs[0].warnings.push_back("background_cpu_load_high");
+    m.runs[1].thermally_unverified = true;
+    return m;
+}
+
+// A retry that comes back clean: verified, no warnings.
+bool clean_retry(su::RunRecord& r) {
+    ++r.attempts;
+    r.status = su::RunStatus::done;
+    r.thermally_unverified = false;
+    r.warnings.clear();
+    return true;
+}
+
+}  // namespace
+
+TEST(SuiteRetry, EveryRetryWaitsForTheThermalCheckFirst) {
+    su::SuiteManifest m = retry_manifest();
+    std::vector<std::string> calls;
+    const su::RetryPassOutcome out = su::retry_flagged_pass(
+        m.runs, 1,
+        [&](const su::RunRecord& r) {
+            calls.push_back("ready " + std::to_string(r.order_index));
+            return su::RetryReadiness{};
+        },
+        [&](su::RunRecord& r) {
+            calls.push_back("rerun " + std::to_string(r.order_index));
+            ++r.retries;
+            return clean_retry(r);
+        });
+    EXPECT_EQ(calls, (std::vector<std::string>{"ready 0", "rerun 0", "ready 1", "rerun 1"}));
+    EXPECT_EQ(out.retried, 2);
+    EXPECT_EQ(out.skipped, 0);
+    EXPECT_FALSE(out.not_ready);
+    EXPECT_FALSE(out.stopped);
+    // The retry budget is spent: a second pass with the same limit retries nothing.
+    calls.clear();
+    m.runs[0].warnings = {"background_cpu_load_high"};
+    su::retry_flagged_pass(
+        m.runs, 1,
+        [&](const su::RunRecord&) { return calls.push_back("ready"), su::RetryReadiness{}; },
+        [&](su::RunRecord&) { return calls.push_back("rerun"), true; });
+    EXPECT_TRUE(calls.empty());
+}
+
+TEST(SuiteRetry, ARetryAfterRecoveryCounts) {
+    su::SuiteManifest m = retry_manifest();
+    EXPECT_FALSE(m.publishable());
+    EXPECT_EQ(m.publishable_run_count(), 2);
+    const su::RetryPassOutcome out = su::retry_flagged_pass(
+        m.runs, 1, [](const su::RunRecord&) { return su::RetryReadiness{}; },
+        [](su::RunRecord& r) { return ++r.retries, clean_retry(r); });
+    EXPECT_EQ(out.retried, 2);
+    EXPECT_FALSE(m.runs[1].thermally_unverified);
+    EXPECT_FALSE(m.runs[1].retry_skipped);
+    EXPECT_EQ(m.publishable_run_count(), 3);
+    EXPECT_TRUE(m.publishable());
+    const std::string summary = su::format_summary(m, 60);
+    EXPECT_NE(summary.find("Runs        3 of 3 publishable\n"), std::string::npos) << summary;
+    EXPECT_NE(summary.find("Publishable yes\n"), std::string::npos) << summary;
+    EXPECT_EQ(summary.find("not run again"), std::string::npos) << summary;
+}
+
+TEST(SuiteRetry, WithoutRecoveryNothingRunsAgainAndTheSummarySaysWhy) {
+    su::SuiteManifest m = retry_manifest();
+    const std::string reason =
+        "the machine did not recover to within 3% of the thermal baseline after waiting 600 s";
+    int asked = 0, reruns = 0;
+    const su::RetryPassOutcome out = su::retry_flagged_pass(
+        m.runs, 1,
+        [&](const su::RunRecord&) {
+            ++asked;
+            return su::RetryReadiness{false, reason};
+        },
+        [&](su::RunRecord&) { return ++reruns, true; });
+    EXPECT_EQ(asked, 1);  // one wait for recovery, not one per flagged run
+    EXPECT_EQ(reruns, 0);
+    EXPECT_EQ(out.retried, 0);
+    EXPECT_EQ(out.skipped, 2);
+    EXPECT_TRUE(out.not_ready);
+    // Both flagged runs keep their attempt and say why; the clean run is untouched.
+    EXPECT_EQ(m.runs[0].retry_skipped, reason);
+    EXPECT_EQ(m.runs[1].retry_skipped, reason);
+    EXPECT_FALSE(m.runs[2].retry_skipped);
+    EXPECT_EQ(m.runs[0].retries, 0);
+    EXPECT_EQ(m.runs[0].attempts, 0);
+    // The background-load run was verified: it stays publishable; the unverified
+    // one stays unverified and is reported.
+    EXPECT_TRUE(m.run_publishable(m.runs[0]));
+    EXPECT_TRUE(m.runs[1].thermally_unverified);
+    EXPECT_FALSE(m.publishable());
+    const json j = json::parse(su::to_json(m).dump());
+    EXPECT_EQ(j["runs"][1]["retry_skipped"], reason);
+    const std::string summary = su::format_summary(m, 60);
+    EXPECT_NE(summary.find("Retries     2 flagged runs not run again (runs 1-2): " + reason),
+              std::string::npos)
+        << summary;
+    EXPECT_NE(summary.find("Runs        2 of 3 publishable; 1 not: thermally unverified (run 2)"),
+              std::string::npos)
+        << summary;
+    // A later pass on a recovered machine (a resume) runs them and clears the reason.
+    su::retry_flagged_pass(
+        m.runs, 1, [](const su::RunRecord&) { return su::RetryReadiness{}; },
+        [](su::RunRecord& r) { return ++r.retries, clean_retry(r); });
+    EXPECT_FALSE(m.runs[0].retry_skipped);
+    EXPECT_FALSE(m.runs[1].retry_skipped);
+    EXPECT_TRUE(m.publishable());
+}
+
+TEST(SuiteRetry, ARerunThatStopsEndsThePass) {
+    su::SuiteManifest m = retry_manifest();
+    int reruns = 0;
+    const su::RetryPassOutcome out = su::retry_flagged_pass(
+        m.runs, 1, [](const su::RunRecord&) { return su::RetryReadiness{}; },
+        [&](su::RunRecord&) { return ++reruns, false; });  // e.g. interrupted
+    EXPECT_EQ(reruns, 1);
+    EXPECT_TRUE(out.stopped);
+    EXPECT_FALSE(m.runs[1].retry_skipped);  // not skipped: never reached
 }
 
 TEST(SuiteResume, DecidesPerRunStatus) {

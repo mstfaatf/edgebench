@@ -41,9 +41,12 @@ interruption. Every published benchmark run goes through it.
    [exit-code table](cli.md#exit-codes)), and its result is validated with
    `scripts/validate_results.py`. A run is `done` when it exited 0 and its
    result validates; otherwise it is `failed`.
-5. The summary: counts by status, wall time against the estimate, failed runs
-   with exit codes and log paths, and runs whose results carry warnings (for
-   example `trial_spread_high` or `background_cpu_load_high`).
+5. The summary: counts by status, wall time against the estimate, the gate,
+   waits and retries (and flagged runs not retried, with the reason), the
+   thermal probes, how many runs are publishable and why the others are not
+   (`Runs`), whether the suite as a whole is (`Publishable`), failed runs with
+   exit codes and log paths, and runs whose results carry warnings (for example
+   `trial_spread_high` or `background_cpu_load_high`).
 
 The manifest is rewritten (atomically) after every change of state.
 
@@ -104,7 +107,7 @@ are relative to the configuration file's directory. Unknown keys are errors.
 | `preflight` | `{checks, fail_on_warn, idle {window_s, max_cpu_ratio}, sleep {margin_s}, sustained_load {legs, window_s, mode}}` ([Pre-flight gate](#pre-flight-gate)); a leg is `{model` or `path, provider, precision, batch, duration_s}` |
 | `thermal_probe` | `{model` or `path, provider, precision, batch, duration_s, tolerance_ratio, wait_s, max_wait_s, interval_min}`: the fixed workload `thermal_baseline`, `thermal_recovery` and the in-suite monitor all measure the machine's thermal state with ([Thermal baseline and recovery](#thermal-baseline-and-recovery)). Default: ResNet-18, CPU, FP32, batch 1, 10 s |
 | `in_flight` | `{load_sample_s, max_wait_s, power_max_wait_s, on_gate_loss}` ([In-flight check](#in-flight-check)) |
-| `retry_flagged` | How many times a run flagged for background load or trial spread runs again (default 1) |
+| `retry_flagged` | How many times a run flagged for background load or trial spread, or thermally unverified, runs again (default 1), on a thermally verified machine only ([Retries](#in-flight-check)) |
 
 ### Models
 
@@ -289,7 +292,8 @@ throughout the run:
   marked `thermally_unverified` in the manifest until a later probe passes.
   Those runs are **not publishable** (`suite.publishable: false` in their
   result) and are retry-worthy, the same as a `background_cpu_load_high` or
-  `trial_spread_high` warning (see [Retries](#in-flight-check) below).
+  `trial_spread_high` warning (see [Retries](#in-flight-check) below), but
+  only on a recovered machine.
 - Every probe (the baseline, the gate's recovery attempts, and every in-suite
   one) is recorded: the manifest's top-level `thermal_baseline` and
   `thermal_probes`, and `thermal_wait_s` for the total time spent waiting for
@@ -361,8 +365,20 @@ their run's wait in `suite.in_flight_wait_s`.
 `thermally_unverified`, runs again, up to `retry_flagged` times (default 1; 0
 turns it off). The flagged attempt's output is moved to `discarded/` and
 recorded in the run's `history` with the reason; the new attempt has its own
-in-flight check (and its own in-suite thermal probe, if one is due), and its
-result (`suite.attempt` 2, ...) replaces the old one in the run's entry.
+in-flight check, and its result (`suite.attempt` 2, ...) replaces the old one
+in the run's entry.
+
+A retry only runs on a thermally verified machine. Before each one, if the
+last in-suite probe was out of tolerance or a probe is due, the suite probes
+first (trigger `retry` in `thermal_probes`) and, out of tolerance, waits and
+reprobes up to `thermal_probe.max_wait_s` (the logic of `thermal_recovery`).
+If the machine recovers, the retry runs and its result counts like any other.
+If it does not, nothing more is retried: a retry on an unrecovered machine
+would be thermally unverified itself, and would replace an attempt that may
+have been better (a run flagged only for background load was verified). The
+remaining flagged runs keep their latest attempt, their entry's
+`retry_skipped` says why, the summary lists them, and a later `--resume` on a
+recovered machine runs them.
 
 ## The manifest
 
@@ -377,7 +393,10 @@ and by `scripts/validate_suite.py`. It holds:
   the gate was lost);
 - the tool (version, git commit, dirty flag, build type, results schema
   version) and the versions doctor reported;
-- `publishable` and the reasons when not; `gate_passed`; `gate_lost` (why
+- `publishable` (the whole suite: the suite-wide conditions hold and every
+  run is publishable) and the reasons when not: the suite-wide ones, then one
+  line per run-level cause (a run not done, thermally unverified runs) with
+  the runs it affects; `gate_passed`; `gate_lost` (why
   the suite stopped when the power state did not come back); the total time
   spent waiting before runs (`in_flight_wait_s`); the thermal baseline probe,
   every in-suite thermal probe, and the total time spent waiting for in-suite
@@ -395,7 +414,10 @@ and by `scripts/validate_suite.py`. It holds:
   run (`init: "cached"`), the output of discarded attempts, the in-flight
   check before the latest attempt, the number of `retry_flagged` retries, the
   `history` of earlier attempts (status, exit code, warnings, why it was set
-  aside, where its output went), and `thermally_unverified`.
+  aside, where its output went), `thermally_unverified`, `retry_skipped`
+  (why retry_flagged did not run it again, or null) and `publishable` (this
+  run's result: the suite-wide conditions hold, the run is done and it is not
+  thermally unverified).
 
 ```text
 <suite dir>/suite-manifest.json
@@ -451,7 +473,7 @@ Every result of a suite run has a top-level `suite` block (results schema
 | `preflight_skipped` | `true` if the suite ran with `--skip-preflight` |
 | `attempt` | 1-based attempt of the run (after an interruption, a failure or a retry) |
 | `gate_passed` | Every pre-flight check passed |
-| `publishable` | The suite was publishable when the run started; `false` makes `--strict` validation fail |
+| `publishable` | The suite-wide conditions held when the run started (gate passed, never skipped or lost, clean build) and the run is not thermally unverified; `false` makes `--strict` validation fail |
 | `in_flight_wait_s` | Time the suite waited before this run (power or load) |
 
 The suite passes these to `edgebench run` with hidden command-line options

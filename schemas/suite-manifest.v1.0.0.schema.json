@@ -58,8 +58,8 @@
       "required": ["python", "script"],
       "properties": {"python": {"type": "string"}, "script": {"type": "string"}}
     },
-    "publishable": {"type": "boolean"},
-    "not_publishable_reasons": {"type": "array", "items": {"type": "string"}},
+    "publishable": {"type": "boolean", "description": "The whole suite: the suite-wide conditions hold (gate passed and never lost, pre-flight never skipped, clean build) and every run is publishable."},
+    "not_publishable_reasons": {"type": "array", "items": {"type": "string"}, "description": "The suite-wide reasons, then one line per run-level cause (not done, thermally unverified) with the runs it affects."},
     "gate_passed": {"type": "boolean", "description": "Every gate check of the latest pre-flight that was not skipped passed."},
     "gate_lost": {"type": ["string", "null"], "description": "Why the suite stopped when the power state was lost before a run and not restored."},
     "in_flight_wait_s": {"type": "number", "minimum": 0, "description": "Total time waited before runs for the power state or the background load."},
@@ -78,7 +78,7 @@
         ],
         "properties": {
           "at_utc": {"$ref": "#/$defs/timestamp"},
-          "trigger": {"enum": ["periodic", "final"]},
+          "trigger": {"enum": ["periodic", "retry", "final"], "description": "periodic: due before a run; retry: before retry_flagged runs a flagged run again; final: after the last run, for the record."},
           "before_run_order_index": {"type": ["integer", "null"], "minimum": 0},
           "attempt": {"type": "integer", "minimum": 1},
           "p50_ms": {"type": ["number", "null"], "minimum": 0},
@@ -247,6 +247,14 @@
         "thermally_unverified": {
           "type": "boolean",
           "description": "An in-suite thermal probe before this run was out of tolerance and did not recover before it started: not publishable, and retry-worthy like a background-load or trial-spread warning."
+        },
+        "retry_skipped": {
+          "type": ["string", "null"],
+          "description": "Why retry_flagged left this retry-worthy run as it is instead of running it again (the machine did not recover to the thermal baseline); null if it was not skipped. Optional: absent in manifests written before it existed."
+        },
+        "publishable": {
+          "type": "boolean",
+          "description": "This run's result is publishable: the suite-wide conditions hold, the run is done and it is not thermally unverified. Optional: absent in manifests written before it existed."
         },
         "history": {
           "type": "array",

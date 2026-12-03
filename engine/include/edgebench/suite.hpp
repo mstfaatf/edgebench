@@ -188,6 +188,10 @@ struct RunRecord {
     /// recover before it started: not publishable, and retry-worthy like a
     /// background-load or trial-spread warning.
     bool thermally_unverified = false;
+    /// Why retry_flagged left this retry-worthy run as it is instead of running it
+    /// again (the machine had not recovered to the thermal baseline); cleared when
+    /// a later retry runs it.
+    std::optional<std::string> retry_skipped;
 };
 
 struct PreflightAttempt {
@@ -243,7 +247,20 @@ struct SuiteManifest {
     /// Every gate check of the latest (not skipped) pre-flight passed.
     bool gate_passed() const;
 
+    /// Why no result of this suite is publishable, whatever the run: the gate did
+    /// not pass (or lacked a check), the pre-flight was skipped, the gate was lost,
+    /// or the build was dirty. Empty if the suite-wide conditions hold.
+    std::vector<std::string> suite_not_publishable_reasons() const;
+    /// Why one run's result is not publishable: the suite-wide reasons, or the run
+    /// did not finish, or it is thermally unverified. Empty if it is publishable.
+    std::vector<std::string> run_not_publishable_reasons(const RunRecord& run) const;
+    bool run_publishable(const RunRecord& run) const;
+    /// Number of runs whose result is publishable.
+    int publishable_run_count() const;
+    /// The whole suite: the suite-wide conditions hold and every run is publishable.
     bool publishable() const;
+    /// The suite-wide reasons, then one line per run-level cause naming how many
+    /// runs it affects and which (by 1-based order).
     std::vector<std::string> not_publishable_reasons() const;
 };
 
@@ -267,6 +284,34 @@ ResumeAction resume_action(const RunRecord& run,
 /// Warnings, or a thermally unverified run, that make retry_flagged run a
 /// finished run again.
 bool retry_worthy(const RunRecord& run);
+
+/// Whether a retry may run now, as the thermal check before it decided.
+struct RetryReadiness {
+    bool ready = true;
+    std::string reason;  // why not, when not ready
+};
+
+struct RetryPassOutcome {
+    int retried = 0;         // runs run again
+    int skipped = 0;         // retry-worthy runs left as they are (retry_skipped set)
+    bool not_ready = false;  // `ready` said no: no further pass may run
+    bool stopped = false;    // `rerun` asked to stop (interrupted or gate lost)
+};
+
+/// One pass of retry_flagged over `runs`, in order. For every retry-worthy run
+/// with retries left (fewer than `retry_flagged`), `ready` is asked first; it may
+/// wait for the machine to recover. Once it says the machine is not ready, nothing
+/// more is retried: that run and every later retry-worthy one keep their latest
+/// attempt and get `retry_skipped` set to the reason (a retry now would run on an
+/// unrecovered machine, be thermally unverified itself, and replace an attempt that
+/// may have been better). Otherwise `rerun` runs the run again (its retry_skipped
+/// is cleared first); it returns false to stop the pass.
+RetryPassOutcome retry_flagged_pass(std::vector<RunRecord>& runs, int retry_flagged,
+                                    const std::function<RetryReadiness(const RunRecord&)>& ready,
+                                    const std::function<bool(RunRecord&)>& rerun);
+
+/// 1-based run numbers as compact ranges: {1, 2, 3, 7} -> "1-3, 7".
+std::string format_run_numbers(std::vector<int> numbers);
 
 // ----------------------------------------------------------------------- running
 

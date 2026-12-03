@@ -657,11 +657,93 @@ bool gate_passed(const std::vector<GateResult>& results, bool fail_on_warn) {
     });
 }
 
+RetryPassOutcome retry_flagged_pass(std::vector<RunRecord>& runs, int retry_flagged,
+                                    const std::function<RetryReadiness(const RunRecord&)>& ready,
+                                    const std::function<bool(RunRecord&)>& rerun) {
+    RetryPassOutcome out;
+    std::optional<std::string> not_ready_reason;
+    for (RunRecord& r : runs) {
+        if (!retry_worthy(r) || r.retries >= retry_flagged)
+            continue;
+        if (!not_ready_reason) {
+            const RetryReadiness readiness = ready(r);
+            if (!readiness.ready)
+                not_ready_reason = readiness.reason;
+        }
+        if (not_ready_reason) {
+            r.retry_skipped = *not_ready_reason;
+            ++out.skipped;
+            continue;
+        }
+        r.retry_skipped.reset();
+        ++out.retried;
+        if (!rerun(r)) {
+            out.stopped = true;
+            break;
+        }
+    }
+    out.not_ready = not_ready_reason.has_value();
+    return out;
+}
+
+std::string format_run_numbers(std::vector<int> numbers) {
+    std::sort(numbers.begin(), numbers.end());
+    numbers.erase(std::unique(numbers.begin(), numbers.end()), numbers.end());
+    std::string out;
+    for (std::size_t i = 0; i < numbers.size();) {
+        std::size_t j = i;
+        while (j + 1 < numbers.size() && numbers[j + 1] == numbers[j] + 1)
+            ++j;
+        out += (out.empty() ? "" : ", ") + std::to_string(numbers[i]);
+        if (j > i)
+            out += "-" + std::to_string(numbers[j]);
+        i = j + 1;
+    }
+    return out;
+}
+
+std::vector<std::string> SuiteManifest::run_not_publishable_reasons(const RunRecord& r) const {
+    std::vector<std::string> reasons = suite_not_publishable_reasons();
+    if (r.status != RunStatus::done)
+        reasons.push_back(std::string("the run is ") + std::string(to_string(r.status)));
+    else if (r.thermally_unverified)
+        reasons.push_back("thermally unverified");
+    return reasons;
+}
+
+bool SuiteManifest::run_publishable(const RunRecord& r) const {
+    return run_not_publishable_reasons(r).empty();
+}
+
+int SuiteManifest::publishable_run_count() const {
+    return static_cast<int>(std::count_if(runs.begin(), runs.end(),
+                                          [&](const RunRecord& r) { return run_publishable(r); }));
+}
+
 bool SuiteManifest::publishable() const {
     return not_publishable_reasons().empty();
 }
 
 std::vector<std::string> SuiteManifest::not_publishable_reasons() const {
+    std::vector<std::string> reasons = suite_not_publishable_reasons();
+    // Run-level causes, one line each: how many runs and which.
+    std::map<std::string, std::vector<int>> by_cause;
+    for (const RunRecord& r : runs) {
+        if (r.status != RunStatus::done)
+            by_cause[std::string("not done (") + std::string(to_string(r.status)) + ")"].push_back(
+                r.order_index + 1);
+        else if (r.thermally_unverified)
+            by_cause["thermally unverified"].push_back(r.order_index + 1);
+    }
+    for (const auto& [cause, numbers] : by_cause) {
+        reasons.push_back(std::to_string(numbers.size()) + " of " + std::to_string(runs.size()) +
+                          " run" + (runs.size() == 1 ? "" : "s") + " " + cause + ": run" +
+                          (numbers.size() == 1 ? " " : "s ") + format_run_numbers(numbers));
+    }
+    return reasons;
+}
+
+std::vector<std::string> SuiteManifest::suite_not_publishable_reasons() const {
     std::vector<std::string> reasons;
     if (preflight_ever_skipped)
         reasons.push_back("the pre-flight check was skipped (--skip-preflight)");
@@ -727,6 +809,8 @@ ojson to_json(const SuiteManifest& m) {
             {"retries", r.retries},
             {"history", r.history},
             {"thermally_unverified", r.thermally_unverified},
+            {"retry_skipped", opt(r.retry_skipped)},
+            {"publishable", m.run_publishable(r)},
         });
     }
     ojson preflight = ojson::array();
@@ -884,6 +968,7 @@ Result<SuiteManifest> manifest_from_json(const json& j) {
             x.retries = r.at("retries").get<int>();
             x.history = ojson::parse(r.at("history").dump());
             x.thermally_unverified = r.value("thermally_unverified", false);
+            x.retry_skipped = get_opt<std::string>(r, "retry_skipped");
             m.runs.push_back(std::move(x));
         }
         return m;
@@ -1264,6 +1349,28 @@ std::string format_summary(const SuiteManifest& m, double wall_s) {
               << (thermally_unverified_runs == 1 ? "" : "s") << " thermally unverified";
         o << "\n";
     }
+    // Retries that did not run, and why (grouped by reason).
+    std::map<std::string, std::vector<int>> retry_skipped;
+    for (const RunRecord& r : m.runs)
+        if (r.retry_skipped)
+            retry_skipped[*r.retry_skipped].push_back(r.order_index + 1);
+    for (const auto& [reason, numbers] : retry_skipped)
+        o << "Retries     " << numbers.size() << " flagged run" << (numbers.size() == 1 ? "" : "s")
+          << " not run again (run" << (numbers.size() == 1 ? " " : "s ")
+          << format_run_numbers(numbers) << "): " << reason << "\n";
+    // Per run: how many results are publishable, how many are not, and why.
+    const int publishable_runs = m.publishable_run_count();
+    o << "Runs        " << publishable_runs << " of " << m.runs.size() << " publishable";
+    if (publishable_runs != static_cast<int>(m.runs.size())) {
+        std::map<std::string, std::vector<int>> by_reason;
+        for (const RunRecord& r : m.runs)
+            for (const std::string& reason : m.run_not_publishable_reasons(r))
+                by_reason[reason].push_back(r.order_index + 1);
+        for (const auto& [reason, numbers] : by_reason)
+            o << "; " << numbers.size() << " not: " << reason << " (run"
+              << (numbers.size() == 1 ? " " : "s ") << format_run_numbers(numbers) << ")";
+    }
+    o << "\n";
     o << "Publishable " << (m.publishable() ? "yes" : "no");
     for (const std::string& r : m.not_publishable_reasons())
         o << "; " << r;
@@ -1466,7 +1573,9 @@ struct Runner {
         l.preflight_skipped = manifest.preflight_ever_skipped;
         l.attempt = r.attempts;
         l.gate_passed = manifest.gate_passed();
-        l.publishable = manifest.publishable() && !r.thermally_unverified;
+        // Only this run and the suite-wide conditions: other runs (some still
+        // pending) do not decide whether this one is publishable.
+        l.publishable = manifest.suite_not_publishable_reasons().empty() && !r.thermally_unverified;
         l.in_flight_wait_s = run_wait_s;
         return l;
     }
@@ -1622,27 +1731,10 @@ struct Runner {
             next_run.thermally_unverified = thermal_currently_unverified;
             return;
         }
-        const fs::path pdir = dir / "preflight" / "thermal-monitor";
-        std::error_code ec;
-        fs::create_directories(pdir, ec);
-        ++thermal_monitor_count;
         std::fprintf(stderr, "suite: thermal probe before run %d of %zu\n",
                      next_run.order_index + 1, manifest.runs.size());
-        const RecoveryLoopOutcome loop = run_recovery_loop(
-            options.exe, dir, *plan.thermal_probe, pdir,
-            "monitor-" + std::to_string(thermal_monitor_count) + "-", thermal_baseline_p50_ms,
-            ts.tolerance_ratio, 0, ts.wait_s, ts.max_wait_s);
-        manifest.thermal_wait_s += loop.waited_s;
-        for (std::size_t i = 0; i < loop.attempts.size(); ++i) {
-            record_thermal_probe("periodic", next_run.order_index, static_cast<int>(i) + 1,
-                                 loop.attempts[i].probe,
-                                 i < loop.probe_records.size() ? loop.probe_records[i] : ojson({}));
-        }
-        thermal_last_probe_at = Clock::now();
-        if (loop.recovered) {
-            thermal_currently_unverified = false;
-        } else {
-            thermal_currently_unverified = true;
+        const RecoveryLoopOutcome loop = probe_until_recovered("periodic", next_run.order_index);
+        if (!loop.recovered)
             print_warning("thermal_drift_unrecovered",
                           "the machine has not recovered to within " +
                               format_seconds(ts.tolerance_ratio * 100) +
@@ -1650,8 +1742,56 @@ struct Runner {
                               format_seconds(loop.waited_s) +
                               " s; runs from here are marked thermally unverified until a "
                               "later probe passes");
-        }
         next_run.thermally_unverified = thermal_currently_unverified;
+    }
+
+    // Probes now and, out of tolerance, waits and reprobes up to max_wait_s (the
+    // logic of thermal_recovery); records every probe under `trigger` and updates
+    // the suite's thermal state.
+    RecoveryLoopOutcome probe_until_recovered(const std::string& trigger, int before_order_index) {
+        const ThermalProbeSettings& ts = plan.thermal_probe_settings;
+        const fs::path pdir = dir / "preflight" / "thermal-monitor";
+        std::error_code ec;
+        fs::create_directories(pdir, ec);
+        ++thermal_monitor_count;
+        const std::string prefix = (trigger == "retry" ? "retry-" : "monitor-") +
+                                   std::to_string(thermal_monitor_count) + "-";
+        const RecoveryLoopOutcome loop = run_recovery_loop(
+            options.exe, dir, *plan.thermal_probe, pdir, prefix, thermal_baseline_p50_ms,
+            ts.tolerance_ratio, 0, ts.wait_s, ts.max_wait_s);
+        manifest.thermal_wait_s += loop.waited_s;
+        for (std::size_t i = 0; i < loop.attempts.size(); ++i) {
+            record_thermal_probe(trigger, before_order_index, static_cast<int>(i) + 1,
+                                 loop.attempts[i].probe,
+                                 i < loop.probe_records.size() ? loop.probe_records[i] : ojson({}));
+        }
+        thermal_last_probe_at = Clock::now();
+        thermal_currently_unverified = !loop.recovered;
+        return loop;
+    }
+
+    // Before a retry: ready at once if the thermal state is verified and no probe
+    // is due; otherwise probe now (waiting and reprobing up to max_wait_s). Not
+    // ready if the machine does not recover: the retry would be unverified too.
+    RetryReadiness thermal_ready_for_retry(const RunRecord& run) {
+        if (!plan.thermal_probe || !thermal_last_probe_at)
+            return {};
+        const ThermalProbeSettings& ts = plan.thermal_probe_settings;
+        const double elapsed =
+            std::chrono::duration<double>(Clock::now() - *thermal_last_probe_at).count();
+        if (!thermal_currently_unverified && !thermal_probe_due(elapsed, ts.interval_min))
+            return {};
+        std::fprintf(stderr, "suite: thermal probe before retrying run %d of %zu\n",
+                     run.order_index + 1, manifest.runs.size());
+        const RecoveryLoopOutcome loop = probe_until_recovered("retry", run.order_index);
+        if (loop.recovered)
+            return {};
+        if (stop_requested())
+            return {false, "interrupted while waiting for thermal recovery"};
+        return {false, "the machine did not recover to within " +
+                           format_seconds(ts.tolerance_ratio * 100) +
+                           "% of the thermal baseline after waiting " +
+                           format_seconds(loop.waited_s) + " s"};
     }
 
     // One attempt of one run.
@@ -2133,27 +2273,47 @@ int run_suite(const SuiteOptions& options, const SuiteHooks& hooks) {
         if (!attempt(r))
             break;
     }
-    // Runs flagged for background load or trial spread run again (retry_flagged).
+    // Runs flagged for background load or trial spread, or thermally unverified,
+    // run again (retry_flagged), but only on a machine that is thermally verified:
+    // a retry on an unrecovered machine would be unverified itself and replace an
+    // attempt that may have been better. If the machine does not recover, the
+    // flagged runs keep their attempt and say why they were not run again.
     for (int pass = 0; pass < p.retry_flagged && !interrupted && !gate_lost && !aborted; ++pass) {
-        for (RunRecord& r : m.runs) {
-            if (!retry_worthy(r) || r.retries >= p.retry_flagged || interrupted || gate_lost)
-                continue;
-            std::string codes;
-            for (const std::string& w : r.warnings)
-                if (w == "background_cpu_load_high" || w == "trial_spread_high")
-                    codes += (codes.empty() ? "" : ", ") + w;
-            if (r.thermally_unverified)
-                codes += (codes.empty() ? "" : ", ") + std::string("thermally_unverified");
-            std::fprintf(stderr, "suite: run %d again (%s)\n", r.order_index + 1, codes.c_str());
-            runner.discard_output(r, "retry_flagged: " + codes);
-            ++r.retries;
-            r.status = RunStatus::pending;
-            if (stop_requested()) {
-                interrupted = true;
-                break;
-            }
-            attempt(r);
+        const RetryPassOutcome outcome = retry_flagged_pass(
+            m.runs, p.retry_flagged,
+            [&](const RunRecord& r) { return runner.thermal_ready_for_retry(r); },
+            [&](RunRecord& r) {
+                std::string codes;
+                for (const std::string& w : r.warnings)
+                    if (w == "background_cpu_load_high" || w == "trial_spread_high")
+                        codes += (codes.empty() ? "" : ", ") + w;
+                if (r.thermally_unverified)
+                    codes += (codes.empty() ? "" : ", ") + std::string("thermally_unverified");
+                std::fprintf(stderr, "suite: run %d again (%s)\n", r.order_index + 1,
+                             codes.c_str());
+                runner.discard_output(r, "retry_flagged: " + codes);
+                ++r.retries;
+                r.status = RunStatus::pending;
+                if (stop_requested()) {
+                    interrupted = true;
+                    return false;
+                }
+                attempt(r);
+                return !interrupted && !gate_lost;
+            });
+        if (stop_requested())
+            interrupted = true;
+        if (outcome.skipped > 0) {
+            runner.save_or_fail();
+            if (!interrupted)
+                print_warning("retry_skipped",
+                              std::to_string(outcome.skipped) + " flagged run" +
+                                  (outcome.skipped == 1 ? " was" : "s were") +
+                                  " not run again: the machine did not recover to its thermal "
+                                  "baseline; they keep their attempt");
         }
+        if (outcome.not_ready || outcome.stopped)
+            break;
     }
     if (gate_lost) {
         m.status = "aborted";
