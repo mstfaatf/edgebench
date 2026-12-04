@@ -588,3 +588,24 @@ byte for byte with a provenance file, then validated in strict mode. A manifest
 whose suite-wide `publishable` flag disagrees with its runs is published
 unchanged and the correction is recorded in the provenance file. See
 [site-data.md](site-data.md#published-latency-results).
+
+## Checking a rerun against the published results
+
+`benchmarks/configs/spot_check.json` repeats eight configurations of
+`full.json` verbatim (ResNet-18 b1 on CPU FP32, CPU INT8, NPU INT8 and NPU
+FP16, MobileNetV2 NPU INT8 b8, the autoencoder b1 on CPU FP32 and NPU INT8,
+and one NPU initialization set) once, under the same gate. Because the
+configurations are identical, each run has the run ID of a published
+repetition 0, and `scripts/compare_with_published.py` matches the results by
+it:
+
+```powershell
+.\build\arm64-release\bin\Release\edgebench.exe suite benchmarks\configs\spot_check.json
+.\.venv\Scripts\python.exe scripts\compare_with_published.py benchmarks\results\local\suites\<spot_check directory>
+```
+
+It prints, per result, the rerun's p50 and accelerator time next to the
+published median and range over the 3 published attempts. A value passes if
+it lies inside that range or within 5% (CPU) or 3% (NPU) of the median; the
+script exits 1 if any value fails. Initialization medians are listed for
+information only: they vary more between sessions than the latency does.
