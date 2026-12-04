@@ -69,6 +69,19 @@ retry that ran while the machine had not recovered); their own results say
 `suite.publishable: false`, and `scripts/validate_suite.py` rejects the manifest
 for it. The top-up suite repeated those 55 configurations once.
 
+The published suite directories hold the manifests, not the suites' `runs/`
+directories (the selected results are under `results/`), so check the
+manifests without their result files:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\validate_suite.py --no-files benchmarks\results\published\latency\suites\full_topup_20261203T232900.858Z\suite-manifest.json
+.\.venv\Scripts\python.exe scripts\validate_suite.py --no-files benchmarks\results\published\latency\suites\full_20261203T042250.432Z\suite-manifest.json
+```
+
+The first passes. The second fails with exactly one error, the recorded
+correction: `/publishable: true, but 0 runs are not done and 55 are thermally
+unverified`.
+
 Every published result passes `scripts/validate_results.py --strict`, and
 `scripts/check_matrix.py benchmarks/results/published/latency` checks all 237
 against their planned configuration (CI runs both).

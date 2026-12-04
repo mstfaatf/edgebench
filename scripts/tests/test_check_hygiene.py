@@ -74,6 +74,25 @@ def test_files(tmp_path):
     ]
 
 
+def test_control_characters():
+    # A Windows path written through an unescaped string: "\v" and "\b" became
+    # control characters. CRLF line endings and tabs are fine; a lone CR is not.
+    assert hy.control_characters("a\tb\r\nc\\venv\r\n") == []
+    assert hy.control_characters("ok\nscripts\x0balidate\x08x.py\nend\rx\n") == [
+        (2, "\x0b"), (2, "\x08"), (3, "\r")]
+
+
+def test_control_characters_in_files(tmp_path):
+    (tmp_path / "crlf.csv").write_bytes(b"a,b\r\n1,2\r\n")
+    (tmp_path / "bad.md").write_bytes(b"run .\\.venv\\Scripts\\python.exe\nC:\\dev\x0balidate\n")
+    fixtures = tmp_path / hy.CONTROL_CHARACTER_EXEMPT_DIRS[0]
+    fixtures.mkdir(parents=True)
+    (fixtures / "colour.log").write_bytes(b"\x1b[1;31mE\x1b[m\n")
+    rel_log = hy.CONTROL_CHARACTER_EXEMPT_DIRS[0] + "colour.log"
+    findings = hy.check_files(tmp_path, ["crlf.csv", "bad.md", rel_log])
+    assert [(f.where, f.rule) for f in findings] == [("bad.md:2", "control_character")]
+
+
 def test_large_file_allowlist_holds_only_the_full_evaluation_manifest():
     assert hy.LARGE_FILE_ALLOWLIST == {"datasets/imagenetv2-matched-frequency/eval-full.tsv"}
 

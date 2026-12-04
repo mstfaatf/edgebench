@@ -7,6 +7,10 @@ Fails (exit 1) when:
   FORBIDDEN below): phase or prompt numbers, names of AI tools or assistants, or
   commit attribution trailers;
 * a tracked file is larger than MAX_FILE_BYTES and not in LARGE_FILE_ALLOWLIST;
+* a tracked text file contains a control character other than tab, line feed
+  and the carriage return of a CRLF line ending (typically a backslash escape
+  such as ``\b`` or ``\v`` in a Windows path, turned into a control character
+  by a script that wrote the file);
 * a relative link or #anchor in a tracked Markdown file does not resolve
   (``check_links.py``);
 * the message of a commit that is not yet on the base branch (default
@@ -63,8 +67,17 @@ MAX_FILE_BYTES = 1024 * 1024
 # manifest has one row (path, label, SHA256) per image, 10,000 rows.
 LARGE_FILE_ALLOWLIST: set[str] = {"datasets/imagenetv2-matched-frequency/eval-full.tsv"}
 
+# Directories whose text files may hold control characters. The QNN log fixtures
+# are real ONNX Runtime console output and keep its ANSI colour escapes, because
+# the log parser must strip them.
+CONTROL_CHARACTER_EXEMPT_DIRS: tuple[str, ...] = ("scripts/tests/fixtures/qnn_logs/",)
+
 # Bytes read to decide whether a file is binary (a NUL byte means binary).
 BINARY_SNIFF_BYTES = 8192
+
+# C0 control characters other than tab and line feed, DEL, and a carriage
+# return that does not end a CRLF line.
+CONTROL_CHARACTER = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)")
 
 
 @dataclass(frozen=True)
@@ -89,6 +102,18 @@ def scan_text(text: str) -> list[tuple[int, str, str]]:
         for rule, pattern in FORBIDDEN.items():
             for match in pattern.finditer(line):
                 hits.append((number, rule, match.group(0)))
+    return hits
+
+
+def control_characters(text: str) -> list[tuple[int, str]]:
+    """Return (line number, character) for every stray control character in text.
+
+    Lines are counted by line feeds only, so a lone carriage return does not
+    shift the numbers."""
+    hits = []
+    for number, line in enumerate(text.split("\n"), start=1):
+        for match in CONTROL_CHARACTER.finditer(line + "\n"):
+            hits.append((number, match.group(0)))
     return hits
 
 
@@ -119,8 +144,14 @@ def check_files(root: Path, paths: list[str]) -> list[Finding]:
         data = path.read_bytes()
         if is_binary(data):
             continue
-        for number, rule, text in scan_text(data.decode("utf-8", errors="replace")):
-            findings.append(Finding(f"{rel}:{number}", rule, repr(text)))
+        text = data.decode("utf-8", errors="replace")
+        for number, rule, match in scan_text(text):
+            findings.append(Finding(f"{rel}:{number}", rule, repr(match)))
+        if rel.startswith(CONTROL_CHARACTER_EXEMPT_DIRS):
+            continue
+        for number, char in control_characters(text):
+            findings.append(Finding(f"{rel}:{number}", "control_character",
+                                    f"{char!r} (U+{ord(char):04X})"))
     return findings
 
 

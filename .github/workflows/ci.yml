@@ -75,7 +75,7 @@ jobs:
         run: python scripts/build_results_tables.py --check
 
       - name: Validate suite configurations and the example manifest
-        run: python scripts/validate_suite.py --no-files benchmarks/configs docs/examples/suite scripts/tests/fixtures/suite/valid
+        run: python scripts/validate_suite.py --no-files benchmarks/configs docs/examples/suite scripts/tests/fixtures/suite/valid benchmarks/results/published/latency/suites/full_topup_20261203T232900.858Z/suite-manifest.json
 
       - name: Validate example doctor reports
         run: python scripts/validate_doctor.py docs/examples/doctor

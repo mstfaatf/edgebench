@@ -132,6 +132,7 @@ trial 3        4.0293     4.0011     4.4871     4.7743     3.5916     5.1914    
 aggregate      4.1501     4.0038     4.6084     5.2121     3.5880    26.1895        241.0
 
 Trial means 4.0293 .. 4.3883 ms, CV 4.97%
+Trial p50s  3.9751 .. 4.0223 ms, CV 0.59% (spread judged on these)
 Placement   55 nodes: CPUExecutionProvider 55 (all on the requested EP)
 ```
 

@@ -1,0 +1,118 @@
+{
+  "suite_config_version": "1.0.0",
+  "name": "spot_check",
+  "description": "Spot check of the published latency dataset: one repetition of eight configurations of full.json (entries 4-7, 21, 12, 14 and 63, verbatim) under the same gate and settings. ResNet-18 b1 on CPU FP32, CPU INT8, NPU INT8 and NPU FP16; MobileNetV2 NPU INT8 b8 with the default finalization (batch_not_equivalent expected); the autoencoder b1 on CPU FP32 and NPU INT8; ResNet-18 NPU INT8 b1 init set (cold, build and cached creation). Compare each result with the published median and range of its configuration; the results are not published.",
+  "output_dir": "../results/local/suites",
+  "models": [
+    "mobilenetv2",
+    "resnet18",
+    "conv1d_autoencoder"
+  ],
+  "configurations": [
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "npu_fp16": true
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 1
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    }
+  ],
+  "defaults": {
+    "warmup": 20,
+    "iterations": 100,
+    "trials": 3,
+    "trial_cooldown_ms": 2000,
+    "threads": 4,
+    "binding": "iobinding",
+    "process_priority": "normal"
+  },
+  "overrides": [
+    {
+      "match": {
+        "provider": "npu"
+      },
+      "set": {
+        "init": "cached",
+        "profile_accelerator": true
+      }
+    }
+  ],
+  "repetitions": 1,
+  "rotation": "rotated",
+  "cooldown_s": 5,
+  "retry_flagged": 1,
+  "preflight": {
+    "checks": [
+      "power",
+      "sleep",
+      "npu_users",
+      "idle",
+      "doctor",
+      "thermal_baseline",
+      "sustained_load",
+      "thermal_recovery"
+    ],
+    "sustained_load": {
+      "mode": "characterize"
+    }
+  },
+  "thermal_probe": {
+    "interval_min": 30
+  }
+}
