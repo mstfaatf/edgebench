@@ -1,0 +1,83 @@
+{
+ "dataset": "sustained",
+ "description": "Windowed p50 latency of the sustained-load legs of each suite's gate.",
+ "rows": [
+  {
+   "drift_ratio": 0.1067,
+   "duration_s": 180.0,
+   "first_window_p50_ms": 13.2839,
+   "iterations": 12842,
+   "label": "resnet18_b1_cpu_fp32",
+   "last_window_p50_ms": 14.7008,
+   "p50_series_ms": [
+    13.2839,
+    13.5677,
+    14.1497,
+    14.419,
+    14.7008
+   ],
+   "started_utc": "2026-12-03T04:22:50.446Z",
+   "suite": "full_20261203T042250.432Z",
+   "suite_name": "full",
+   "window_s": 30.0
+  },
+  {
+   "drift_ratio": 0.004,
+   "duration_s": 120.0,
+   "first_window_p50_ms": 0.3529,
+   "iterations": 334392,
+   "label": "resnet18_b1_npu_int8",
+   "last_window_p50_ms": 0.3543,
+   "p50_series_ms": [
+    0.3529,
+    0.3532,
+    0.3543
+   ],
+   "started_utc": "2026-12-03T04:22:50.446Z",
+   "suite": "full_20261203T042250.432Z",
+   "suite_name": "full",
+   "window_s": 30.0
+  },
+  {
+   "drift_ratio": 0.0645,
+   "duration_s": 180.0,
+   "first_window_p50_ms": 13.2396,
+   "iterations": 13167,
+   "label": "resnet18_b1_cpu_fp32",
+   "last_window_p50_ms": 14.093,
+   "p50_series_ms": [
+    13.2396,
+    13.3583,
+    13.5547,
+    13.7949,
+    14.093
+   ],
+   "started_utc": "2026-12-03T23:29:00.866Z",
+   "suite": "full_topup_20261203T232900.858Z",
+   "suite_name": "full_topup",
+   "window_s": 30.0
+  },
+  {
+   "drift_ratio": 0.0008,
+   "duration_s": 120.0,
+   "first_window_p50_ms": 0.353,
+   "iterations": 333480,
+   "label": "resnet18_b1_npu_int8",
+   "last_window_p50_ms": 0.3533,
+   "p50_series_ms": [
+    0.353,
+    0.3543,
+    0.3533
+   ],
+   "started_utc": "2026-12-03T23:29:00.866Z",
+   "suite": "full_topup_20261203T232900.858Z",
+   "suite_name": "full_topup",
+   "window_s": 30.0
+  }
+ ],
+ "site_data_version": "1.0.0",
+ "source": {
+  "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
+  "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
+ }
+}

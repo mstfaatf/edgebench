@@ -32,15 +32,20 @@ and writes results as schema-validated JSON plus CSV.
   provider reports them at run time, and an optional separate profiled pass
   records the accelerator time per inference
   ([docs/cli.md](docs/cli.md#accelerator-time---profile-accelerator)).
-  See [NPU runs](#npu-runs) below. No NPU latency results are published yet.
+  See [NPU runs](#npu-runs) below.
 - **Accuracy results are published**: every model variant on ImageNetV2,
   on the CPU and on the NPU (strict mode), with confidence intervals and paired
   CPU vs NPU comparisons ([docs/accuracy.md](docs/accuracy.md)). On the same
   INT8 file the NPU matches the CPU within 0.15 top-1 points. The Conv1D
   autoencoder's anomaly-detection results on the NAB machine-temperature series
   are published the same way ([docs/autoencoder.md](docs/autoencoder.md)).
-- **No published latency results yet.** Latency numbers in the docs are
-  methodology checks from one machine, not benchmark results.
+- **Latency results are published**: 79 configurations (four models on CPU
+  FP32, CPU INT8, NPU INT8 and NPU FP16 at batch 1, 4 and 8, plus the graph
+  finalization option, external-normalization INT8 and session initialization),
+  3 repetitions each from a gated suite run on one Surface Laptop 7, in
+  `benchmarks/results/published/latency/` with their provenance. The dashboard's
+  datasets (`dashboard/data/`) are built from them
+  ([docs/site-data.md](docs/site-data.md)).
 
 ## Requirements
 
@@ -199,6 +204,8 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 - [docs/suite.md](docs/suite.md): experiment suites: configuration files,
   matrix expansion, run order, run IDs, the pre-flight gate, the manifest,
   resuming and the duration estimate
+- [docs/site-data.md](docs/site-data.md): the published latency dataset and the
+  dashboard's datasets: selection, provenance, every field and its aggregation
 - [docs/results-schema.md](docs/results-schema.md): result file format (JSON
   Schema in [schemas/](schemas/))
 - [docs/architecture.md](docs/architecture.md): engine structure

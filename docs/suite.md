@@ -262,7 +262,7 @@ run for the suite to be publishable, it just cannot fail or warn it.
 | `doctor` | `edgebench doctor --json --quick` (a child process; the report is saved as `preflight/doctor-<n>.json`) exits 0 without warnings; `warn` if it passes with warnings | every doctor check's status, the versions doctor reports (ONNX Runtime, QNN EP, QAIRT SDK) |
 | `thermal_baseline` | One `--duration-s`-sized run of the [thermal probe](#thermal-baseline-and-recovery) (default 10 s), right after the idle sample and before anything heats the machine; fails only if the run itself fails or produces fewer than 2 iterations | the probe's p50 and iteration count |
 | `sustained_load` | For each leg (default: ResNet-18 FP32 b1 on the CPU for 180 s, then ResNet-18 INT8 b1 on the NPU for 120 s), one continuous `--duration-s`-sized run — never a fixed iteration count calibrated from a separate sample. The p50 of each `window_s` (default 30 s) of measured time forms a series; the last-vs-first drift is recorded as information only (`mode: "characterize"`, the default) and never fails or warns the check. `mode: "off"` skips the legs. Only a real run failure fails the check; fewer than two windows is recorded as `insufficient_data`, not a failure | per leg: the p50 series, first and last window, drift, whether the data was insufficient, iterations, the result file |
-| `thermal_recovery` | Needs `thermal_baseline` earlier in `preflight.checks`. Repeats: wait `thermal_probe.wait_s` (default 30 s), probe, compare to the baseline; passes once a probe is no more than `thermal_probe.tolerance_ratio` (default 3 %) **slower** than the baseline (one-sided: a faster probe passes, and one faster by more than the tolerance is noted in the summary as a sign of a warm baseline); fails if it never recovers within `thermal_probe.max_wait_s` (default 600 s), if a probe run fails, or if a probe's iteration count is too low to judge (counted as not recovered, not as a pass) | every probe (wait, p50, signed drift, within tolerance, faster than baseline), total wait, time to recover |
+| `thermal_recovery` | Needs `thermal_baseline` earlier in `preflight.checks`. Repeats: wait `thermal_probe.wait_s` (default 30 s), probe, compare to the baseline; passes once a probe is no more than `thermal_probe.tolerance_ratio` (default 3 %) **slower** than the baseline (one-sided: a faster probe passes, and one faster by more than the tolerance is noted in the summary as information); fails if it never recovers within `thermal_probe.max_wait_s` (default 600 s), if a probe run fails, or if a probe's iteration count is too low to judge (counted as not recovered, not as a pass) | every probe (wait, p50, signed drift, within tolerance, faster than baseline), total wait, time to recover |
 
 The checks run in the order above: the idle sample comes before the checks
 that load the machine, and the thermal baseline before anything that heats
@@ -304,9 +304,9 @@ throughout the run:
   slower, so only a slower probe is evidence against a cool machine. A probe
   faster than the baseline by more than the tolerance is recorded
   (`faster_than_baseline` on the probe, with its signed `drift_ratio`) and
-  counted on the summary's `Thermal` line as information: it usually means
-  the baseline itself was taken on a machine that was not yet cool, which is
-  worth knowing but says nothing against the runs (see
+  counted on the summary's `Thermal` line as information: on the reference
+  machine the first probe of a session is consistently the slowest, for a
+  reason not yet confirmed; it says nothing against the runs (see
   [methodology.md](methodology.md#burst-vs-sustained-latency)).
 - A probe run with fewer than 2 iterations never counts as "within
   tolerance": it is treated as not recovered (retried, not passed) everywhere
@@ -578,3 +578,13 @@ configuration once; blocked runs are one block per configuration), the
 pre-flight and publishability flags, and that every `done` run's result exists,
 has its SHA256 and names this suite, run, repetition and order
 (`--no-files` skips the result files).
+
+## Publishing suite results
+
+`scripts/publish_suites.py` merges one or more finished suite directories into
+`benchmarks/results/published/latency/`: per configuration exactly 3 attempts
+whose own result is publishable (by attempt, not by repetition index), copied
+byte for byte with a provenance file, then validated in strict mode. A manifest
+whose suite-wide `publishable` flag disagrees with its runs is published
+unchanged and the correction is recorded in the provenance file. See
+[site-data.md](site-data.md#published-latency-results).

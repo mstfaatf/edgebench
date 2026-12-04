@@ -61,3 +61,8 @@ LICENSE         text eol=lf
 
 # Committed model sources are pinned by SHA256: never convert line endings.
 models/sources/** binary
+
+# Published benchmark results are stored byte for byte: their SHA256s are
+# recorded (in each result for its latency CSV, and in provenance.json), and the
+# QNN profile logs are binary.
+benchmarks/results/published/latency/** -text

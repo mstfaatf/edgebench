@@ -1,0 +1,119 @@
+{
+ "cells": [
+  {
+   "cell": "cpu_fp32",
+   "display_name": "CPU FP32"
+  },
+  {
+   "cell": "cpu_int8",
+   "display_name": "CPU INT8"
+  },
+  {
+   "cell": "npu_int8",
+   "display_name": "NPU INT8"
+  },
+  {
+   "cell": "npu_fp16",
+   "display_name": "NPU FP16"
+  }
+ ],
+ "configurations": 79,
+ "cpu": "Snapdragon(R) X 10-core X1P64100 @ 3.40 GHz",
+ "dataset": "meta",
+ "description": "Device, software versions, edgebench builds, run dates and counts.",
+ "device": {
+  "manufacturer": "Microsoft Corporation",
+  "model": "Microsoft Surface Laptop, 7th Edition"
+ },
+ "latency_scope": "model execution only (the Run call); preprocessing excluded",
+ "memory_total_bytes": 16751030272,
+ "methodology_version": "1.0.0",
+ "models": [
+  {
+   "display_name": "MobileNetV2",
+   "model": "mobilenetv2"
+  },
+  {
+   "display_name": "ResNet-18",
+   "model": "resnet18"
+  },
+  {
+   "display_name": "EfficientNet-Lite0",
+   "model": "efficientnet_lite0"
+  },
+  {
+   "display_name": "Conv1D autoencoder",
+   "model": "conv1d_autoencoder"
+  }
+ ],
+ "onnxruntime": "1.32.0",
+ "os": {
+  "architecture": "arm64",
+  "build": "26300.9974",
+  "name": "Windows 11 Home",
+  "version": "26H2"
+ },
+ "power": {
+  "power_mode": "Best performance",
+  "source": "ac"
+ },
+ "qnn": {
+  "backend_build": "v2.52.0.261104115025",
+  "ep_version": "2.8.0",
+  "htp_arch": "v73",
+  "sdk_version": "2.52.0"
+ },
+ "repetitions": 3,
+ "results": 237,
+ "results_schema_version": "1.2.0",
+ "sets": {
+  "init": {
+   "binding": "iobinding",
+   "configurations": 22,
+   "iterations": 20,
+   "threads": 4,
+   "trial_cooldown_ms": 2000,
+   "trials": 5,
+   "warmup": 5
+  },
+  "latency": {
+   "binding": "iobinding",
+   "configurations": 57,
+   "iterations": 100,
+   "threads": 4,
+   "trial_cooldown_ms": 2000,
+   "trials": 3,
+   "warmup": 20
+  }
+ },
+ "site_data_version": "1.0.0",
+ "soc": {
+  "htp_arch": "v73",
+  "note": "The QNN EP does not report the SoC model; the CPU name reported by Windows identifies the part.",
+  "qnn_soc_model": null
+ },
+ "source": {
+  "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
+  "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
+ },
+ "suites": [
+  {
+   "attempts_published": 182,
+   "edgebench_commit": "f45eb0e44a13f27c860e94bf69e383c30eac8f59",
+   "first_run_utc": "2026-12-03T04:32:05.190Z",
+   "last_run_utc": "2026-12-03T06:07:56.972Z",
+   "suite": "full_20261203T042250.432Z",
+   "suite_name": "full",
+   "thermal_baseline_p50_ms": 13.3108
+  },
+  {
+   "attempts_published": 55,
+   "edgebench_commit": "9ec42f68c6e6d070e6fa1bb238acdac99b8425bb",
+   "first_run_utc": "2026-12-03T23:35:40.771Z",
+   "last_run_utc": "2026-12-04T00:02:44.169Z",
+   "suite": "full_topup_20261203T232900.858Z",
+   "suite_name": "full_topup",
+   "thermal_baseline_p50_ms": 13.3215
+  }
+ ]
+}

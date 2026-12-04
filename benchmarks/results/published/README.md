@@ -13,3 +13,18 @@ the NAB machine-temperature series (`scripts/eval_anomaly.py`; schema
 `schemas/anomaly-result.v1.0.0.schema.json`, checked by the same validator; see
 [docs/autoencoder.md](../../../docs/autoencoder.md#anomaly-detection-evaluation)).
 `validate_results.py` reports both as skipped.
+
+`latency/` holds the published latency results: 79 configurations (four models,
+CPU FP32 / CPU INT8 / NPU INT8 / NPU FP16, batch 1, 4 and 8, the graph
+finalization option, external-normalization INT8 and the initialization set),
+3 publishable attempts each, merged from two `edgebench suite` runs by
+`scripts/publish_suites.py`. `latency/results/<configuration id>/` has the
+result files with their latency CSVs (and QNN profiles, and the EP context build
+results of NPU runs), `latency/suites/` the source suites' manifests and
+configurations (gate, thermal probes, sustained-load data), and
+`latency/provenance.json` where every file came from, its SHA256, and the
+corrections to the suite manifests. These files are stored byte for byte (no
+line-ending conversion). Layout, selection rule and the full suite's
+`publishable` correction: [docs/site-data.md](../../../docs/site-data.md#published-latency-results).
+The dashboard's datasets in `dashboard/data/` are built from this directory and
+`accuracy/` by `scripts/build_site_data.py`.

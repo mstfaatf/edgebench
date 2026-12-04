@@ -1,0 +1,516 @@
+{
+  "suite_config_version": "1.0.0",
+  "name": "full_topup",
+  "description": "One more repetition of the 55 configurations of full.json (entries 15-68 and 71, in that order) whose result in a full run was thermally unverified. Every other setting is full.json's, so these runs stand in for those configurations' unverified repetition.",
+  "output_dir": "../results/local/suites",
+  "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0",
+    "conv1d_autoencoder"
+  ],
+  "configurations": [
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 1,
+      "npu_fp16": true
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4,
+      "npu_fp16": true
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8,
+      "npu_fp16": true
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4,
+      "npu_fp16": true
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8,
+      "npu_fp16": true
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 4
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 4,
+      "npu_fp16": true
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 8,
+      "npu_fp16": true
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 4
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 8
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 4
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 8
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 4
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 8
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 4,
+      "npu_fp16": true
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32",
+      "batch": 8,
+      "npu_fp16": true
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8,
+      "htp_graph_finalization_mode": "1"
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8,
+      "htp_graph_finalization_mode": "1"
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 8,
+      "htp_graph_finalization_mode": "1"
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "mobilenetv2",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "npu_fp16": true,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "resnet18",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "resnet18",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "npu_fp16": true,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "cpu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8_folded",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "efficientnet_lite0",
+      "provider": "npu",
+      "precision": "fp32",
+      "variant": "fp32_folded",
+      "batch": 1,
+      "npu_fp16": true,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    },
+    {
+      "model": "conv1d_autoencoder",
+      "provider": "npu",
+      "precision": "int8",
+      "variant": "int8",
+      "batch": 1,
+      "warmup": 5,
+      "iterations": 20,
+      "trials": 5,
+      "init": "cold",
+      "init_breakdown": true,
+      "profile_accelerator": false
+    }
+  ],
+  "defaults": {
+    "warmup": 20,
+    "iterations": 100,
+    "trials": 3,
+    "trial_cooldown_ms": 2000,
+    "threads": 4,
+    "binding": "iobinding",
+    "process_priority": "normal"
+  },
+  "overrides": [
+    {
+      "match": {
+        "provider": "npu"
+      },
+      "set": {
+        "init": "cached",
+        "profile_accelerator": true
+      }
+    }
+  ],
+  "repetitions": 1,
+  "rotation": "rotated",
+  "cooldown_s": 5,
+  "retry_flagged": 1,
+  "preflight": {
+    "checks": [
+      "power",
+      "sleep",
+      "npu_users",
+      "idle",
+      "doctor",
+      "thermal_baseline",
+      "sustained_load",
+      "thermal_recovery"
+    ],
+    "sustained_load": {
+      "mode": "characterize"
+    }
+  },
+  "thermal_probe": {
+    "interval_min": 30
+  }
+}

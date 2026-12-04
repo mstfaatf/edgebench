@@ -1,0 +1,425 @@
+Msg Timestamp,Message,Time,Unit of Measurement,Timing Source,Event Level,Event Identifier
+0,BACKEND,11429,US,BACKEND,ROOT,RPC (load binary) time
+0,BACKEND,10896,US,BACKEND,ROOT,Core 0: QNN accelerator (load binary) time
+0,BACKEND,10519,US,BACKEND,ROOT,Core 0: Accelerator (load binary) time
+0,INIT,19726,US,BACKEND,ROOT,QNN (load binary) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,4473,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3989,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3930,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3665,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,4689,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3918,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3705,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3659,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3605,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,4123,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3702,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3690,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3644,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3592,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3895,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3705,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3692,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3647,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3592,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3908,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3720,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3708,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3662,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3606,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3923,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3773,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3759,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3711,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3659,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3973,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3713,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3700,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3655,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3603,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3910,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3706,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3693,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3648,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3595,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3925,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3760,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3746,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3701,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3648,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3956,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3720,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3708,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3660,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3920,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3742,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3730,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3683,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3631,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3947,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3761,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3750,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3705,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3652,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3955,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3702,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3690,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3644,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3592,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3899,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3707,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3695,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3650,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3598,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3894,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3758,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3746,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3701,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3650,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3941,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3706,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3695,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3650,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3597,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3896,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3720,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3708,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3662,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3910,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3719,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3708,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3659,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3904,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3764,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3752,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3686,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3635,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3948,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3695,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3683,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3637,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3586,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3882,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3706,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3694,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3648,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3596,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3902,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3742,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3730,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3685,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3633,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3935,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3696,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3684,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3640,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3588,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3891,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3701,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3689,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3644,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3593,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3894,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3702,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3690,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3645,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3594,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3948,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3703,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3692,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3647,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3595,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3894,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3732,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3720,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3654,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3601,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3920,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3709,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3696,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3651,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3594,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3902,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3733,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3721,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3675,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3624,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3926,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3709,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3697,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3649,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3598,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3902,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3766,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3755,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3706,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3655,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,4048,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3767,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3753,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3708,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3655,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3962,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3704,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3693,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3646,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3594,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3916,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3732,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3720,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3675,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3624,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3920,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3767,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3756,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3711,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3660,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3956,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3705,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3692,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3649,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3597,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3896,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3705,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3694,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3649,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3598,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3896,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3724,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3711,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3664,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3611,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3917,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3713,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3702,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3657,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3604,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3906,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3756,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3744,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3697,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3645,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3951,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3768,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3755,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3710,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3659,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,4040,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3702,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3692,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3647,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3595,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3892,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3750,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3736,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3691,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3640,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3940,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3748,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3737,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3690,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3638,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3939,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3702,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3690,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3645,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3594,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3892,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3786,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3775,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3730,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3678,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3978,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3723,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3712,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3667,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3617,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3919,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3701,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3689,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3644,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3592,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3894,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3707,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3696,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3651,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3600,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3895,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3710,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3698,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3653,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3599,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3896,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3767,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3756,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3711,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3661,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3961,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3720,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3709,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3662,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3611,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3911,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3699,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3688,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3644,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3592,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3891,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3716,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3704,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3658,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3605,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3913,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3712,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3700,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3655,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3602,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3911,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3718,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3706,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3661,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3918,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3732,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3721,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3674,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3623,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3930,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3709,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3697,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3652,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3600,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3956,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3712,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3700,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3655,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3604,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3911,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3715,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3703,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3659,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3909,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3714,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3703,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3657,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3908,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3765,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3753,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3709,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3652,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3960,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3713,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3701,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3654,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3602,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3910,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3712,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3700,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3652,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3601,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3909,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3709,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3697,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3652,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3600,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3905,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3710,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3698,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3651,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3600,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3900,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3715,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3704,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3660,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3607,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3908,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3717,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3704,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3660,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3608,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3905,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3794,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3781,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3737,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3684,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,4011,US,BACKEND,ROOT,QNN (execute) time
+0,BACKEND,4,COUNT,BACKEND,ROOT,Number of HVX threads used
+0,BACKEND,3704,US,BACKEND,ROOT,RPC (execute) time
+0,BACKEND,3693,US,BACKEND,ROOT,QNN accelerator (execute) time
+0,BACKEND,3648,US,BACKEND,ROOT,Accelerator (execute) time
+0,BACKEND,3596,US,BACKEND,ROOT,Accelerator (execute excluding wait) time
+0,EXECUTE,3908,US,BACKEND,ROOT,QNN (execute) time

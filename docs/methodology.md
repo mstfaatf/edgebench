@@ -281,16 +281,23 @@ device happened to be. `edgebench suite` (docs/suite.md) keeps them separate:
 - **"Recovered" is one-sided**: a probe passes when it is no more than the
   tolerance (default 3 %) *slower* than the baseline, however much faster it
   is. Heat only makes the machine slower, so a faster probe is no evidence of
-  a hot machine. It is evidence that the baseline was taken warm, and that is
-  what happened in a full overnight suite run: Windows had logged that firmware
-  was limiting the speed of six CPU cores 13 minutes before the suite started,
-  the baseline probe measured 13.31 ms, and as the machine cooled during the
-  night the probe settled 5.6-6.3 % *faster* (12.5 ms). A two-sided tolerance
-  marked the last 54 runs thermally unverified for that, although their
-  latencies were indistinguishable from the verified repetitions of the same
-  configurations (mean absolute difference 1.4 % on the CPU and 0.4 % on the
-  NPU, against 1.0 % and 0.3 % between verified repetitions). Faster probes
-  beyond the tolerance are therefore recorded and reported, not failed.
+  a hot machine, whatever made it faster. Faster probes beyond the tolerance
+  are recorded and reported, not failed.
+- **What was observed**: the first CPU probe of a session is consistently
+  slower than the later ones. In the overnight full suite the baseline probe
+  measured 13.31 ms and later probes 12.5-13.1 ms (1.7-6.3 % faster, settling
+  around 5-6 %). The top-up suite was started on a machine left idle and cool
+  for 15 minutes with the lid open; its baseline measured 13.32 ms, nearly the
+  same, and its last probe again ran 5.2 % faster (12.63 ms). So the slow first
+  probe is not explained by a warm machine. Its cause is unconfirmed;
+  candidates are power-management ramp-up after an idle period and the firmware
+  speed limit Windows logged on six CPU cores before the overnight run. Under a
+  two-sided tolerance this marked the last 54 runs of the overnight suite
+  thermally unverified, although their latencies were indistinguishable from
+  the verified repetitions of the same configurations (mean absolute
+  difference 1.4 % on the CPU and 0.4 % on the NPU, against 1.0 % and 0.3 %
+  between verified repetitions); the one-sided rule does not depend on the
+  cause.
 
 ## What EdgeBench does not claim
 

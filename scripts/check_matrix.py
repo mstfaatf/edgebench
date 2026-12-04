@@ -1,8 +1,9 @@
 """Check a CPU/NPU matrix (scripts/run_matrix.py, or an `edgebench suite` directory) and print
 its sanity table.
 
-MATRIX_DIR is a directory with the plan.json of scripts/run_matrix.py, or a suite
-directory with a suite-manifest.json (docs/suite.md); its runs are read as plan
+MATRIX_DIR is a directory with the plan.json of scripts/run_matrix.py, a suite
+directory with a suite-manifest.json (docs/suite.md), or a published dataset with
+the provenance.json of scripts/publish_suites.py; their runs are read as plan
 entries (settings per run). For every run:
 
 - the edgebench call exited 0 and its result validates in strict mode
@@ -345,6 +346,23 @@ def plan_from_suite(manifest: dict) -> dict:
     return {"settings": None, "doctor": {"checks": doctor}, "runs": runs}
 
 
+def plan_from_provenance(provenance: dict) -> dict:
+    """A published dataset's selected attempts as plan.json entries."""
+    runs = []
+    for conf in provenance["configurations"]:
+        name = conf["name"]
+        for a in conf["attempts"]:
+            build = a["cache_build"]
+            entry = {"configuration": {**conf["configuration"], "label": name},
+                     "label": name, "repetition": a["repetition"], "exit_code": 0,
+                     "result_file": a["result"],
+                     "cache_build": build and {"exit_code": 0, "result_file": build["result"]}}
+            run = plan_from_suite({"runs": [entry], "preflight": []})["runs"][0]
+            run["run_id"] = f"{name} {a['suite']} rep{a['repetition']} attempt {a['attempt']}"
+            runs.append(run)
+    return {"settings": None, "doctor": {"checks": {}}, "runs": runs}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("matrix_dir", type=Path)
@@ -353,12 +371,16 @@ def main(argv: list[str] | None = None) -> int:
     vr.make_output_safe()
     plan_path = args.matrix_dir / "plan.json"
     suite_path = args.matrix_dir / "suite-manifest.json"
+    provenance_path = args.matrix_dir / "provenance.json"
     if plan_path.is_file():
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
     elif suite_path.is_file():
         plan = plan_from_suite(json.loads(suite_path.read_text(encoding="utf-8")))
+    elif provenance_path.is_file():
+        plan = plan_from_provenance(json.loads(provenance_path.read_text(encoding="utf-8")))
     else:
-        print(f"error: neither {plan_path} nor {suite_path} found", file=sys.stderr)
+        print(f"error: none of {plan_path}, {suite_path}, {provenance_path} found",
+              file=sys.stderr)
         return 2
     summary = json.loads(BATCH_EQUIVALENCE_JSON.read_text(encoding="utf-8"))
     manifest = {f.file: f for f in read_manifest()[0]}

@@ -6,7 +6,9 @@ manifest lineage, INT8 with the default recipe, a strict NPU check, reference
 outputs and a bit-exact match of the C++ engine. Its anomaly-detection accuracy
 on CPU and NPU is published in
 [`benchmarks/results/published/accuracy/anomaly/`](../benchmarks/results/published/accuracy/anomaly/).
-Latency is not published yet.
+Its latency on CPU and NPU is published with the image models' in
+[`benchmarks/results/published/latency/`](../benchmarks/results/published/latency/)
+([site-data.md](site-data.md)).
 
 The image models answer "which class is this?". The autoencoder adds a
 different kind of workload: a small convolutional model that reconstructs a

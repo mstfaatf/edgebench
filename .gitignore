@@ -18,6 +18,8 @@ tmp/
 # Downloaded datasets and native dependencies
 data/
 third_party/
+# ...but the dashboard's generated datasets are committed (scripts/build_site_data.py)
+!dashboard/data/
 
 # Generated caches (e.g. QNN EP context binaries; device- and SDK-specific)
 cache/

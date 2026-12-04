@@ -621,8 +621,8 @@ GateResult evaluate_thermal_recovery(double baseline_p50_ms, double tolerance_ra
         const ThermalProbeReading& last = attempts[*recovered_at].probe;
         if (thermal_faster_than_baseline(last, baseline_p50_ms, tolerance_ratio)) {
             std::snprintf(buf, sizeof(buf),
-                          "; probe %+.1f%% vs baseline: faster by more than the tolerance, "
-                          "the baseline may have been taken on a warm machine",
+                          "; probe %+.1f%% vs baseline: faster by more than the tolerance "
+                          "(information only)",
                           *thermal_drift_ratio(last, baseline_p50_ms) * 100.0);
             g.summary += buf;
         }

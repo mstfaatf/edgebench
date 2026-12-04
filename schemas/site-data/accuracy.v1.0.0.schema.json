@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/accuracy.v1.0.0.schema.json",
+  "title": "EdgeBench site data: accuracy",
+  "description": "Dashboard dataset 'accuracy' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataset",
+    "description",
+    "notes",
+    "rows",
+    "site_data_version",
+    "source"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.0.0"
+    },
+    "dataset": {
+      "const": "accuracy"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cells",
+          "model",
+          "text"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cpu_fp32",
+                "cpu_int8",
+                "npu_int8",
+                "npu_fp16"
+              ]
+            }
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accuracy_run",
+          "cell",
+          "dataset",
+          "detection",
+          "file",
+          "model",
+          "normalization",
+          "task",
+          "top1",
+          "top1_ci95",
+          "top5",
+          "top5_ci95"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8",
+              "npu_int8",
+              "npu_fp16"
+            ]
+          },
+          "normalization": {
+            "enum": [
+              "folded",
+              "external",
+              "single"
+            ]
+          },
+          "task": {
+            "enum": [
+              "classification",
+              "anomaly_detection"
+            ]
+          },
+          "accuracy_run": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "top1": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "top1_ci95": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          },
+          "top5": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "top5_ci95": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          },
+          "detection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/detection"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    },
+    "detection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "events_detected",
+        "events_total",
+        "f1",
+        "pr_auc",
+        "precision",
+        "recall",
+        "roc_auc",
+        "threshold_rule"
+      ],
+      "properties": {
+        "roc_auc": {
+          "type": "number"
+        },
+        "pr_auc": {
+          "type": "number"
+        },
+        "f1": {
+          "type": "number"
+        },
+        "precision": {
+          "type": "number"
+        },
+        "recall": {
+          "type": "number"
+        },
+        "events_detected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "events_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "threshold_rule": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,179 @@
+{
+ "dataset": "finalization",
+ "description": "NPU INT8 at batch 8: graph finalization mode 1 against the default.",
+ "rows": [
+  {
+   "accelerator_cost_ratio": 0.2556,
+   "batch": 8,
+   "cell": "npu_int8",
+   "cost_ratio": 0.2451,
+   "default": {
+    "accelerator_ms": {
+     "max": 1.613,
+     "median": 1.612,
+     "min": 1.611
+    },
+    "attempts": 3,
+    "batch_not_equivalent": true,
+    "p50_ms": {
+     "max": 1.7858,
+     "median": 1.7622,
+     "min": 1.7554
+    },
+    "p90_ms": {
+     "max": 1.8654,
+     "median": 1.821,
+     "min": 1.8013
+    },
+    "p99_ms": {
+     "max": 2.1106,
+     "median": 2.0579,
+     "min": 1.9536
+    }
+   },
+   "mode_1": {
+    "accelerator_ms": {
+     "max": 2.026,
+     "median": 2.024,
+     "min": 2.021
+    },
+    "attempts": 3,
+    "batch_not_equivalent": false,
+    "p50_ms": {
+     "max": 2.1998,
+     "median": 2.1942,
+     "min": 2.172
+    },
+    "p90_ms": {
+     "max": 2.2458,
+     "median": 2.2328,
+     "min": 2.215
+    },
+    "p99_ms": {
+     "max": 2.4322,
+     "median": 2.4108,
+     "min": 2.3535
+    }
+   },
+   "model": "mobilenetv2",
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_cost_ratio": 0.6352,
+   "batch": 8,
+   "cell": "npu_int8",
+   "cost_ratio": 0.5702,
+   "default": {
+    "accelerator_ms": {
+     "max": 1.721,
+     "median": 1.716,
+     "min": 1.715
+    },
+    "attempts": 3,
+    "batch_not_equivalent": true,
+    "p50_ms": {
+     "max": 1.893,
+     "median": 1.8824,
+     "min": 1.8445
+    },
+    "p90_ms": {
+     "max": 1.9409,
+     "median": 1.9368,
+     "min": 1.9003
+    },
+    "p99_ms": {
+     "max": 2.0843,
+     "median": 2.0836,
+     "min": 1.9693
+    }
+   },
+   "mode_1": {
+    "accelerator_ms": {
+     "max": 2.808,
+     "median": 2.806,
+     "min": 2.806
+    },
+    "attempts": 3,
+    "batch_not_equivalent": false,
+    "p50_ms": {
+     "max": 2.9561,
+     "median": 2.9557,
+     "min": 2.9543
+    },
+    "p90_ms": {
+     "max": 2.9989,
+     "median": 2.995,
+     "min": 2.9941
+    },
+    "p99_ms": {
+     "max": 3.0957,
+     "median": 3.0797,
+     "min": 3.0547
+    }
+   },
+   "model": "resnet18",
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_cost_ratio": 0.2676,
+   "batch": 8,
+   "cell": "npu_int8",
+   "cost_ratio": 0.2433,
+   "default": {
+    "accelerator_ms": {
+     "max": 1.719,
+     "median": 1.719,
+     "min": 1.715
+    },
+    "attempts": 3,
+    "batch_not_equivalent": true,
+    "p50_ms": {
+     "max": 1.8865,
+     "median": 1.8827,
+     "min": 1.8653
+    },
+    "p90_ms": {
+     "max": 1.9709,
+     "median": 1.9461,
+     "min": 1.9355
+    },
+    "p99_ms": {
+     "max": 2.168,
+     "median": 2.1525,
+     "min": 2.0993
+    }
+   },
+   "mode_1": {
+    "accelerator_ms": {
+     "max": 2.183,
+     "median": 2.179,
+     "min": 2.179
+    },
+    "attempts": 3,
+    "batch_not_equivalent": false,
+    "p50_ms": {
+     "max": 2.3808,
+     "median": 2.3407,
+     "min": 2.3352
+    },
+    "p90_ms": {
+     "max": 2.4175,
+     "median": 2.4047,
+     "min": 2.4018
+    },
+    "p99_ms": {
+     "max": 2.5208,
+     "median": 2.4717,
+     "min": 2.4569
+    }
+   },
+   "model": "efficientnet_lite0",
+   "variant": "int8_folded"
+  }
+ ],
+ "site_data_version": "1.0.0",
+ "source": {
+  "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
+  "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
+ }
+}

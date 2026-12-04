@@ -1,0 +1,3 @@
+row,trial_index,count,mean_ms,p50_ms,p95_ms,p99_ms,stddev_ms,min_ms,max_ms,inferences_per_sec,items_per_sec,session_create_ms
+trial,0,1,1.8351,1.8351,,,,1.8351,1.8351,544.9294316386029,2179.7177265544115,211.2856
+aggregate,,1,1.8351,1.8351,,,,1.8351,1.8351,544.9294316386029,2179.7177265544115,211.2856

@@ -1,0 +1,759 @@
+{
+  "schema_version": "1.2.0",
+  "run_id": "e473f37f-c86c-4eab-8d0b-62bc18f6ce0c",
+  "timestamp_utc": "2026-12-03T05:23:49.639Z",
+  "label": "efficientnet_lite0_b1_npu_fp16_folded",
+  "status": "success",
+  "error": null,
+  "warnings": [
+    {
+      "code": "value_unavailable",
+      "message": "The device driver version could not be determined.",
+      "path": "/runtime/ep_device/driver_version"
+    },
+    {
+      "code": "value_unavailable",
+      "message": "The QNN EP does not report the device's SoC model: its compatibility info carries only its soc_model option (not set).",
+      "path": "/runtime/qnn/soc_model"
+    }
+  ],
+  "notes": [
+    {
+      "code": "ep_context_recompilation_suggested",
+      "message": "ONNX Runtime reported for the EP context models of this run: EP QNNExecutionProvider reports compiled model is supported but suboptimal. Consider recompiling for better performance.",
+      "path": "/config/ep_context_cache"
+    }
+  ],
+  "tool": {
+    "name": "edgebench",
+    "version": "0.1.0",
+    "git_commit": "f45eb0e44a13f27c860e94bf69e383c30eac8f59",
+    "git_dirty": false,
+    "build_type": "Release",
+    "compiler": "MSVC 19.42.34435.0",
+    "implementation": "cpp"
+  },
+  "system": {
+    "os": {
+      "name": "Windows 11 Home",
+      "version": "26H2",
+      "build": "26300.9974",
+      "architecture": "arm64"
+    },
+    "process_architecture": "arm64",
+    "cpu": {
+      "name": "Snapdragon(R) X 10-core X1P64100 @ 3.40 GHz",
+      "physical_cores": 10,
+      "logical_processors": 10
+    },
+    "memory_total_bytes": 16751030272,
+    "device": {
+      "manufacturer": "Microsoft Corporation",
+      "model": "Microsoft Surface Laptop, 7th Edition"
+    },
+    "power": {
+      "source": "ac",
+      "power_mode": "Best performance",
+      "power_plan": "Balanced",
+      "battery_percent": 80,
+      "battery_saver": false
+    },
+    "load": {
+      "cpu_utilization_ratio": 0.02115987460815047,
+      "sample_window_s": 2.0040544
+    }
+  },
+  "runtime": {
+    "onnxruntime": {
+      "version": "1.32.0",
+      "library_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime.dll",
+      "api_version": 32,
+      "load_check": "full_path_verified"
+    },
+    "execution_provider": {
+      "name": "QNNExecutionProvider",
+      "version": "2.8.0",
+      "library_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime_providers_qnn.dll"
+    },
+    "qnn": {
+      "sdk_version": "2.52.0",
+      "backend": "htp",
+      "backend_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtp.dll",
+      "backend_build": "v2.52.0.261104115025",
+      "backend_file_version": {
+        "module_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtp.dll",
+        "product_version": "2.52.0.261104115025",
+        "file_version": "2.52.0.0",
+        "source": "loaded_module_version_resource"
+      },
+      "htp_arch": "v73",
+      "soc_model": null,
+      "partition_count": 1,
+      "unlisted_ep_options": "ep_default",
+      "value_sources": {
+        "sdk_version": "qnn_ep_log_backend_build_id",
+        "backend_build": "qnn_ep_log_backend_build_id",
+        "htp_arch": "ep_compatibility_info",
+        "soc_model": null
+      }
+    },
+    "ep_device": {
+      "ep_name": "QNNExecutionProvider",
+      "ep_vendor": "Qualcomm",
+      "device_type": "NPU",
+      "vendor": "",
+      "vendor_id": 1297040209,
+      "device_id": 1093682224,
+      "driver_version": null,
+      "metadata": {
+        "LUID": "73495"
+      },
+      "selection": {
+        "method": "by_device_type",
+        "candidate_count": 1
+      }
+    },
+    "loaded_modules": [
+      {
+        "name": "QnnHtp.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtp.dll"
+      },
+      {
+        "name": "QnnHtpPrepare.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtpPrepare.dll"
+      },
+      {
+        "name": "QnnHtpV73Stub.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtpV73Stub.dll"
+      },
+      {
+        "name": "QnnSystem.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnSystem.dll"
+      },
+      {
+        "name": "onnxruntime.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime.dll"
+      },
+      {
+        "name": "onnxruntime_providers_qnn.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime_providers_qnn.dll"
+      },
+      {
+        "name": "onnxruntime_providers_shared.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime_providers_shared.dll"
+      }
+    ],
+    "ep_devices": [
+      {
+        "ep_name": "CPUExecutionProvider",
+        "ep_vendor": "Microsoft",
+        "device_type": "CPU",
+        "vendor": "Qualcomm",
+        "vendor_id": 1297040209,
+        "device_id": 7,
+        "metadata": {
+          "Description": "Snapdragon(R) X 10-core X1P64100 @ 3.42 GHz"
+        },
+        "ep_metadata": {
+          "version": "1.32.0"
+        }
+      },
+      {
+        "ep_name": "QNNExecutionProvider",
+        "ep_vendor": "Qualcomm",
+        "device_type": "NPU",
+        "vendor": "",
+        "vendor_id": 1297040209,
+        "device_id": 1093682224,
+        "metadata": {
+          "LUID": "73495"
+        },
+        "ep_metadata": {
+          "library_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime_providers_qnn.dll",
+          "version": "2.8.0"
+        }
+      },
+      {
+        "ep_name": "QNNExecutionProvider",
+        "ep_vendor": "Qualcomm",
+        "device_type": "GPU",
+        "vendor": "",
+        "vendor_id": 1297040209,
+        "device_id": 909329200,
+        "metadata": {
+          "Description": "Qualcomm(R) Adreno(TM) X1-85 GPU",
+          "Discrete": "0",
+          "DxgiAdapterNumber": "0",
+          "DxgiHighPerformanceIndex": "0",
+          "DxgiVideoMemory": "128 MB",
+          "LUID": "71809"
+        },
+        "ep_metadata": {
+          "library_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime_providers_qnn.dll",
+          "version": "2.8.0"
+        }
+      }
+    ]
+  },
+  "model": {
+    "name": "efficientnet_lite0_fp32_folded_b1",
+    "file_name": "efficientnet_lite0_fp32_folded_b1.onnx",
+    "sha256": "d966af5ae1e29f97d416399de5c77070d7655145ecc12162644897a609bbf22a",
+    "size_bytes": 18573150,
+    "opset": 17,
+    "ir_version": 8,
+    "stored_precision": "fp32",
+    "inputs": [
+      {
+        "name": "input",
+        "dtype": "float32",
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "logits",
+        "dtype": "float32",
+        "shape": [
+          1,
+          1000
+        ]
+      }
+    ],
+    "source": {
+      "library": null,
+      "identifier": null,
+      "export_tool": "pytorch 2.13.0"
+    },
+    "quantization": {
+      "method": "none",
+      "format": null,
+      "activation_dtype": null,
+      "weight_dtype": null,
+      "calibration": null,
+      "tool": null
+    },
+    "precision_notes": "Stored as FP32; the QNN HTP backend computes in FP16 (enable_htp_fp16_precision = 1). The NPU has no FP32 compute.",
+    "normalization": "folded",
+    "variant": "fp32_folded"
+  },
+  "config": {
+    "requested": {
+      "execution_provider": "QNNExecutionProvider",
+      "device_type": "NPU",
+      "compute_precision": "fp16"
+    },
+    "strict_mode": true,
+    "batch_size": 1,
+    "input": {
+      "kind": "random",
+      "constant_value": null,
+      "seed": 0,
+      "dataset": null,
+      "preprocessing": "No preprocessing: inputs are generated (random values in [0, 1) from SplitMix64 (seed 0)) once per session, before timing, and reused for every iteration."
+    },
+    "warmup_iterations": 5,
+    "measured_iterations": 20,
+    "trials": 5,
+    "run_api": "sync",
+    "ort_execution_mode": "sequential",
+    "intra_op_threads": 4,
+    "inter_op_threads": null,
+    "graph_optimization_level": "enable_all",
+    "ep_options": {
+      "backend_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\QnnHtp.dll",
+      "enable_htp_fp16_precision": "1",
+      "htp_performance_mode": "burst"
+    },
+    "session_config": {
+      "ep.context_embed_mode": "0",
+      "ep.context_enable": "0",
+      "session.disable_cpu_ep_fallback": "1"
+    },
+    "ep_context_cache": {
+      "enabled": false,
+      "cache_file": null,
+      "state": "disabled",
+      "files": [],
+      "mode": "off",
+      "key_id": null,
+      "context_path": null,
+      "hit": null,
+      "verified_equal_outputs": null,
+      "key": null,
+      "cache_dir": "C:\\dev\\edgebench\\benchmarks\\results\\local\\suites\\full_20261203T042250.432Z\\qnn-context",
+      "embed_mode": "0",
+      "compatibility": null
+    },
+    "run_binding": "iobinding_preallocated",
+    "profiling": {
+      "ort": false,
+      "qnn_level": "off"
+    },
+    "init_breakdown": true,
+    "process_priority": "normal"
+  },
+  "execution": {
+    "full_device_execution_verified": true,
+    "verification_method": "combined",
+    "verification_details": {
+      "summary": "Node placement from ONNX Runtime's verbose session log, and node validation from the QNN execution provider's log of the same session, recorded in a separate session with the same options after the timed trials. QNN partitions (fused nodes on QNNExecutionProvider): 1.",
+      "qnn_validation_passes": [
+        {
+          "passed_units_by_op": {
+            "Add": 9,
+            "Clip": 33,
+            "Concat": 2,
+            "Conv": 49,
+            "Flatten": 1,
+            "Gemm": 1,
+            "GlobalAveragePool": 1
+          },
+          "failed_units_by_op": {}
+        },
+        {
+          "passed_units_by_op": {
+            "Add": 9,
+            "Clip": 33,
+            "Concat": 2,
+            "Conv": 49,
+            "Flatten": 1,
+            "Gemm": 1,
+            "GlobalAveragePool": 1,
+            "Transpose": 2
+          },
+          "failed_units_by_op": {}
+        }
+      ],
+      "module_checks": [
+        {
+          "stage": "after_provider_creation",
+          "trial_index": null,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 0,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 0,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 0,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 0,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 1,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 1,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 1,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 1,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 2,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 2,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 2,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 2,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 3,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 3,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 3,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 3,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 4,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 4,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_untimed_session",
+          "trial_index": 4,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 4,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "placement_session",
+          "trial_index": null,
+          "modules_outside_bundle": []
+        }
+      ],
+      "deleted_stale_cache_files": [],
+      "background_load_samples": []
+    },
+    "node_assignment": {
+      "total_nodes": 1,
+      "nodes_by_ep": {
+        "QNNExecutionProvider": 1
+      }
+    },
+    "qnn_validation": {
+      "passes": [
+        {
+          "passed_nodes": 96,
+          "failed_nodes": 0
+        },
+        {
+          "passed_nodes": 98,
+          "failed_nodes": 0
+        }
+      ],
+      "rejected_nodes": []
+    },
+    "effective_precision": {
+      "stored": "fp32",
+      "compute": "fp16",
+      "source": "enable_htp_fp16_precision"
+    },
+    "batch_equivalence": {
+      "bitwise_equal_to_b1": true,
+      "bitwise_basis": "batch_size_1",
+      "predictions_equal_to_b1": true,
+      "predictions_basis": "bitwise",
+      "predictions_compared": null,
+      "predictions_differing": null,
+      "reference_batch": 1
+    }
+  },
+  "timing": {
+    "timer": {
+      "source": "std::chrono::steady_clock",
+      "resolution_ns": 100.0
+    },
+    "percentile_method": "nearest_rank",
+    "session_init": {
+      "session_create_ms": 1999.0312,
+      "ep_context_state": "cold",
+      "cold_ms": [
+        1578.7901,
+        1999.0312,
+        1997.7758,
+        1802.0461,
+        1798.2943,
+        2035.6923,
+        1805.2424,
+        1592.4087,
+        1785.9815,
+        2018.0117
+      ],
+      "context_build_ms": null,
+      "cached_ms": [
+        208.0747,
+        213.0119,
+        214.5951,
+        215.709,
+        227.7682
+      ],
+      "summary": {
+        "cold_ms": {
+          "count": 5,
+          "median_ms": 1798.2943,
+          "min_ms": 1578.7901,
+          "max_ms": 1997.7758
+        },
+        "context_build_ms": {
+          "count": 5,
+          "median_ms": 2029.1442,
+          "min_ms": 1612.4981,
+          "max_ms": 2037.6212
+        },
+        "cached_init_ms": {
+          "count": 5,
+          "median_ms": 214.5951,
+          "min_ms": 208.0747,
+          "max_ms": 227.7682
+        }
+      }
+    },
+    "first_inference_ms": 1.8977,
+    "trials": [
+      {
+        "trial_index": 0,
+        "stats": {
+          "count": 20,
+          "mean_ms": 0.6913649999999999,
+          "p50_ms": 0.6419,
+          "p95_ms": 0.8948,
+          "p99_ms": null,
+          "stddev_ms": 0.16487250664488734,
+          "min_ms": 0.6378,
+          "max_ms": 1.3494,
+          "inferences_per_sec": 1446.413978144685,
+          "items_per_sec": 1446.413978144685
+        },
+        "session_init": {
+          "cold_ms": 1578.7901,
+          "context_build_ms": 1794.6415,
+          "cached_init_ms": 208.0747
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 1.2838,
+          "count": 1,
+          "rate": 0.05,
+          "max_to_median_ratio": 2.1021966038323723,
+          "mean_ms": 0.6913649999999999,
+          "mean_without_spikes_ms": 0.6567315789473683,
+          "mean_shift_ratio": 0.05273603731397114
+        }
+      },
+      {
+        "trial_index": 1,
+        "stats": {
+          "count": 20,
+          "mean_ms": 0.65052,
+          "p50_ms": 0.6482,
+          "p95_ms": 0.6662,
+          "p99_ms": null,
+          "stddev_ms": 0.008030638697808344,
+          "min_ms": 0.6422,
+          "max_ms": 0.6743,
+          "inferences_per_sec": 1537.2317530590913,
+          "items_per_sec": 1537.2317530590913
+        },
+        "session_init": {
+          "cold_ms": 1997.7758,
+          "context_build_ms": 2029.1442,
+          "cached_init_ms": 213.0119
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 1.2964,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.0402653502005554,
+          "mean_ms": 0.65052,
+          "mean_without_spikes_ms": 0.65052,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 2,
+        "stats": {
+          "count": 20,
+          "mean_ms": 0.6526349999999999,
+          "p50_ms": 0.6487,
+          "p95_ms": 0.6818,
+          "p99_ms": null,
+          "stddev_ms": 0.01320363885250458,
+          "min_ms": 0.6414,
+          "max_ms": 0.6933,
+          "inferences_per_sec": 1532.2500325603135,
+          "items_per_sec": 1532.2500325603135
+        },
+        "session_init": {
+          "cold_ms": 1798.2943,
+          "context_build_ms": 2037.6212,
+          "cached_init_ms": 214.5951
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 1.2974,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.068752890396177,
+          "mean_ms": 0.6526349999999999,
+          "mean_without_spikes_ms": 0.6526349999999999,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 3,
+        "stats": {
+          "count": 20,
+          "mean_ms": 0.65068,
+          "p50_ms": 0.6489,
+          "p95_ms": 0.6692,
+          "p99_ms": null,
+          "stddev_ms": 0.009101104617746018,
+          "min_ms": 0.6407,
+          "max_ms": 0.6734,
+          "inferences_per_sec": 1536.8537529968648,
+          "items_per_sec": 1536.8537529968648
+        },
+        "session_init": {
+          "cold_ms": 1805.2424,
+          "context_build_ms": 1612.4981,
+          "cached_init_ms": 215.709
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 1.2978,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.0377562028047465,
+          "mean_ms": 0.65068,
+          "mean_without_spikes_ms": 0.65068,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 4,
+        "stats": {
+          "count": 20,
+          "mean_ms": 0.6541950000000001,
+          "p50_ms": 0.6436,
+          "p95_ms": 0.6651,
+          "p99_ms": null,
+          "stddev_ms": 0.03814697994530325,
+          "min_ms": 0.6381,
+          "max_ms": 0.8135,
+          "inferences_per_sec": 1528.5962136671785,
+          "items_per_sec": 1528.5962136671785
+        },
+        "session_init": {
+          "cold_ms": 1785.9815,
+          "context_build_ms": 2030.5346,
+          "cached_init_ms": 227.7682
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 1.2872,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.263983840894966,
+          "mean_ms": 0.6541950000000001,
+          "mean_without_spikes_ms": 0.6541950000000001,
+          "mean_shift_ratio": 0.0
+        }
+      }
+    ],
+    "aggregate": {
+      "stats": {
+        "count": 100,
+        "mean_ms": 0.6598790000000002,
+        "p50_ms": 0.6463,
+        "p95_ms": 0.6743,
+        "p99_ms": 0.8948,
+        "stddev_ms": 0.07622424028529708,
+        "min_ms": 0.6378,
+        "max_ms": 1.3494,
+        "inferences_per_sec": 1515.4293438645566,
+        "items_per_sec": 1515.4293438645566
+      },
+      "trial_variation": {
+        "trial_mean_min_ms": 0.65052,
+        "trial_mean_max_ms": 0.6913649999999999,
+        "trial_mean_stddev_ms": 0.01766609797040644,
+        "trial_mean_cv_ratio": 0.026771723255940016
+      },
+      "trial_spread": {
+        "judged_on": "trial_p50",
+        "trial_min_ms": 0.6419,
+        "trial_max_ms": 0.6489,
+        "trial_stddev_ms": 0.0032700152904841465,
+        "trial_cv_ratio": 0.0050599066791757906,
+        "cv_threshold_ratio": 0.1,
+        "max_to_min_threshold": 1.25,
+        "high": false
+      },
+      "spikes": {
+        "factor": 2.0,
+        "floor_ms": 0.25,
+        "iterations": 100,
+        "count": 1,
+        "rate": 0.01,
+        "max_to_median_ratio": 2.1021966038323723,
+        "mean_ms": 0.6598790000000001,
+        "mean_without_spikes_ms": 0.6529141414141416,
+        "mean_shift_ratio": 0.010667342218646736,
+        "mean_shift_threshold_ratio": 0.05,
+        "rate_threshold_ratio": 0.02,
+        "high": false
+      }
+    },
+    "scope": "model_execution",
+    "accelerator": null,
+    "profiled_pass": null
+  },
+  "memory": {
+    "scope": "process",
+    "peak_working_set_bytes": 351223808,
+    "peak_private_bytes": 329322496,
+    "source": "GetProcessMemoryInfo",
+    "session_create_working_set_delta_bytes": 189640704
+  },
+  "accuracy": null,
+  "raw": {
+    "latencies_file": "efficientnet_lite0_b1_npu_fp16_folded_rep1_20261203T052349.639Z/latencies.csv",
+    "format": "csv",
+    "sha256": "2c1cb2193bd7e96fbe484cc81f75fbc4f003ffba62a81d61d3f526a8467e90f9"
+  },
+  "suite": {
+    "suite_name": "full",
+    "suite_config_hash": "8abc10443d3ddd803a87039ba20c9c4600a6c77d927e6e6af1030b2f642f18fc",
+    "run_id": "ff875618d83f96bb5a058d0118b57b8a385931388f097a5700b16c61a0d52771",
+    "repetition": 1,
+    "order_index": 103,
+    "cooldown_s_before": 5.0,
+    "preflight_skipped": false,
+    "attempt": 1,
+    "gate_passed": true,
+    "publishable": true,
+    "in_flight_wait_s": 0.0
+  }
+}

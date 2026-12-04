@@ -167,7 +167,8 @@ def test_a_suite_manifest_reads_as_a_plan():
         c = record["configuration"]
         assert run["settings"] == {"trials": c["trials"], "iterations": c["iterations"],
                                    "warmup": c["warmup"]}
-        assert run["config"] == f"{c['provider']}_{c['compute_precision']}"
+        assert run["config"] == c["label"][len(f"{c['model']}_b{c['batch']}_"):]
+        assert run["config"].startswith(f"{c['provider']}_{c['compute_precision']}")
         assert run["result"] == record["result_file"]
         assert run["cached"] is (c["init"] == "cached")
     assert plan["doctor"]["checks"]  # from the last pre-flight attempt

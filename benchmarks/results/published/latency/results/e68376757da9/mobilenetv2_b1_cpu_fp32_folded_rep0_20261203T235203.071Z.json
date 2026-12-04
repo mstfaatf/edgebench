@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.2.0",
+  "run_id": "e67ca74f-1e9a-476c-8ab3-2de7a3174ec2",
+  "timestamp_utc": "2026-12-03T23:52:03.071Z",
+  "label": "mobilenetv2_b1_cpu_fp32_folded",
+  "status": "success",
+  "error": null,
+  "warnings": [
+    {
+      "code": "value_unavailable",
+      "message": "The device driver version could not be determined.",
+      "path": "/runtime/ep_device/driver_version"
+    }
+  ],
+  "notes": [],
+  "tool": {
+    "name": "edgebench",
+    "version": "0.1.0",
+    "git_commit": "9ec42f68c6e6d070e6fa1bb238acdac99b8425bb",
+    "git_dirty": false,
+    "build_type": "Release",
+    "compiler": "MSVC 19.42.34435.0",
+    "implementation": "cpp"
+  },
+  "system": {
+    "os": {
+      "name": "Windows 11 Home",
+      "version": "26H2",
+      "build": "26300.9974",
+      "architecture": "arm64"
+    },
+    "process_architecture": "arm64",
+    "cpu": {
+      "name": "Snapdragon(R) X 10-core X1P64100 @ 3.40 GHz",
+      "physical_cores": 10,
+      "logical_processors": 10
+    },
+    "memory_total_bytes": 16751030272,
+    "device": {
+      "manufacturer": "Microsoft Corporation",
+      "model": "Microsoft Surface Laptop, 7th Edition"
+    },
+    "power": {
+      "source": "ac",
+      "power_mode": "Best performance",
+      "power_plan": "Balanced",
+      "battery_percent": 80,
+      "battery_saver": false
+    },
+    "load": {
+      "cpu_utilization_ratio": 0.016496465043205028,
+      "sample_window_s": 2.009585
+    }
+  },
+  "runtime": {
+    "onnxruntime": {
+      "version": "1.32.0",
+      "library_path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime.dll",
+      "api_version": 32,
+      "load_check": "full_path_verified"
+    },
+    "execution_provider": {
+      "name": "CPUExecutionProvider",
+      "version": null,
+      "library_path": null
+    },
+    "qnn": null,
+    "ep_device": {
+      "ep_name": "CPUExecutionProvider",
+      "ep_vendor": "Microsoft",
+      "device_type": "CPU",
+      "vendor": "Qualcomm",
+      "vendor_id": 1297040209,
+      "device_id": 7,
+      "driver_version": null,
+      "metadata": {
+        "Description": "Snapdragon(R) X 10-core X1P64100 @ 3.42 GHz"
+      },
+      "selection": {
+        "method": "by_device_type",
+        "candidate_count": 1
+      }
+    },
+    "loaded_modules": [
+      {
+        "name": "onnxruntime.dll",
+        "path": "C:\\dev\\edgebench\\build\\arm64-release\\bin\\Release\\onnxruntime.dll"
+      }
+    ],
+    "ep_devices": [
+      {
+        "ep_name": "CPUExecutionProvider",
+        "ep_vendor": "Microsoft",
+        "device_type": "CPU",
+        "vendor": "Qualcomm",
+        "vendor_id": 1297040209,
+        "device_id": 7,
+        "metadata": {
+          "Description": "Snapdragon(R) X 10-core X1P64100 @ 3.42 GHz"
+        },
+        "ep_metadata": {
+          "version": "1.32.0"
+        }
+      }
+    ]
+  },
+  "model": {
+    "name": "mobilenetv2_fp32_folded_b1",
+    "file_name": "mobilenetv2_fp32_folded_b1.onnx",
+    "sha256": "9d46447ed9a1d26334cfba193c2d7d206d98eba2934b481fb3f40e95e315f82f",
+    "size_bytes": 14005338,
+    "opset": 17,
+    "ir_version": 8,
+    "stored_precision": "fp32",
+    "inputs": [
+      {
+        "name": "input",
+        "dtype": "float32",
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "logits",
+        "dtype": "float32",
+        "shape": [
+          1,
+          1000
+        ]
+      }
+    ],
+    "source": {
+      "library": null,
+      "identifier": null,
+      "export_tool": "pytorch 2.13.0"
+    },
+    "quantization": {
+      "method": "none",
+      "format": null,
+      "activation_dtype": null,
+      "weight_dtype": null,
+      "calibration": null,
+      "tool": null
+    },
+    "precision_notes": null,
+    "normalization": "folded",
+    "variant": "fp32_folded"
+  },
+  "config": {
+    "requested": {
+      "execution_provider": "CPUExecutionProvider",
+      "device_type": "CPU",
+      "compute_precision": null
+    },
+    "strict_mode": false,
+    "batch_size": 1,
+    "input": {
+      "kind": "random",
+      "constant_value": null,
+      "seed": 0,
+      "dataset": null,
+      "preprocessing": "No preprocessing: inputs are generated (random values in [0, 1) from SplitMix64 (seed 0)) once per session, before timing, and reused for every iteration."
+    },
+    "warmup_iterations": 5,
+    "measured_iterations": 20,
+    "trials": 5,
+    "run_api": "sync",
+    "ort_execution_mode": "sequential",
+    "intra_op_threads": 4,
+    "inter_op_threads": null,
+    "graph_optimization_level": "enable_all",
+    "ep_options": {},
+    "session_config": {
+      "session.intra_op.allow_spinning": "1"
+    },
+    "ep_context_cache": null,
+    "run_binding": "iobinding_preallocated",
+    "profiling": {
+      "ort": false,
+      "qnn_level": "off"
+    },
+    "init_breakdown": false,
+    "process_priority": "normal"
+  },
+  "execution": {
+    "full_device_execution_verified": true,
+    "verification_method": "node_assignment",
+    "verification_details": {
+      "summary": "Node placement from ONNX Runtime's verbose session log, recorded in a separate session with the same options after the timed trials.",
+      "qnn_validation_passes": null,
+      "module_checks": [
+        {
+          "stage": "after_provider_creation",
+          "trial_index": null,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 0,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 1,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 2,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 3,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "after_session_creation",
+          "trial_index": 4,
+          "modules_outside_bundle": []
+        },
+        {
+          "stage": "placement_session",
+          "trial_index": null,
+          "modules_outside_bundle": []
+        }
+      ],
+      "deleted_stale_cache_files": [],
+      "background_load_samples": []
+    },
+    "node_assignment": {
+      "total_nodes": 57,
+      "nodes_by_ep": {
+        "CPUExecutionProvider": 57
+      }
+    },
+    "qnn_validation": null,
+    "effective_precision": {
+      "stored": "fp32",
+      "compute": "fp32",
+      "source": "model"
+    },
+    "batch_equivalence": {
+      "bitwise_equal_to_b1": true,
+      "bitwise_basis": "batch_size_1",
+      "predictions_equal_to_b1": true,
+      "predictions_basis": "bitwise",
+      "predictions_compared": null,
+      "predictions_differing": null,
+      "reference_batch": 1
+    }
+  },
+  "timing": {
+    "timer": {
+      "source": "std::chrono::steady_clock",
+      "resolution_ns": 100.0
+    },
+    "percentile_method": "nearest_rank",
+    "session_init": {
+      "session_create_ms": 22.1957,
+      "ep_context_state": "not_used",
+      "cold_ms": [
+        25.2421,
+        22.1957,
+        22.174,
+        21.6519,
+        27.7097
+      ],
+      "context_build_ms": null,
+      "cached_ms": null,
+      "summary": {
+        "cold_ms": {
+          "count": 5,
+          "median_ms": 22.1957,
+          "min_ms": 21.6519,
+          "max_ms": 27.7097
+        },
+        "context_build_ms": null,
+        "cached_init_ms": null
+      }
+    },
+    "first_inference_ms": 5.6063,
+    "trials": [
+      {
+        "trial_index": 0,
+        "stats": {
+          "count": 20,
+          "mean_ms": 3.8498449999999993,
+          "p50_ms": 3.8183,
+          "p95_ms": 4.0012,
+          "p99_ms": null,
+          "stddev_ms": 0.07576218661741903,
+          "min_ms": 3.7567,
+          "max_ms": 4.005,
+          "inferences_per_sec": 259.75071723666804,
+          "items_per_sec": 259.75071723666804
+        },
+        "session_init": {
+          "cold_ms": 25.2421,
+          "context_build_ms": null,
+          "cached_init_ms": null
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 7.6366,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.0488961055967316,
+          "mean_ms": 3.8498449999999993,
+          "mean_without_spikes_ms": 3.8498449999999993,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 1,
+        "stats": {
+          "count": 20,
+          "mean_ms": 3.930825,
+          "p50_ms": 3.9477,
+          "p95_ms": 4.1833,
+          "p99_ms": null,
+          "stddev_ms": 0.1896440540508511,
+          "min_ms": 3.6708,
+          "max_ms": 4.2609,
+          "inferences_per_sec": 254.39952172889915,
+          "items_per_sec": 254.39952172889915
+        },
+        "session_init": {
+          "cold_ms": 22.1957,
+          "context_build_ms": null,
+          "cached_init_ms": null
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 7.8954,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.0793373356638043,
+          "mean_ms": 3.930825,
+          "mean_without_spikes_ms": 3.930825,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 2,
+        "stats": {
+          "count": 20,
+          "mean_ms": 3.7735849999999993,
+          "p50_ms": 3.7545,
+          "p95_ms": 3.9315,
+          "p99_ms": null,
+          "stddev_ms": 0.0928915625594534,
+          "min_ms": 3.6345,
+          "max_ms": 4.0011,
+          "inferences_per_sec": 264.9999933750002,
+          "items_per_sec": 264.9999933750002
+        },
+        "session_init": {
+          "cold_ms": 22.174,
+          "context_build_ms": null,
+          "cached_init_ms": null
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 7.509,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.065681182580903,
+          "mean_ms": 3.7735849999999993,
+          "mean_without_spikes_ms": 3.7735849999999993,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 3,
+        "stats": {
+          "count": 20,
+          "mean_ms": 3.7424650000000006,
+          "p50_ms": 3.7273,
+          "p95_ms": 3.805,
+          "p99_ms": null,
+          "stddev_ms": 0.048710285037362,
+          "min_ms": 3.6821,
+          "max_ms": 3.9,
+          "inferences_per_sec": 267.2035677020359,
+          "items_per_sec": 267.2035677020359
+        },
+        "session_init": {
+          "cold_ms": 21.6519,
+          "context_build_ms": null,
+          "cached_init_ms": null
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 7.4546,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.046333807313605,
+          "mean_ms": 3.7424650000000006,
+          "mean_without_spikes_ms": 3.7424650000000006,
+          "mean_shift_ratio": 0.0
+        }
+      },
+      {
+        "trial_index": 4,
+        "stats": {
+          "count": 20,
+          "mean_ms": 3.8750950000000004,
+          "p50_ms": 3.822,
+          "p95_ms": 4.1547,
+          "p99_ms": null,
+          "stddev_ms": 0.1738180127392774,
+          "min_ms": 3.651,
+          "max_ms": 4.2804,
+          "inferences_per_sec": 258.0581895411596,
+          "items_per_sec": 258.0581895411596
+        },
+        "session_init": {
+          "cold_ms": 27.7097,
+          "context_build_ms": null,
+          "cached_init_ms": null
+        },
+        "spikes": {
+          "iterations": 20,
+          "threshold_ms": 7.644,
+          "count": 0,
+          "rate": 0.0,
+          "max_to_median_ratio": 1.1199372056514914,
+          "mean_ms": 3.8750950000000004,
+          "mean_without_spikes_ms": 3.8750950000000004,
+          "mean_shift_ratio": 0.0
+        }
+      }
+    ],
+    "aggregate": {
+      "stats": {
+        "count": 100,
+        "mean_ms": 3.8343630000000006,
+        "p50_ms": 3.7917,
+        "p95_ms": 4.1382,
+        "p99_ms": 4.2609,
+        "stddev_ms": 0.14362969689201793,
+        "min_ms": 3.6345,
+        "max_ms": 4.2804,
+        "inferences_per_sec": 260.79951220059235,
+        "items_per_sec": 260.79951220059235
+      },
+      "trial_variation": {
+        "trial_mean_min_ms": 3.7424650000000006,
+        "trial_mean_max_ms": 3.930825,
+        "trial_mean_stddev_ms": 0.07639193884173903,
+        "trial_mean_cv_ratio": 0.019922980385983027
+      },
+      "trial_spread": {
+        "judged_on": "trial_p50",
+        "trial_min_ms": 3.7273,
+        "trial_max_ms": 3.9477,
+        "trial_stddev_ms": 0.08516940765321787,
+        "trial_cv_ratio": 0.022330965100110612,
+        "cv_threshold_ratio": 0.1,
+        "max_to_min_threshold": 1.25,
+        "high": false
+      },
+      "spikes": {
+        "factor": 2.0,
+        "floor_ms": 0.25,
+        "iterations": 100,
+        "count": 0,
+        "rate": 0.0,
+        "max_to_median_ratio": 1.1199372056514914,
+        "mean_ms": 3.834363,
+        "mean_without_spikes_ms": 3.834363,
+        "mean_shift_ratio": 0.0,
+        "mean_shift_threshold_ratio": 0.05,
+        "rate_threshold_ratio": 0.02,
+        "high": false
+      }
+    },
+    "scope": "model_execution",
+    "accelerator": null,
+    "profiled_pass": null
+  },
+  "memory": {
+    "scope": "process",
+    "peak_working_set_bytes": 66613248,
+    "peak_private_bytes": 50380800,
+    "source": "GetProcessMemoryInfo",
+    "session_create_working_set_delta_bytes": 21561344
+  },
+  "accuracy": null,
+  "raw": {
+    "latencies_file": "mobilenetv2_b1_cpu_fp32_folded_rep0_20261203T235203.071Z/latencies.csv",
+    "format": "csv",
+    "sha256": "148b811f0e85ffe4b3f0c4cf836752e17dd7b87d15fc7095ba29343456764a3e"
+  },
+  "suite": {
+    "suite_name": "full_topup",
+    "suite_config_hash": "ded1e78dbe14dee881507363c07ef7232d839e4682b8237f6013ec4273772ffe",
+    "run_id": "7b4d0d6424a3cd3036209cd5a546c82050b04e000943ded8498c63b2b343121f",
+    "repetition": 0,
+    "order_index": 26,
+    "cooldown_s_before": 5.0,
+    "preflight_skipped": false,
+    "attempt": 1,
+    "gate_passed": true,
+    "publishable": true,
+    "in_flight_wait_s": 0.0
+  }
+}

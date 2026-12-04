@@ -1,0 +1,473 @@
+{
+ "dataset": "accuracy",
+ "description": "Top-1/top-5 (ImageNetV2) and anomaly detection (NAB) per model and cell.",
+ "notes": [
+  {
+   "cells": [
+    "cpu_int8",
+    "npu_int8"
+   ],
+   "model": "conv1d_autoencoder",
+   "text": "The INT8 model detects anomalies better than FP32 because its input range, fixed by calibration on anomaly-free training data, clips out-of-range points: the clipping acts as a range check. It is not a better model; FP32 reconstructs the input more faithfully (docs/autoencoder.md)."
+  }
+ ],
+ "rows": [
+  {
+   "accuracy_run": "mobilenetv2_fp32_folded_cpu",
+   "cell": "cpu_fp32",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_fp32_folded_b8.onnx",
+   "model": "mobilenetv2",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5956,
+   "top1_ci95": [
+    0.5859,
+    0.6052
+   ],
+   "top5": 0.8189,
+   "top5_ci95": [
+    0.8112,
+    0.8263
+   ]
+  },
+  {
+   "accuracy_run": "mobilenetv2_int8_folded_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_int8_folded_b8.onnx",
+   "model": "mobilenetv2",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5919,
+   "top1_ci95": [
+    0.5822,
+    0.6015
+   ],
+   "top5": 0.8183,
+   "top5_ci95": [
+    0.8106,
+    0.8257
+   ]
+  },
+  {
+   "accuracy_run": "mobilenetv2_int8_folded_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_int8_folded_b4.onnx",
+   "model": "mobilenetv2",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5933,
+   "top1_ci95": [
+    0.5836,
+    0.6029
+   ],
+   "top5": 0.8172,
+   "top5_ci95": [
+    0.8095,
+    0.8247
+   ]
+  },
+  {
+   "accuracy_run": "mobilenetv2_fp32_folded_npu_fp16",
+   "cell": "npu_fp16",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_fp32_folded_b8.onnx",
+   "model": "mobilenetv2",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5949,
+   "top1_ci95": [
+    0.5852,
+    0.6045
+   ],
+   "top5": 0.8192,
+   "top5_ci95": [
+    0.8115,
+    0.8266
+   ]
+  },
+  {
+   "accuracy_run": "mobilenetv2_int8_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_int8_b8.onnx",
+   "model": "mobilenetv2",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.5918,
+   "top1_ci95": [
+    0.5821,
+    0.6014
+   ],
+   "top5": 0.8184,
+   "top5_ci95": [
+    0.8107,
+    0.8258
+   ]
+  },
+  {
+   "accuracy_run": "mobilenetv2_int8_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "mobilenetv2/mobilenetv2_int8_b4.onnx",
+   "model": "mobilenetv2",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.5913,
+   "top1_ci95": [
+    0.5816,
+    0.6009
+   ],
+   "top5": 0.818,
+   "top5_ci95": [
+    0.8103,
+    0.8254
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_fp32_folded_cpu",
+   "cell": "cpu_fp32",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_fp32_folded_b8.onnx",
+   "model": "resnet18",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5728,
+   "top1_ci95": [
+    0.5631,
+    0.5825
+   ],
+   "top5": 0.7989,
+   "top5_ci95": [
+    0.7909,
+    0.8066
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_int8_folded_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_int8_folded_b8.onnx",
+   "model": "resnet18",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5712,
+   "top1_ci95": [
+    0.5615,
+    0.5809
+   ],
+   "top5": 0.7983,
+   "top5_ci95": [
+    0.7903,
+    0.806
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_int8_folded_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_int8_folded_b4.onnx",
+   "model": "resnet18",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5727,
+   "top1_ci95": [
+    0.563,
+    0.5824
+   ],
+   "top5": 0.7986,
+   "top5_ci95": [
+    0.7906,
+    0.8063
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_fp32_folded_npu_fp16",
+   "cell": "npu_fp16",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_fp32_folded_b8.onnx",
+   "model": "resnet18",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.5728,
+   "top1_ci95": [
+    0.5631,
+    0.5825
+   ],
+   "top5": 0.7989,
+   "top5_ci95": [
+    0.7909,
+    0.8066
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_int8_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_int8_b8.onnx",
+   "model": "resnet18",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.5708,
+   "top1_ci95": [
+    0.5611,
+    0.5805
+   ],
+   "top5": 0.7985,
+   "top5_ci95": [
+    0.7905,
+    0.8062
+   ]
+  },
+  {
+   "accuracy_run": "resnet18_int8_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "resnet18/resnet18_int8_b4.onnx",
+   "model": "resnet18",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.5721,
+   "top1_ci95": [
+    0.5624,
+    0.5818
+   ],
+   "top5": 0.7981,
+   "top5_ci95": [
+    0.7901,
+    0.8059
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_fp32_folded_cpu",
+   "cell": "cpu_fp32",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_fp32_folded_b8.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.6277,
+   "top1_ci95": [
+    0.6182,
+    0.6371
+   ],
+   "top5": 0.8402,
+   "top5_ci95": [
+    0.8329,
+    0.8473
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_int8_folded_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_int8_folded_b8.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.6272,
+   "top1_ci95": [
+    0.6177,
+    0.6366
+   ],
+   "top5": 0.8414,
+   "top5_ci95": [
+    0.8341,
+    0.8484
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_int8_folded_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_int8_folded_b4.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.6285,
+   "top1_ci95": [
+    0.619,
+    0.6379
+   ],
+   "top5": 0.8408,
+   "top5_ci95": [
+    0.8335,
+    0.8478
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_fp32_folded_npu_fp16",
+   "cell": "npu_fp16",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_fp32_folded_b8.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "folded",
+   "task": "classification",
+   "top1": 0.6276,
+   "top1_ci95": [
+    0.6181,
+    0.637
+   ],
+   "top5": 0.8405,
+   "top5_ci95": [
+    0.8332,
+    0.8475
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_int8_cpu",
+   "cell": "cpu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_int8_b8.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.6259,
+   "top1_ci95": [
+    0.6164,
+    0.6353
+   ],
+   "top5": 0.8417,
+   "top5_ci95": [
+    0.8344,
+    0.8487
+   ]
+  },
+  {
+   "accuracy_run": "efficientnet_lite0_int8_npu",
+   "cell": "npu_int8",
+   "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
+   "detection": null,
+   "file": "efficientnet_lite0/efficientnet_lite0_int8_b4.onnx",
+   "model": "efficientnet_lite0",
+   "normalization": "external",
+   "task": "classification",
+   "top1": 0.626,
+   "top1_ci95": [
+    0.6165,
+    0.6354
+   ],
+   "top5": 0.8412,
+   "top5_ci95": [
+    0.8339,
+    0.8482
+   ]
+  },
+  {
+   "accuracy_run": "conv1d_autoencoder_fp32_cpu",
+   "cell": "cpu_fp32",
+   "dataset": "NAB machine_temperature_system_failure (test split, 11230 windows)",
+   "detection": {
+    "events_detected": 2,
+    "events_total": 4,
+    "f1": 0.1107,
+    "pr_auc": 0.4269,
+    "precision": 0.9231,
+    "recall": 0.0589,
+    "roc_auc": 0.7088,
+    "threshold_rule": "max_validation_score"
+   },
+   "file": "conv1d_autoencoder/conv1d_autoencoder_fp32_b8.onnx",
+   "model": "conv1d_autoencoder",
+   "normalization": "single",
+   "task": "anomaly_detection",
+   "top1": null,
+   "top1_ci95": null,
+   "top5": null,
+   "top5_ci95": null
+  },
+  {
+   "accuracy_run": "conv1d_autoencoder_int8_cpu",
+   "cell": "cpu_int8",
+   "dataset": "NAB machine_temperature_system_failure (test split, 11230 windows)",
+   "detection": {
+    "events_detected": 4,
+    "events_total": 4,
+    "f1": 0.6346,
+    "pr_auc": 0.7142,
+    "precision": 0.7957,
+    "recall": 0.5277,
+    "roc_auc": 0.8129,
+    "threshold_rule": "max_validation_score"
+   },
+   "file": "conv1d_autoencoder/conv1d_autoencoder_int8_b8.onnx",
+   "model": "conv1d_autoencoder",
+   "normalization": "single",
+   "task": "anomaly_detection",
+   "top1": null,
+   "top1_ci95": null,
+   "top5": null,
+   "top5_ci95": null
+  },
+  {
+   "accuracy_run": "conv1d_autoencoder_int8_npu",
+   "cell": "npu_int8",
+   "dataset": "NAB machine_temperature_system_failure (test split, 11230 windows)",
+   "detection": {
+    "events_detected": 4,
+    "events_total": 4,
+    "f1": 0.6369,
+    "pr_auc": 0.7064,
+    "precision": 0.7961,
+    "recall": 0.5308,
+    "roc_auc": 0.805,
+    "threshold_rule": "max_validation_score"
+   },
+   "file": "conv1d_autoencoder/conv1d_autoencoder_int8_b8.onnx",
+   "model": "conv1d_autoencoder",
+   "normalization": "single",
+   "task": "anomaly_detection",
+   "top1": null,
+   "top1_ci95": null,
+   "top5": null,
+   "top5_ci95": null
+  },
+  {
+   "accuracy_run": "conv1d_autoencoder_fp32_npu_fp16",
+   "cell": "npu_fp16",
+   "dataset": "NAB machine_temperature_system_failure (test split, 11230 windows)",
+   "detection": {
+    "events_detected": 2,
+    "events_total": 4,
+    "f1": 0.1101,
+    "pr_auc": 0.432,
+    "precision": 0.9281,
+    "recall": 0.0585,
+    "roc_auc": 0.7132,
+    "threshold_rule": "max_validation_score"
+   },
+   "file": "conv1d_autoencoder/conv1d_autoencoder_fp32_b8.onnx",
+   "model": "conv1d_autoencoder",
+   "normalization": "single",
+   "task": "anomaly_detection",
+   "top1": null,
+   "top1_ci95": null,
+   "top5": null,
+   "top5_ci95": null
+  }
+ ],
+ "site_data_version": "1.0.0",
+ "source": {
+  "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
+  "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
+ }
+}

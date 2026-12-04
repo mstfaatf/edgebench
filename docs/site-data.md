@@ -1,0 +1,216 @@
+# Site data
+
+The dashboard reads static JSON files that `scripts/build_site_data.py` builds
+from the published results, with pandas. This page describes how those files are
+made, every dataset, what each field means and how it is aggregated.
+
+## Inputs and output
+
+The builder reads only committed files:
+
+- `benchmarks/results/published/latency/`: the published latency results
+  (237 result files: 79 configurations, 3 attempts each), their latency CSVs,
+  `provenance.json` and the manifests of the suites they came from (see
+  [Published latency results](#published-latency-results) below);
+- `benchmarks/results/published/accuracy/`: the ImageNetV2 accuracy results and
+  the autoencoder's anomaly-detection results ([accuracy.md](accuracy.md),
+  [autoencoder.md](autoencoder.md)).
+
+It writes one file per dataset to `dashboard/data/<dataset>.json` and checks
+each against its schema, `schemas/site-data/<dataset>.v1.0.0.schema.json`.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build_site_data.py            # writes dashboard\data\
+.\.venv\Scripts\python.exe scripts\build_site_data.py --check    # fails if dashboard\data\ is not current
+```
+
+The output is deterministic: keys are sorted, rows come in a fixed order (model:
+MobileNetV2, ResNet-18, EfficientNet-Lite0, Conv1D autoencoder; cell: CPU FP32,
+CPU INT8, NPU INT8, NPU FP16; then batch), every float is rounded to 4 decimal
+places, and the only timestamps are those recorded in the data. Building twice
+gives byte-identical files; CI runs `--check`, so the committed files always
+match the committed results. Everything runs on any OS (pandas and jsonschema).
+
+## Published latency results
+
+`scripts/publish_suites.py` builds `benchmarks/results/published/latency/` from
+finished `edgebench suite` directories ([suite.md](suite.md)):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\publish_suites.py benchmarks\results\local\suites\<full> benchmarks\results\local\suites\<top-up>
+```
+
+For every configuration it selects the attempts whose **own** result is
+publishable: the run is done and its result validated, it is not thermally
+unverified, and the result's `suite.publishable` is true. Only the attempt a
+suite kept for a run is a candidate; an attempt a retry replaced (in the suite's
+`discarded/`) never is. It stops, writing nothing, unless every configuration
+ends up with exactly 3 publishable attempts, the same configuration has the same
+settings in every suite, and no attempt (suite, run ID, attempt) is selected
+twice. Selection is by attempt, not by repetition index: a configuration whose
+repetition 0 was unverified in one suite takes repetitions 1 and 2 there and its
+third attempt from the other suite.
+
+| Path | Content |
+|---|---|
+| `results/<id>/` | The 3 selected result files of one configuration, byte for byte, each with the directory of files it links to (`latencies.csv`, `summary.csv`, and for NPU runs the QNN profile of the profiled pass). `<id>` is the first 12 hex digits of the configuration ID; the file names start with the run label. NPU runs that load an EP context also have the result of the cache build run that made it in `cache_build/`. |
+| `suites/<suite>/` | Each source suite's `suite-manifest.json` and `suite-config.json`, unchanged: the pre-flight gate, the thermal baseline and probes, the sustained-load legs, every run. |
+| `provenance.json` | For every configuration (`name` is the run label, with `_init` for the initialization set): its settings and its 3 attempts with source suite, run ID, repetition, attempt, original path, the SHA256 of every published file, and the cache build. Per source suite: its manifest's SHA256, the edgebench commit, and **corrections** where a manifest's own summary is wrong (see below). |
+
+The files are stored without line-ending conversion (`.gitattributes`), because
+their SHA256s are recorded. Paths are at most 180 characters long, so a Windows
+checkout up to 80 characters deep stays below `MAX_PATH`.
+
+**The full suite's manifest says `"publishable": true`; that is wrong and
+corrected in `provenance.json`, not in the manifest.** It was written by an engine
+build that judged publishability for the suite as a whole only. 55 of its 237
+runs are not publishable (54 thermally unverified runs of repetition 2 and one
+retry that ran while the machine had not recovered); their own results say
+`suite.publishable: false`, and `scripts/validate_suite.py` rejects the manifest
+for it. The top-up suite repeated those 55 configurations once.
+
+Every published result passes `scripts/validate_results.py --strict`, and
+`scripts/check_matrix.py benchmarks/results/published/latency` checks all 237
+against their planned configuration (CI runs both).
+
+## The two measurement sets
+
+| Set | Configurations | Per attempt | Used for |
+|---|---|---|---|
+| latency | 57 | 3 trials x 100 measured iterations, 20 warm-up, 2 s idle before each trial; NPU sessions load a cached EP context, then a separate profiled pass of 50 inferences records the accelerator time | latency, batch, finalization, variants, spikes |
+| init | 22 | 5 trials x 20 iterations, 5 warm-up; cold sessions; NPU with the cold / context build / cached breakdown before each trial | init, spikes |
+
+Both use 4 intra-op threads, IoBinding, normal process priority, and random input
+(SplitMix64, seed 0). Latency is model execution only (the `Run` call);
+preprocessing is excluded ([methodology.md](methodology.md)).
+
+## How values are aggregated
+
+- **Per attempt**, a latency statistic is the result's own pooled statistic over
+  all its measured iterations (300 in the latency set): `p50_ms`, `p95_ms`,
+  `p99_ms`, `mean_ms` come from `timing.aggregate.stats`. `p90_ms` is not in the
+  result; it is computed from `latencies.csv` with the engine's nearest-rank rule
+  (rank = ceil(0.9 n)), and the builder checks that the same rule reproduces the
+  recorded p50. The accelerator time is the profiled pass's median.
+- **Across the 3 attempts**, a value is reported as `{median, min, max}`: the
+  median of the 3 per-attempt values, and their range. `median` is the number
+  to show; `min`/`max` is the spread between repetitions.
+- **Speedups and costs** divide medians: a speedup X vs Y is
+  `median p50 of Y / median p50 of X` (above 1: X is faster); a cost ratio is
+  `median of the option / median of the default - 1`.
+- **Cells**: `cpu_fp32`, `cpu_int8`, `npu_int8`, `npu_fp16` (NPU FP16 computes
+  an FP32 file in FP16). The image models use the normalization-folded files in
+  every cell (`normalization: "folded"`), the autoencoder its single variant
+  (`"single"`); the external-normalization INT8 files (`"external"`) are a
+  secondary configuration at batch 1 ([methodology.md](methodology.md)).
+
+Every file has `site_data_version` ("1.0.0"), `dataset`, `description` and
+`source` (the SHA256 of `provenance.json` and of the accuracy comparisons file it
+was built from).
+
+## Datasets
+
+### headline
+
+Batch-1 latency of each model in each cell, latency set, default graph
+finalization. `rows[]`: `model`, `cell`, `variant` (model file variant),
+`attempts` (3), `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms` (NPU only; CPU
+rows have nulls), each `{median, min, max}`. `speedups[]` per model:
+`npu_int8_vs_cpu_fp32`, `npu_int8_vs_cpu_int8`, `npu_fp16_vs_cpu_fp32`.
+
+### batch
+
+Batch 1, 4 and 8 per model and cell (latency set, default finalization).
+`rows[]`: `model`, `cell`, `batch`, `variant`, `attempts`, `p50_ms`
+(`{median, min, max}`, for the whole batch), `per_sample_ms` (median p50 /
+batch), `throughput_samples_per_s` (1000 x batch / median p50),
+`batch_not_equivalent` (the result warns that this batch size gives different
+predictions than batch 1: NPU INT8 image models at batch 8, see
+[npu.md](npu.md#batch-size-and-int8-outputs)), `batch_rounding_only` (outputs
+differ from batch 1 in the last bits only, predictions equal).
+
+### finalization
+
+NPU INT8 at batch 8 with `--htp-graph-finalization-mode 1` against the default,
+per image model. `rows[]`: `model`, `batch` (8), `cell`, `variant`, `default` and
+`mode_1` (each: `attempts`, `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms`,
+`batch_not_equivalent`), `cost_ratio` (p50), `accelerator_cost_ratio`. Mode 1
+makes batch 8 compute the same outputs as batch 1; this is its price.
+
+### init
+
+Session initialization, initialization set, batch 1. `rows[]`: `model`, `cell`,
+`normalization`, `batch`, `variant`, `attempts`, and `cold_ms`,
+`context_build_ms`, `cached_ms`. NPU: cold = a session compiled from the model,
+context build = compiling and writing an EP context, cached = a session from that
+context; CPU: cold only (the other two null). Each is `{median, min, max,
+trial_min, trial_max}`: median and range of the 3 attempts' medians (5 trials
+each), and the smallest and largest single trial.
+
+### accuracy
+
+`rows[]` per model, cell and normalization, for the model files the latency
+results use (folded image files in all four cells, external INT8 on the CPU and
+NPU, the autoencoder in four cells): `task` (`classification` or
+`anomaly_detection`), `accuracy_run` (the published accuracy file's run ID),
+`file` (the evaluated model file; accuracy runs use the largest batch whose
+predictions equal batch 1), `dataset`. Classification: `top1`, `top5` (ratios)
+with `top1_ci95` / `top5_ci95` (Wilson 95 % intervals, `[low, high]`) on
+ImageNetV2 (10,000 images); `detection` null. Anomaly detection: `detection`
+with `roc_auc`, `pr_auc`, `f1`, `precision`, `recall` at the threshold,
+`events_detected` / `events_total`, `threshold_rule`; top-1/top-5 null.
+`notes[]` carries text the site must show next to the numbers: the autoencoder's
+INT8 detects anomalies better because calibration clipping acts as a range check,
+not because it is a better model ([autoencoder.md](autoencoder.md)).
+
+### accuracy_vs_speed
+
+One point per model and cell (the headline cells): `p50_ms` (headline median),
+`metric` (`top1` for the image models, `roc_auc` for the autoencoder), `value`.
+
+### variants
+
+Folded against external normalization, INT8 at batch 1, on the CPU and the NPU,
+per image model. `rows[]`: `model`, `cell`, `batch`, `folded` and `external`
+(each: `variant`, `attempts`, `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms`,
+`top1`), `folded_vs_external_p50_ratio` (below 1: folded is faster). Why folded
+INT8 is faster on the NPU: [npu.md](npu.md).
+
+### sustained
+
+The sustained-load legs of each suite's pre-flight gate (latest pre-flight
+attempt). `rows[]`: `suite`, `suite_name`, `started_utc` (of the pre-flight),
+`label` (ResNet-18 FP32 on the CPU, ResNet-18 INT8 on the NPU), `duration_s`,
+`window_s`, `iterations`, `p50_series_ms` (p50 of each window, in order),
+`first_window_p50_ms`, `last_window_p50_ms`, `drift_ratio` (last / first - 1).
+Recorded, never gated: it characterizes the device under continuous load and
+says nothing about the burst-latency runs ([methodology.md](methodology.md)).
+
+### spikes
+
+Single-iteration latency spikes for all 79 configurations: an iteration is a
+spike when it is more than twice its trial's median and at least 0.25 ms above
+it. `rows[]`: `model`, `cell`, `batch`, `configuration` (run label, `_init` for
+the initialization set), `set`, `attempts`, `attempts_flagged` (results with the
+`latency_spikes_high` warning: spike rate above 2 % or mean shifted by more than
+5 %), `spike_rate`, `mean_shift_ratio` (mean / mean without spikes - 1), `p50_ms`,
+`mean_ms`, `mean_without_spikes_ms` (each `{median, min, max}`), and
+`p50_flagged_vs_unflagged_ratio` (median p50 of the flagged attempts / of the
+others, null unless both exist). Spikes move the mean and the high percentiles,
+not the median: compare `p50_ms` with `mean_ms` and this ratio.
+
+### meta
+
+No `rows`. `device` (manufacturer, model), `cpu` (as Windows reports it), `soc`
+(`htp_arch` and `qnn_soc_model` as the QNN EP reports them; it does not report the
+SoC model), `memory_total_bytes`, `os` (name, version, build, architecture),
+`power` (source and power mode, the same for every result), `onnxruntime`, `qnn`
+(EP version, SDK version, backend build, HTP architecture),
+`results_schema_version`, `methodology_version` (the measurement method of
+[methodology.md](methodology.md); changes when new numbers would not be
+comparable with these), `repetitions` (3), `configurations`, `results`, `sets`
+(trials, iterations, warm-up, threads, binding and idle per set), `suites[]` (per
+source suite: edgebench commit, first and last result timestamp, attempts
+published, thermal baseline p50), `models[]` and `cells[]` (display names),
+`latency_scope`. The builder fails if the results disagree on a value reported
+here as a single one (device, OS build, power mode, versions).

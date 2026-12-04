@@ -1,0 +1,453 @@
+{
+ "dataset": "headline",
+ "description": "Batch-1 latency per model and cell (published model files), with speedups.",
+ "rows": [
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_fp32",
+   "model": "mobilenetv2",
+   "p50_ms": {
+    "max": 3.7058,
+    "median": 3.7017,
+    "min": 3.6571
+   },
+   "p90_ms": {
+    "max": 4.0145,
+    "median": 3.8224,
+    "min": 3.7915
+   },
+   "p99_ms": {
+    "max": 4.1552,
+    "median": 4.0796,
+    "min": 4.078
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_int8",
+   "model": "mobilenetv2",
+   "p50_ms": {
+    "max": 1.3923,
+    "median": 1.3593,
+    "min": 1.3558
+   },
+   "p90_ms": {
+    "max": 1.4369,
+    "median": 1.4016,
+    "min": 1.4011
+   },
+   "p99_ms": {
+    "max": 1.5122,
+    "median": 1.4903,
+    "min": 1.4586
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.228,
+    "median": 0.228,
+    "min": 0.227
+   },
+   "attempts": 3,
+   "cell": "npu_int8",
+   "model": "mobilenetv2",
+   "p50_ms": {
+    "max": 0.2608,
+    "median": 0.2607,
+    "min": 0.2604
+   },
+   "p90_ms": {
+    "max": 0.2791,
+    "median": 0.2725,
+    "min": 0.2716
+   },
+   "p99_ms": {
+    "max": 0.3329,
+    "median": 0.3131,
+    "min": 0.306
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.499,
+    "median": 0.499,
+    "min": 0.498
+   },
+   "attempts": 3,
+   "cell": "npu_fp16",
+   "model": "mobilenetv2",
+   "p50_ms": {
+    "max": 0.5323,
+    "median": 0.5314,
+    "min": 0.5304
+   },
+   "p90_ms": {
+    "max": 0.5489,
+    "median": 0.5447,
+    "min": 0.5422
+   },
+   "p99_ms": {
+    "max": 1.7344,
+    "median": 0.6456,
+    "min": 0.5881
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_fp32",
+   "model": "resnet18",
+   "p50_ms": {
+    "max": 12.6333,
+    "median": 12.5663,
+    "min": 12.5416
+   },
+   "p90_ms": {
+    "max": 12.74,
+    "median": 12.7006,
+    "min": 12.6493
+   },
+   "p99_ms": {
+    "max": 13.0129,
+    "median": 12.9468,
+    "min": 12.943
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_int8",
+   "model": "resnet18",
+   "p50_ms": {
+    "max": 3.2411,
+    "median": 3.2358,
+    "min": 3.2101
+   },
+   "p90_ms": {
+    "max": 3.2998,
+    "median": 3.2867,
+    "min": 3.2604
+   },
+   "p99_ms": {
+    "max": 3.4233,
+    "median": 3.3645,
+    "min": 3.3303
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.282,
+    "median": 0.282,
+    "min": 0.281
+   },
+   "attempts": 3,
+   "cell": "npu_int8",
+   "model": "resnet18",
+   "p50_ms": {
+    "max": 0.3153,
+    "median": 0.3137,
+    "min": 0.3137
+   },
+   "p90_ms": {
+    "max": 0.3456,
+    "median": 0.3426,
+    "min": 0.3288
+   },
+   "p99_ms": {
+    "max": 0.4689,
+    "median": 0.4139,
+    "min": 0.4121
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.953,
+    "median": 0.951,
+    "min": 0.951
+   },
+   "attempts": 3,
+   "cell": "npu_fp16",
+   "model": "resnet18",
+   "p50_ms": {
+    "max": 0.9859,
+    "median": 0.9849,
+    "min": 0.9846
+   },
+   "p90_ms": {
+    "max": 1.0772,
+    "median": 1.0714,
+    "min": 1.0583
+   },
+   "p99_ms": {
+    "max": 2.3028,
+    "median": 1.9679,
+    "min": 1.961
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_fp32",
+   "model": "efficientnet_lite0",
+   "p50_ms": {
+    "max": 5.8778,
+    "median": 5.8449,
+    "min": 5.7939
+   },
+   "p90_ms": {
+    "max": 6.0823,
+    "median": 6.0681,
+    "min": 6.0606
+   },
+   "p99_ms": {
+    "max": 6.2661,
+    "median": 6.2609,
+    "min": 6.2506
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_int8",
+   "model": "efficientnet_lite0",
+   "p50_ms": {
+    "max": 1.675,
+    "median": 1.6559,
+    "min": 1.6325
+   },
+   "p90_ms": {
+    "max": 1.724,
+    "median": 1.7233,
+    "min": 1.7165
+   },
+   "p99_ms": {
+    "max": 1.8219,
+    "median": 1.8034,
+    "min": 1.8009
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.262,
+    "median": 0.262,
+    "min": 0.261
+   },
+   "attempts": 3,
+   "cell": "npu_int8",
+   "model": "efficientnet_lite0",
+   "p50_ms": {
+    "max": 0.2952,
+    "median": 0.2933,
+    "min": 0.2931
+   },
+   "p90_ms": {
+    "max": 0.3063,
+    "median": 0.3026,
+    "min": 0.3026
+   },
+   "p99_ms": {
+    "max": 1.5488,
+    "median": 0.3332,
+    "min": 0.3313
+   },
+   "variant": "int8_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.607,
+    "median": 0.607,
+    "min": 0.606
+   },
+   "attempts": 3,
+   "cell": "npu_fp16",
+   "model": "efficientnet_lite0",
+   "p50_ms": {
+    "max": 0.6444,
+    "median": 0.6441,
+    "min": 0.6426
+   },
+   "p90_ms": {
+    "max": 0.7012,
+    "median": 0.6972,
+    "min": 0.6891
+   },
+   "p99_ms": {
+    "max": 0.7316,
+    "median": 0.7253,
+    "min": 0.7092
+   },
+   "variant": "fp32_folded"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_fp32",
+   "model": "conv1d_autoencoder",
+   "p50_ms": {
+    "max": 0.0382,
+    "median": 0.0374,
+    "min": 0.0368
+   },
+   "p90_ms": {
+    "max": 0.0419,
+    "median": 0.0402,
+    "min": 0.0389
+   },
+   "p99_ms": {
+    "max": 0.0672,
+    "median": 0.0502,
+    "min": 0.0491
+   },
+   "variant": "fp32"
+  },
+  {
+   "accelerator_ms": {
+    "max": null,
+    "median": null,
+    "min": null
+   },
+   "attempts": 3,
+   "cell": "cpu_int8",
+   "model": "conv1d_autoencoder",
+   "p50_ms": {
+    "max": 0.0501,
+    "median": 0.0489,
+    "min": 0.0488
+   },
+   "p90_ms": {
+    "max": 0.0535,
+    "median": 0.0514,
+    "min": 0.0513
+   },
+   "p99_ms": {
+    "max": 0.0767,
+    "median": 0.0666,
+    "min": 0.065
+   },
+   "variant": "int8"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.03,
+    "median": 0.03,
+    "min": 0.03
+   },
+   "attempts": 3,
+   "cell": "npu_int8",
+   "model": "conv1d_autoencoder",
+   "p50_ms": {
+    "max": 0.0502,
+    "median": 0.0501,
+    "min": 0.0501
+   },
+   "p90_ms": {
+    "max": 0.1244,
+    "median": 0.1054,
+    "min": 0.0938
+   },
+   "p99_ms": {
+    "max": 0.4135,
+    "median": 0.4025,
+    "min": 0.3433
+   },
+   "variant": "int8"
+  },
+  {
+   "accelerator_ms": {
+    "max": 0.032,
+    "median": 0.031,
+    "min": 0.031
+   },
+   "attempts": 3,
+   "cell": "npu_fp16",
+   "model": "conv1d_autoencoder",
+   "p50_ms": {
+    "max": 0.0515,
+    "median": 0.0514,
+    "min": 0.0512
+   },
+   "p90_ms": {
+    "max": 0.0807,
+    "median": 0.0799,
+    "min": 0.0769
+   },
+   "p99_ms": {
+    "max": 0.4037,
+    "median": 0.3755,
+    "min": 0.2
+   },
+   "variant": "fp32"
+  }
+ ],
+ "site_data_version": "1.0.0",
+ "source": {
+  "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
+  "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
+ },
+ "speedups": [
+  {
+   "model": "mobilenetv2",
+   "npu_fp16_vs_cpu_fp32": 6.9659,
+   "npu_int8_vs_cpu_fp32": 14.1991,
+   "npu_int8_vs_cpu_int8": 5.214
+  },
+  {
+   "model": "resnet18",
+   "npu_fp16_vs_cpu_fp32": 12.759,
+   "npu_int8_vs_cpu_fp32": 40.0583,
+   "npu_int8_vs_cpu_int8": 10.315
+  },
+  {
+   "model": "efficientnet_lite0",
+   "npu_fp16_vs_cpu_fp32": 9.0745,
+   "npu_int8_vs_cpu_fp32": 19.9281,
+   "npu_int8_vs_cpu_int8": 5.6458
+  },
+  {
+   "model": "conv1d_autoencoder",
+   "npu_fp16_vs_cpu_fp32": 0.7276,
+   "npu_int8_vs_cpu_fp32": 0.7465,
+   "npu_int8_vs_cpu_int8": 0.976
+  }
+ ]
+}

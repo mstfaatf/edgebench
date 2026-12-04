@@ -285,7 +285,9 @@ TEST(GateThermalRecovery, AFasterProbeRecoversAndIsReported) {
     EXPECT_DOUBLE_EQ(g.details["time_to_recover_s"].get<double>(), 30.0);
     EXPECT_TRUE(g.details["probes"][0]["within_tolerance"].get<bool>());
     EXPECT_TRUE(g.details["probes"][0]["faster_than_baseline"].get<bool>());
-    EXPECT_NE(g.summary.find("warm machine"), std::string::npos) << g.summary;
+    EXPECT_NE(g.summary.find("faster by more than the tolerance"), std::string::npos)
+        << g.summary;
+    EXPECT_EQ(g.summary.find("warm"), std::string::npos) << g.summary;
     EXPECT_NE(g.summary.find("-4.1%"), std::string::npos) << g.summary;
     // Within the tolerance on the fast side: no note.
     const su::GateResult close =

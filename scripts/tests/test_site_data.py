@@ -1,0 +1,307 @@
+"""Tests for the published latency dataset (scripts/publish_suites.py) and the
+dashboard's site data (scripts/build_site_data.py).
+
+Aggregation and selection are tested on small synthetic inputs; the committed
+published dataset and site data are checked as they are (provenance hashes,
+3 attempts per configuration, determinism, schemas, the committed files are
+current).
+"""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+pd = pytest.importorskip("pandas")
+
+import build_site_data as bsd  # noqa: E402
+import check_matrix as cm  # noqa: E402
+import publish_suites as ps  # noqa: E402
+import validate_results as vr  # noqa: E402
+
+LATENCY = bsd.LATENCY_DIR
+PROVENANCE = LATENCY / "provenance.json"
+
+
+# ---------------------------------------------------------------- selection
+
+
+def configuration(label="m_b1_cpu_fp32", trials=3, iterations=100, warmup=20, **extra):
+    return {"label": label, "model": "m", "batch": 1, "provider": "cpu",
+            "compute_precision": "fp32", "trials": trials, "iterations": iterations,
+            "warmup": warmup, "source": "configurations[0]", **extra}
+
+
+def candidate(suite, rep, config_id="c1", attempts=1, publishable=True, conf=None,
+              started=None):
+    run = {"run_id": f"{suite}-{config_id}-{rep}", "configuration_id": config_id,
+           "configuration": conf or configuration(), "repetition": rep, "attempts": attempts,
+           "status": "done", "validation": "passed", "thermally_unverified": not publishable,
+           "started_utc": started or f"2026-12-0{1 + rep}T00:00:00Z", "order_index": rep}
+    result = {"suite": {"publishable": publishable, "run_id": run["run_id"],
+                        "attempt": attempts}}
+    return ps.Candidate(suite, Path(suite), run, result, ps.judge(run, result))
+
+
+def test_three_publishable_attempts_are_selected_across_suites():
+    # Repetition 0 of the first suite was unverified: the top-up replaces it.
+    cands = [candidate("full", 0, publishable=False), candidate("full", 1),
+             candidate("full", 2), candidate("topup", 0, started="2026-12-09T00:00:00Z")]
+    selected = ps.select(cands, 3)
+    assert [(c.suite, c.run["repetition"]) for c in selected["c1"]] == \
+        [("full", 1), ("full", 2), ("topup", 0)]
+
+
+def test_the_attempt_judges_itself_not_the_repetition_index():
+    reasons = ps.judge({"status": "done", "validation": "passed", "thermally_unverified": False,
+                        "run_id": "r", "attempts": 2},
+                       {"suite": {"publishable": False, "run_id": "r", "attempt": 2}})
+    assert reasons == ["the result's suite.publishable is not true"]
+    assert ps.judge({"status": "done", "validation": "passed", "thermally_unverified": True,
+                     "run_id": "r", "attempts": 1},
+                    {"suite": {"publishable": True, "run_id": "r", "attempt": 1}}) \
+        == ["thermally unverified"]
+
+
+@pytest.mark.parametrize("cands, message", [
+    (lambda: [candidate("a", 0), candidate("a", 1)], "2 publishable attempts, need 3"),
+    (lambda: [candidate("a", r) for r in range(4)], "4 publishable attempts, need 3"),
+    (lambda: [candidate("a", 0), candidate("a", 1), candidate("a", 2, publishable=False)],
+     "thermally unverified"),
+])
+def test_anything_but_exactly_three_fails_loudly(cands, message):
+    with pytest.raises(ps.PublishError, match=message):
+        ps.select(cands(), 3)
+
+
+def test_an_attempt_is_never_selected_twice():
+    twice = [candidate("a", 0), candidate("a", 1), candidate("a", 1)]
+    with pytest.raises(ps.PublishError, match="selected twice"):
+        ps.select(twice, 3)
+
+
+def test_the_same_configuration_must_have_the_same_settings():
+    other = configuration(threads=8)
+    cands = [candidate("a", 0), candidate("a", 1), candidate("b", 0, conf=other)]
+    with pytest.raises(ps.PublishError, match="other settings"):
+        ps.select(cands, 3)
+
+
+def test_measurement_sets_and_directory_names():
+    assert ps.directory_name(configuration()) == "m_b1_cpu_fp32"
+    init = configuration(trials=5, iterations=20, warmup=5)
+    assert ps.measurement_set(init) == "init"
+    assert ps.directory_name(init) == "m_b1_cpu_fp32_init"
+    with pytest.raises(ps.PublishError, match="neither"):
+        ps.measurement_set(configuration(trials=2))
+
+
+def test_a_manifest_that_overstates_publishability_is_corrected():
+    cands = [candidate("a", 0), candidate("a", 1, publishable=False)]
+    fixes = ps.manifest_corrections({"publishable": True}, cands)
+    assert fixes[0]["field"] == "publishable" and fixes[0]["corrected"] is False
+    assert fixes[0]["runs_not_publishable"] == [2]
+    assert ps.manifest_corrections({"publishable": False}, cands) == []
+
+
+# ---------------------------------------------------------------- the published dataset
+
+
+needs_published = pytest.mark.skipif(not PROVENANCE.is_file(),
+                                     reason="no published latency dataset")
+
+
+@needs_published
+def test_provenance_lists_three_attempts_per_configuration_with_matching_hashes():
+    prov = json.loads(PROVENANCE.read_text(encoding="utf-8"))
+    keys = set()
+    for conf in prov["configurations"]:
+        assert len(conf["attempts"]) == prov["attempts_per_configuration"] == 3
+        for a in conf["attempts"]:
+            key = (a["suite"], a["run_id"], a["attempt"])
+            assert key not in keys
+            keys.add(key)
+            files = [{"path": a["result"], "sha256": a["sha256"]}] + a["files"]
+            if a["cache_build"]:
+                files += [{"path": a["cache_build"]["result"],
+                           "sha256": a["cache_build"]["sha256"]}] + a["cache_build"]["files"]
+            for f in files:
+                data = (LATENCY / f["path"]).read_bytes()
+                assert hashlib.sha256(data).hexdigest() == f["sha256"], f["path"]
+    assert len(prov["configurations"]) == 79
+    longest = max((p for p in LATENCY.rglob("*")),
+                  key=lambda p: len(p.relative_to(bsd.REPO_ROOT).as_posix()))
+    assert len(longest.relative_to(bsd.REPO_ROOT).as_posix()) <= ps.MAX_PATH_LENGTH, longest
+    assert sum(s["attempts_selected"] for s in prov["sources"]) == 237
+    for s in prov["sources"]:
+        assert (LATENCY / s["manifest"]).is_file()
+
+
+@needs_published
+def test_provenance_is_not_a_result_and_the_published_set_reads_as_a_plan():
+    assert vr.is_accuracy_document(PROVENANCE)
+    plan = cm.plan_from_provenance(json.loads(PROVENANCE.read_text(encoding="utf-8")))
+    assert len(plan["runs"]) == 237
+    assert all((LATENCY / r["result"]).is_file() for r in plan["runs"])
+    assert len({r["run_id"] for r in plan["runs"]}) == 237
+
+
+# ---------------------------------------------------------------- aggregation
+
+
+def attempt(**over):
+    row = {
+        "configuration": "m_b1_cpu_fp32", "configuration_id": "c", "set": "latency",
+        "model": "mobilenetv2", "batch": 1, "cell": "cpu_fp32", "variant": "fp32_folded",
+        "normalization": "folded", "finalization": "default", "suite": "s", "repetition": 0,
+        "attempt": 1, "started_utc": "2026-12-03T00:00:00.000Z", "edgebench_commit": "0" * 40,
+        "iterations": 300, "p50_ms": 1.0, "p90_ms": 1.1, "p95_ms": 1.2, "p99_ms": 1.5,
+        "mean_ms": 1.05, "min_ms": 0.9, "max_ms": 3.0, "accelerator_ms": None,
+        "batch_not_equivalent": False, "batch_rounding_only": False, "spike_rate": 0.0,
+        "spike_count": 0, "spike_mean_shift_ratio": 0.0, "mean_without_spikes_ms": 1.05,
+        "spikes_high": False,
+    }
+    for k in ("cold", "build", "cached"):
+        for s in ("", "_min", "_max"):
+            row[f"init_{k}{s}_ms"] = None
+    row.update(over)
+    return row
+
+
+def frame(rows):
+    return pd.DataFrame(rows)
+
+
+def three(**over):
+    p50s = over.pop("p50s", (1.0, 1.2, 1.1))
+    return [attempt(repetition=i, p50_ms=v, **over) for i, v in enumerate(p50s)]
+
+
+def test_nearest_rank_matches_the_engine():
+    values = [float(v) for v in range(1, 101)]
+    assert bsd.nearest_rank(values, 50) == 50.0
+    assert bsd.nearest_rank(values, 90) == 90.0
+    assert bsd.nearest_rank([3.0, 1.0, 2.0], 50) == 2.0
+    assert bsd.nearest_rank([5.0], 99) == 5.0
+
+
+def test_headline_takes_the_median_of_the_attempts_and_divides_medians_for_speedups():
+    rows = (three(cell="cpu_fp32", p50s=(4.0, 3.0, 5.0))
+            + three(cell="cpu_int8", variant="int8_folded", p50s=(2.0, 2.0, 2.0))
+            + three(cell="npu_int8", variant="int8_folded", p50s=(0.5, 0.25, 0.3),
+                    accelerator_ms=0.2)
+            + three(cell="npu_fp16", p50s=(1.0, 1.0, 1.0), accelerator_ms=0.9)
+            # Not in the headline: external variant, batch 4, init set, mode 1.
+            + three(cell="npu_int8", variant="int8", normalization="external", p50s=(9, 9, 9))
+            + three(cell="cpu_fp32", batch=4, p50s=(9, 9, 9))
+            + three(cell="cpu_fp32", set="init", p50s=(9, 9, 9))
+            + three(cell="npu_int8", finalization="1", batch=1, p50s=(9, 9, 9)))
+    out = bsd.build_headline(frame(rows))
+    by = {r["cell"]: r for r in out["rows"]}
+    assert [r["cell"] for r in out["rows"]] == ["cpu_fp32", "cpu_int8", "npu_int8", "npu_fp16"]
+    assert by["cpu_fp32"]["p50_ms"] == {"median": 4.0, "min": 3.0, "max": 5.0}
+    assert by["npu_int8"]["p50_ms"]["median"] == 0.3
+    assert by["npu_int8"]["accelerator_ms"]["median"] == 0.2
+    assert by["cpu_fp32"]["accelerator_ms"] == {"median": None, "min": None, "max": None}
+    assert by["cpu_fp32"]["attempts"] == 3
+    assert out["speedups"] == [{"model": "mobilenetv2", "npu_int8_vs_cpu_fp32": 13.3333,
+                                "npu_int8_vs_cpu_int8": 6.6667, "npu_fp16_vs_cpu_fp32": 4.0}]
+
+
+def test_batch_reports_per_sample_latency_and_marks_non_equivalent_batches():
+    rows = (three(batch=1, p50s=(1.0, 1.0, 1.0))
+            + three(batch=8, cell="npu_int8", p50s=(2.0, 2.0, 2.0), batch_not_equivalent=True))
+    out = bsd.build_batch(frame(rows))["rows"]
+    b8 = [r for r in out if r["batch"] == 8][0]
+    assert b8["per_sample_ms"] == 0.25 and b8["throughput_samples_per_s"] == 4000.0
+    assert b8["batch_not_equivalent"] is True
+    assert [r for r in out if r["batch"] == 1][0]["batch_not_equivalent"] is False
+    mixed = three(batch=8)
+    mixed[0]["batch_not_equivalent"] = True
+    with pytest.raises(ValueError, match="disagree"):
+        bsd.build_batch(frame(mixed))
+
+
+def test_finalization_cost_is_mode_1_over_default():
+    rows = (three(batch=8, cell="npu_int8", p50s=(2.0, 2.0, 2.0), accelerator_ms=1.6)
+            + three(batch=8, cell="npu_int8", finalization="1", p50s=(2.5, 2.5, 2.5),
+                    accelerator_ms=2.0))
+    row = bsd.build_finalization(frame(rows))["rows"][0]
+    assert row["cost_ratio"] == 0.25 and row["accelerator_cost_ratio"] == 0.25
+
+
+def test_init_aggregates_per_attempt_medians_and_keeps_the_trial_range():
+    rows = [attempt(set="init", cell="npu_int8", repetition=i, init_cold_ms=c,
+                    init_cold_min_ms=c - 100, init_cold_max_ms=c + 100, init_build_ms=c,
+                    init_build_min_ms=c, init_build_max_ms=c, init_cached_ms=200.0,
+                    init_cached_min_ms=190.0, init_cached_max_ms=210.0)
+            for i, c in enumerate((1800.0, 2000.0, 1900.0))]
+    row = bsd.build_init(frame(rows))["rows"][0]
+    assert row["cold_ms"] == {"median": 1900.0, "min": 1800.0, "max": 2000.0,
+                              "trial_min": 1700.0, "trial_max": 2100.0}
+    assert row["cached_ms"]["median"] == 200.0
+    cpu = [attempt(set="init", repetition=i, init_cold_ms=20.0, init_cold_min_ms=18.0,
+                   init_cold_max_ms=25.0) for i in range(3)]
+    assert bsd.build_init(frame(cpu))["rows"][0]["context_build_ms"] is None
+
+
+def test_spikes_compare_flagged_and_unflagged_attempts():
+    rows = three(p50s=(1.0, 1.0, 1.02))
+    rows[2].update(spikes_high=True, spike_rate=0.05, spike_mean_shift_ratio=0.2)
+    row = bsd.build_spikes(frame(rows))["rows"][0]
+    assert row["attempts_flagged"] == 1
+    assert row["p50_flagged_vs_unflagged_ratio"] == 1.02
+    assert row["spike_rate"]["max"] == 0.05
+
+
+def test_rounding_and_json_values():
+    assert bsd.r(1.234567) == 1.2346
+    assert bsd.r(-0.00001) == 0.0
+    assert bsd.r(float("nan")) is None
+    assert bsd.r(True) is True
+    assert bsd.ratio(1.0, 0) is None
+
+
+# ---------------------------------------------------------------- the committed site data
+
+
+@needs_published
+def test_building_twice_gives_identical_files_that_follow_the_schemas():
+    first = {n: bsd.serialize(d) for n, d in bsd.build_all().items()}
+    second = {n: bsd.serialize(d) for n, d in bsd.build_all().items()}
+    assert first == second
+    assert sorted(first) == sorted(bsd.DATASETS)
+    for name, text in first.items():
+        assert bsd.schema_problems(name, json.loads(text)) == []
+
+
+@needs_published
+def test_the_committed_site_data_is_current():
+    assert bsd.main(["--check"]) == 0
+
+
+@needs_published
+def test_schemas_reject_a_broken_dataset():
+    doc = copy.deepcopy(bsd.build_all()["headline"])
+    doc["rows"][0]["cell"] = "gpu_fp32"
+    del doc["rows"][1]["p50_ms"]
+    problems = bsd.schema_problems("headline", doc)
+    assert any("gpu_fp32" in p for p in problems)
+    assert any("p50_ms" in p for p in problems)
+
+
+@needs_published
+def test_headline_cells_are_the_published_model_files():
+    rows = bsd.build_all()["headline"]["rows"]
+    assert len(rows) == 16
+    for r in rows:
+        if r["model"] == "conv1d_autoencoder":
+            assert not r["variant"].endswith("_folded")
+        else:
+            assert r["variant"].endswith("_folded")
+        assert r["attempts"] == 3
+        assert (r["accelerator_ms"]["median"] is not None) == r["cell"].startswith("npu")

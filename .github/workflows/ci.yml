@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install jsonschema and pytest
+      - name: Install jsonschema, pandas and pytest
         run: "python -m pip install --only-binary=:all: -r requirements-ci.txt"
 
       - name: Validator and tooling tests
@@ -59,9 +59,16 @@ jobs:
           scripts/tests/test_check_links.py
           scripts/tests/test_validate_suite.py
           scripts/tests/test_investigate_fold_speed.py
+          scripts/tests/test_site_data.py
 
       - name: Validate example and published results
         run: python scripts/validate_results.py --strict docs/examples benchmarks/results/published
+
+      - name: Published latency results are the expected configurations
+        run: python scripts/check_matrix.py benchmarks/results/published/latency --no-table
+
+      - name: Site data is current
+        run: python scripts/build_site_data.py --check
 
       - name: Validate suite configurations and the example manifest
         run: python scripts/validate_suite.py --no-files benchmarks/configs docs/examples/suite scripts/tests/fixtures/suite/valid

@@ -1369,7 +1369,8 @@ std::string format_summary(const SuiteManifest& m, double wall_s) {
             char text[200];
             std::snprintf(text, sizeof(text),
                           "; %d probe%s faster than the baseline beyond the tolerance (down to "
-                          "%+.1f%%): the baseline may have been taken on a warm machine",
+                          "%+.1f%%); information only (the first probe of a session tends to be the "
+                          "slowest)",
                           faster, faster == 1 ? "" : "s", fastest * 100.0);
             o << text;
         }

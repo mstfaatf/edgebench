@@ -579,6 +579,9 @@ TEST(SuiteManifest, SummaryReportsProbesFasterThanTheBaseline) {
     EXPECT_NE(warm.find("2 probes faster than the baseline beyond the tolerance (down to -6.2%)"),
               std::string::npos)
         << warm;
+    EXPECT_NE(warm.find("information only"), std::string::npos) << warm;
+    // The summary does not guess a cause.
+    EXPECT_EQ(warm.find("warm machine"), std::string::npos) << warm;
     // Information only: nothing becomes unverified or unpublishable because of it.
     EXPECT_EQ(warm.find("thermally unverified"), std::string::npos) << warm;
 }

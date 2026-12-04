@@ -100,8 +100,26 @@ def test_config_hash_must_match_the_config():
     assert any("config_sha256" in i for i in tampered(change))
 
 
+def two_rounds(m):
+    """The example (one repetition) as a valid rotated suite of two repetitions."""
+    m["repetitions"] = m["suite"]["config"]["repetitions"] = 2
+    m["suite"]["config_sha256"] = vs.config_hash(m["suite"]["config"])
+    second = copy.deepcopy(m["runs"])
+    for r in second:
+        r["repetition"] = 1
+        r["run_id"] = r["run_id"][::-1]
+        r["short_id"] = r["run_id"][:12]
+    m["runs"] += second
+    for i, r in enumerate(m["runs"]):
+        r["order_index"] = i
+    m["counts"]["done"] = len(m["runs"])
+
+
 def test_rotated_rounds_run_every_configuration_once():
+    assert tampered(two_rounds) == []
+
     def change(m):
+        two_rounds(m)
         m["runs"][0], m["runs"][-1] = m["runs"][-1], m["runs"][0]
         for i, r in enumerate(m["runs"]):
             r["order_index"] = i
@@ -125,6 +143,7 @@ def test_a_done_run_needs_a_validated_result():
 
 def test_repetitions_must_be_complete():
     def change(m):
+        two_rounds(m)
         m["runs"] = m["runs"][:-1]
         m["counts"]["done"] -= 1
     assert any("repetitions" in i for i in tampered(change))
@@ -164,7 +183,7 @@ def test_a_lost_gate_is_not_publishable():
 
 
 def passing_gate(m):
-    """Make the example's suite-wide conditions publishable (its gate warned)."""
+    """Make the example's suite-wide conditions publishable."""
     for c in m["preflight"][-1]["checks"]:
         c["status"] = "pass"
     names = {c["name"] for c in m["preflight"][-1]["checks"]}
@@ -208,7 +227,11 @@ def test_a_runs_publishable_flag_follows_its_status_and_thermal_state():
         m["runs"][1]["publishable"] = True
     assert tampered(consistent) == []
 
-    def gate_not_passed(m):  # the example's own gate warned: no run is publishable
+    def gate_not_passed(m):  # a gate check warned: no run is publishable
+        m["preflight"][-1]["checks"][0]["status"] = "warn"
+        m["gate_passed"] = False
+        m["publishable"] = False
+        m["not_publishable_reasons"] = ["the gate did not pass"]
         m["runs"][1]["publishable"] = True
     assert any("/runs/1/publishable" in i for i in tampered(gate_not_passed))
 

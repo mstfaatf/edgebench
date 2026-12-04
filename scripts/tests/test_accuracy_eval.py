@@ -184,6 +184,7 @@ def test_uint8_path_equals_the_shared_helper():
 
 def test_top_k_breaks_ties_by_lower_index():
     np = pytest.importorskip("numpy")
+    pytest.importorskip("PIL")  # imagenet_eval imports the image preprocessing
     from common import imagenet_eval as ie
 
     logits = np.array([[0.0, 2.0, 2.0, 1.0, 3.0, -1.0]], dtype=np.float32)
@@ -193,6 +194,7 @@ def test_top_k_breaks_ties_by_lower_index():
 
 def test_labels_are_checked_against_folders(tmp_path):
     pytest.importorskip("numpy")
+    pytest.importorskip("PIL")
     from common import imagenet_eval as ie
     from common.manifests import EVAL_QUICK_MANIFEST
 

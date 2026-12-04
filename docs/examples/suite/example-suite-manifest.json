@@ -1,79 +1,112 @@
 {
   "suite_manifest_version": "1.0.0",
   "suite": {
-    "name": "fixture",
-    "config_file": "C:\\dev\\edgebench\\scripts\\tests\\fixtures\\suite\\valid\\explicit_cpu.json",
-    "config_sha256": "ec3a3527ee0872df1e2872db3b511d64a8fe3ef221395162dff32ff4ddf2a5bb",
+    "name": "full_topup",
+    "config_file": "C:\\dev\\edgebench\\benchmarks\\configs\\full_topup.json",
+    "config_sha256": "26ce3efbe808ceffa6fca7e2e87c75ad01174c77d3cfaebb605491ca1f8773d0",
     "config": {
       "configurations": [
         {
-          "batch": 1,
-          "model": "tiny",
-          "precision": "fp32",
-          "provider": "cpu"
-        },
-        {
-          "batch": 1,
-          "iterations": 7,
-          "model": "probe",
+          "batch": 4,
+          "model": "mobilenetv2",
           "precision": "int8",
-          "provider": "cpu"
-        }
-      ],
-      "cooldown_s": 0,
-      "defaults": {
-        "iterations": 5,
-        "load_sample_ms": 0,
-        "trial_cooldown_ms": 0,
-        "trials": 1,
-        "warmup": 1
-      },
-      "models": [
-        {
-          "files": [
-            {
-              "batch": 1,
-              "path": "../../../../../engine/tests/fixtures/models/fixed_float32.onnx",
-              "precision": "fp32"
-            }
-          ],
-          "name": "tiny"
+          "provider": "npu",
+          "variant": "int8_folded"
         },
         {
-          "files": [
-            {
-              "batch": 1,
-              "path": "../../../../../engine/resources/doctor/npu_probe_fp32.onnx",
-              "precision": "fp32"
-            },
-            {
-              "batch": 1,
-              "path": "../../../../../engine/resources/doctor/npu_probe_int8.onnx",
-              "precision": "int8"
-            }
-          ],
-          "name": "probe"
+          "batch": 1,
+          "init": "cold",
+          "init_breakdown": true,
+          "iterations": 20,
+          "model": "mobilenetv2",
+          "precision": "int8",
+          "profile_accelerator": false,
+          "provider": "npu",
+          "trials": 5,
+          "variant": "int8_folded",
+          "warmup": 5
+        },
+        {
+          "batch": 1,
+          "iterations": 20,
+          "model": "mobilenetv2",
+          "precision": "fp32",
+          "provider": "cpu",
+          "trials": 5,
+          "variant": "fp32_folded",
+          "warmup": 5
+        },
+        {
+          "batch": 8,
+          "htp_graph_finalization_mode": "1",
+          "model": "mobilenetv2",
+          "precision": "int8",
+          "provider": "npu",
+          "variant": "int8_folded"
         }
       ],
-      "name": "fixture",
-      "output_dir": "out",
+      "cooldown_s": 5,
+      "defaults": {
+        "binding": "iobinding",
+        "iterations": 100,
+        "process_priority": "normal",
+        "threads": 4,
+        "trial_cooldown_ms": 2000,
+        "trials": 3,
+        "warmup": 20
+      },
+      "description": "Example: 4 of the 55 configurations of a real full_topup suite run (benchmarks/configs/full_topup.json), trimmed for readability; the pre-flight gate, thermal probes and the 4 runs are as recorded.",
+      "models": [
+        "mobilenetv2",
+        "resnet18",
+        "efficientnet_lite0",
+        "conv1d_autoencoder"
+      ],
+      "name": "full_topup",
+      "output_dir": "../results/local/suites",
+      "overrides": [
+        {
+          "match": {
+            "provider": "npu"
+          },
+          "set": {
+            "init": "cached",
+            "profile_accelerator": true
+          }
+        }
+      ],
       "preflight": {
         "checks": [
-          "doctor"
-        ]
+          "power",
+          "sleep",
+          "npu_users",
+          "idle",
+          "doctor",
+          "thermal_baseline",
+          "sustained_load",
+          "thermal_recovery"
+        ],
+        "sustained_load": {
+          "mode": "characterize"
+        }
       },
-      "repetitions": 2,
-      "suite_config_version": "1.0.0"
+      "repetitions": 1,
+      "retry_flagged": 1,
+      "rotation": "rotated",
+      "suite_config_version": "1.0.0",
+      "thermal_probe": {
+        "interval_min": 30
+      }
     }
   },
-  "created_utc": "2026-11-28T02:01:49.816Z",
-  "updated_utc": "2026-11-28T02:01:52.836Z",
+  "created_utc": "2026-12-03T23:29:00.860Z",
+  "updated_utc": "2026-12-04T00:03:01.017Z",
   "status": "completed",
   "tool": {
     "name": "edgebench",
     "version": "0.1.0",
-    "git_commit": "2dba98005ff2916568dfe9770638ec7d3305e0f5",
-    "git_dirty": true,
+    "git_commit": "9ec42f68c6e6d070e6fa1bb238acdac99b8425bb",
+    "git_dirty": false,
     "build_type": "Release",
     "results_schema_version": "1.2.0"
   },
@@ -92,36 +125,55 @@
     }
   },
   "rotation": "rotated",
-  "repetitions": 2,
+  "repetitions": 1,
   "validator": {
     "python": "C:\\dev\\edgebench\\.venv\\Scripts\\python.exe",
     "script": "C:\\dev\\edgebench\\scripts\\validate_results.py"
   },
-  "publishable": false,
-  "not_publishable_reasons": [
-    "the pre-flight gate did not include 'power'",
-    "the pre-flight gate did not include 'sleep'",
-    "the pre-flight gate did not include 'npu_users'",
-    "the pre-flight gate did not include 'idle'",
-    "the pre-flight gate did not include 'thermal_baseline'",
-    "the pre-flight gate did not include 'thermal_recovery'",
-    "built from a working tree with uncommitted changes"
-  ],
-  "gate_passed": false,
+  "publishable": true,
+  "not_publishable_reasons": [],
+  "gate_passed": true,
   "gate_lost": null,
   "in_flight_wait_s": 0.0,
-  "thermal_baseline": null,
-  "thermal_probes": [],
+  "thermal_baseline": {
+    "p50_ms": 13.3215,
+    "iterations": 750,
+    "failure": null,
+    "log_file": "preflight/thermal-1/baseline.log",
+    "result_file": "preflight/thermal-1/baseline/baseline_latest.json"
+  },
+  "thermal_probes": [
+    {
+      "at_utc": "2026-12-04T00:03:01.012Z",
+      "trigger": "final",
+      "before_run_order_index": null,
+      "attempt": 1,
+      "p50_ms": 12.6322,
+      "drift_ratio": -0.051743422287280016,
+      "within_tolerance": true,
+      "faster_than_baseline": true,
+      "failure": null,
+      "log_file": "preflight/thermal-monitor/final.log",
+      "result_file": "preflight/thermal-monitor/final/final_latest.json"
+    }
+  ],
   "thermal_wait_s": 0.0,
   "preflight_ever_skipped": false,
   "preflight": [
     {
-      "started_utc": "2026-11-28T02:01:49.818Z",
+      "started_utc": "2026-12-03T23:29:00.866Z",
       "skipped": false,
       "passed": true,
       "settings": {
         "checks": [
-          "doctor"
+          "power",
+          "sleep",
+          "npu_users",
+          "idle",
+          "doctor",
+          "thermal_baseline",
+          "sustained_load",
+          "thermal_recovery"
         ],
         "fail_on_warn": false,
         "idle": {
@@ -130,12 +182,23 @@
         },
         "sleep": {
           "margin_s": 1800.0,
-          "estimate_s": 22.535428600000003
+          "estimate_s": 2760.756675733334
         },
         "sustained_load": {
           "window_s": 30.0,
           "mode": "characterize",
-          "legs": []
+          "legs": [
+            {
+              "label": "resnet18_b1_cpu_fp32",
+              "model_file": "resnet18/resnet18_fp32_b1.onnx",
+              "duration_s": 180.0
+            },
+            {
+              "label": "resnet18_b1_npu_int8",
+              "model_file": "resnet18/resnet18_int8_b1.onnx",
+              "duration_s": 120.0
+            }
+          ]
         },
         "in_flight": {
           "load_sample_s": 5.0,
@@ -143,9 +206,141 @@
           "power_max_wait_s": 600.0,
           "on_gate_loss": "wait"
         },
-        "retry_flagged": 1
+        "retry_flagged": 1,
+        "thermal_probe": {
+          "model_file": "resnet18/resnet18_fp32_b1.onnx",
+          "duration_s": 10.0,
+          "tolerance_ratio": 0.03,
+          "wait_s": 30.0,
+          "max_wait_s": 600.0,
+          "interval_min": 30.0
+        }
       },
       "checks": [
+        {
+          "name": "power",
+          "status": "pass",
+          "summary": "AC, Best performance, battery saver off (plan Balanced)",
+          "details": {
+            "source": "ac",
+            "power_mode": "Best performance",
+            "power_mode_overlay_guid": "ded574b5-45a0-4f42-8737-46345c09c238",
+            "power_plan": "Balanced",
+            "power_plan_guid": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "battery_saver": false,
+            "battery_percent": 80,
+            "required": "AC power, power mode Best performance, battery saver off"
+          }
+        },
+        {
+          "name": "sleep",
+          "status": "pass",
+          "summary": "AC sleep never, hibernate never",
+          "details": {
+            "standby_timeout_ac_s": 0,
+            "hibernate_timeout_ac_s": 0,
+            "required_s": 4560.756675733333,
+            "note": "0 means never. Closing the lid can still put the machine to sleep."
+          }
+        },
+        {
+          "name": "npu_users",
+          "status": "pass",
+          "summary": "no other process has the QNN backend or EP loaded (67 processes scanned, 156 not inspectable)",
+          "details": {
+            "users": [],
+            "processes_scanned": 67,
+            "processes_not_inspectable": 156,
+            "note": "Best effort: processes of other users or protected processes cannot be inspected without elevation."
+          }
+        },
+        {
+          "name": "idle",
+          "status": "pass",
+          "summary": "background CPU load 2.4% over 30 s (limit 5.0%)",
+          "details": {
+            "cpu_utilization_ratio": 0.02353063668072258,
+            "window_s": 30.017868,
+            "max_cpu_ratio": 0.05,
+            "unattributed_share": 0.007965016398563174,
+            "top_processes": [
+              {
+                "name": "System",
+                "pid": 4,
+                "cpu_share": 0.006351189546566714
+              },
+              {
+                "name": "MsMpEng.exe",
+                "pid": 5624,
+                "cpu_share": 0.0017179447134155865
+              },
+              {
+                "name": "SurfaceApp.Desktop.exe",
+                "pid": 17208,
+                "cpu_share": 0.001405591129158207
+              },
+              {
+                "name": "svchost.exe",
+                "pid": 21764,
+                "cpu_share": 0.0011973554063199542
+              },
+              {
+                "name": "explorer.exe",
+                "pid": 10296,
+                "cpu_share": 0.001145296475610391
+              },
+              {
+                "name": "dwm.exe",
+                "pid": 2372,
+                "cpu_share": 0.0007808839606434484
+              },
+              {
+                "name": "AdobeCollabSync.exe",
+                "pid": 6348,
+                "cpu_share": 0.0004164714456765058
+              },
+              {
+                "name": "bash.exe",
+                "pid": 20676,
+                "cpu_share": 0.0004164714456765058
+              }
+            ],
+            "offenders": [
+              {
+                "name": "OfficeClickToRun.exe",
+                "group": "windows_update",
+                "cpu_share": 0.0,
+                "active": false,
+                "status": "pass",
+                "why": "Microsoft 365 updates (always running; busy while it updates Office)"
+              },
+              {
+                "name": "MsMpEng.exe",
+                "group": "antivirus",
+                "cpu_share": 0.0017179447134155865,
+                "active": false,
+                "status": "pass",
+                "why": "Microsoft Defender antimalware engine (always running; busy during a scan)"
+              },
+              {
+                "name": "SearchIndexer.exe",
+                "group": "indexer",
+                "cpu_share": 5.2058930709563226e-05,
+                "active": false,
+                "status": "pass",
+                "why": "Windows Search indexer (always running; busy while indexing)"
+              },
+              {
+                "name": "SearchProtocolHost.exe",
+                "group": "indexer",
+                "cpu_share": 0.0,
+                "active": false,
+                "status": "pass",
+                "why": "Windows Search indexer worker"
+              }
+            ]
+          }
+        },
         {
           "name": "doctor",
           "status": "pass",
@@ -182,14 +377,101 @@
               }
             }
           }
+        },
+        {
+          "name": "thermal_baseline",
+          "status": "pass",
+          "summary": "baseline p50 13.32 ms (750 iterations)",
+          "details": {
+            "p50_ms": 13.3215,
+            "iterations": 750,
+            "failure": null,
+            "log_file": "preflight/thermal-1/baseline.log",
+            "result_file": "preflight/thermal-1/baseline/baseline_latest.json"
+          }
+        },
+        {
+          "name": "sustained_load",
+          "status": "pass",
+          "summary": "resnet18_b1_cpu_fp32: last window p50 +6.4% vs first (13.24 -> 14.09 ms, informational); resnet18_b1_npu_int8: last window p50 +0.1% vs first (0.353 -> 0.3533 ms, informational)",
+          "details": {
+            "mode": "characterize",
+            "window_s": 30.0,
+            "legs": [
+              {
+                "iterations": 13167,
+                "seconds": 180.5428867,
+                "result_file": "preflight/sustained-1/resnet18_b1_cpu_fp32/resnet18_b1_cpu_fp32_latest.json",
+                "log_file": "preflight/sustained-1/resnet18_b1_cpu_fp32.log",
+                "label": "resnet18_b1_cpu_fp32",
+                "duration_s": 180.0,
+                "window_s": 30.0,
+                "p50_series_ms": [
+                  13.2396,
+                  13.3583,
+                  13.5547,
+                  13.7949,
+                  14.093
+                ],
+                "first_window_p50_ms": 13.2396,
+                "last_window_p50_ms": 14.093,
+                "drift_ratio": 0.0644581407293272,
+                "insufficient_data": false
+              },
+              {
+                "iterations": 333480,
+                "seconds": 124.9007775,
+                "result_file": "preflight/sustained-1/resnet18_b1_npu_int8/resnet18_b1_npu_int8_latest.json",
+                "log_file": "preflight/sustained-1/resnet18_b1_npu_int8.log",
+                "label": "resnet18_b1_npu_int8",
+                "duration_s": 120.0,
+                "window_s": 30.0,
+                "p50_series_ms": [
+                  0.353,
+                  0.3543,
+                  0.3533
+                ],
+                "first_window_p50_ms": 0.353,
+                "last_window_p50_ms": 0.3533,
+                "drift_ratio": 0.0008498583569405138,
+                "insufficient_data": false
+              }
+            ]
+          }
+        },
+        {
+          "name": "thermal_recovery",
+          "status": "pass",
+          "summary": "recovered after 1 probe / 30 s (no more than 3% slower than baseline)",
+          "details": {
+            "baseline_p50_ms": 13.3215,
+            "tolerance_ratio": 0.03,
+            "max_wait_s": 600.0,
+            "probes": [
+              {
+                "waited_s": 30.0,
+                "cumulative_wait_s": 30.0,
+                "p50_ms": 13.2951,
+                "iterations": 753,
+                "drift_ratio": -0.001981758810944756,
+                "within_tolerance": true,
+                "faster_than_baseline": false,
+                "failure": null,
+                "log_file": "preflight/thermal-1/recovery-1.log",
+                "result_file": "preflight/thermal-1/recovery-1/recovery-1_latest.json"
+              }
+            ],
+            "recovered": true,
+            "time_to_recover_s": 30.0
+          }
         }
       ]
     }
   ],
   "invocations": [
     {
-      "started_utc": "2026-11-28T02:01:49.816Z",
-      "ended_utc": "2026-11-28T02:01:52.836Z",
+      "started_utc": "2026-12-03T23:29:00.861Z",
+      "ended_utc": "2026-12-04T00:03:01.017Z",
       "resumed": false,
       "fail_fast": false,
       "skip_preflight": false,
@@ -197,10 +479,10 @@
     }
   ],
   "estimate": {
-    "total_s": 22.535428600000003,
-    "gate_s": 7.5,
-    "configurations_from_prior_results": 0,
-    "configurations_from_heuristic": 2
+    "total_s": 2760.756675733334,
+    "gate_s": 453.5580017500001,
+    "configurations_from_prior_results": 55,
+    "configurations_from_heuristic": 0
   },
   "counts": {
     "done": 4,
@@ -211,231 +493,233 @@
   },
   "runs": [
     {
-      "run_id": "72092a796864f033f9c820bc1bbb588407feb76063a2a9c721ea0ba785ead835",
-      "short_id": "72092a796864",
-      "configuration_id": "b452eb83f66632019b82d8f8a569a35cc57fcb65fc215c97048e5b1ae934d7ce",
-      "label": "tiny_b1_cpu_fp32",
+      "run_id": "d6ee22db962e84bd8f742e559f20189103003aae2b47742435abdf9978fd6e6a",
+      "short_id": "d6ee22db962e",
+      "configuration_id": "0824daf699e309bcd63d27e8cffa894816a09c770fdc98b337e7ccc5ae8bf72a",
+      "label": "mobilenetv2_b4_npu_int8_folded",
       "order_index": 0,
       "repetition": 0,
       "configuration": {
         "run_id_version": 1,
-        "model": "tiny",
-        "model_file": "../../../../../engine/tests/fixtures/models/fixed_float32.onnx",
-        "model_sha256": "8a13392d4cf2cbdb51193cadb7b8f95602ed607b717329b2a8a0a2ddfe1fcdb6",
-        "variant": null,
-        "provider": "cpu",
-        "precision": "fp32",
-        "compute_precision": "fp32",
-        "batch": 1,
-        "strict": false,
+        "model": "mobilenetv2",
+        "model_file": "mobilenetv2/mobilenetv2_int8_folded_b4.onnx",
+        "model_sha256": "be2e79012e36aef1e7051c4e250f6573f33e5dd246072f4474cef354087f8809",
+        "variant": "int8_folded",
+        "provider": "npu",
+        "precision": "int8",
+        "compute_precision": "int8",
+        "batch": 4,
+        "strict": true,
         "npu_fp16": false,
-        "htp_performance_mode": null,
+        "htp_performance_mode": "burst",
         "htp_graph_finalization_mode": null,
-        "ep_compile_options": null,
-        "warmup": 1,
-        "iterations": 5,
-        "trials": 1,
-        "trial_cooldown_ms": 0,
-        "load_sample_ms": 0,
+        "ep_compile_options": {},
+        "warmup": 20,
+        "iterations": 100,
+        "trials": 3,
+        "trial_cooldown_ms": 2000,
+        "load_sample_ms": 1000,
         "threads": 4,
         "binding": "iobinding",
         "input": "random",
         "seed": 0,
         "graph_optimization_level": "enable_all",
-        "init": "cold",
+        "init": "cached",
         "init_breakdown": false,
-        "profile_accelerator": false,
-        "profile_iterations": null,
-        "cooldown_s": 0.0,
+        "profile_accelerator": true,
+        "profile_iterations": 50,
+        "cooldown_s": 5.0,
         "process_priority": "normal",
-        "model_file_path": "C:\\dev\\edgebench\\engine\\tests\\fixtures\\models\\fixed_float32.onnx",
+        "model_file_path": "C:\\dev\\edgebench\\models\\mobilenetv2\\mobilenetv2_int8_folded_b4.onnx",
         "source": "configurations[0]",
-        "label": "tiny_b1_cpu_fp32"
+        "label": "mobilenetv2_b4_npu_int8_folded"
       },
       "status": "done",
       "attempts": 1,
       "exit_code": 0,
       "exit_code_name": "success",
-      "started_utc": "2026-11-28T02:01:51.081Z",
-      "ended_utc": "2026-11-28T02:01:51.201Z",
-      "duration_s": 0.1184387,
-      "cooldown_s_before": 0.0,
-      "estimate_s": 3.7575328600000004,
-      "output_dir": "runs/72092a796864",
-      "result_file": "runs/72092a796864/tiny_b1_cpu_fp32_rep0_20261128T020151.141Z.json",
-      "result_sha256": "2318bbbb8fa07de0cbd09433112f5267143717232e0e2d2e34a2d386cd2f8596",
-      "log_file": "runs/72092a796864/run.log",
+      "started_utc": "2026-12-03T23:41:14.049Z",
+      "ended_utc": "2026-12-03T23:41:35.614Z",
+      "duration_s": 21.5458014,
+      "cooldown_s_before": 5.0,
+      "estimate_s": 31.386417449999996,
+      "output_dir": "runs/d6ee22db962e",
+      "result_file": "runs/d6ee22db962e/mobilenetv2_b4_npu_int8_folded_rep0_20261203T234122.695Z.json",
+      "result_sha256": "7485c2c102ee6a4c2f9ff3795ed0de1be60e211d18569d094a7ed9f99b66f997",
+      "log_file": "runs/d6ee22db962e/run.log",
       "failure": null,
       "validation": "passed",
-      "validation_issues": [
-        "warning: /suite/publishable: the suite was not publishable when this run started (gate not passed, skipped, a dirty build or a lost gate) [result_not_publishable]"
-      ],
+      "validation_issues": [],
       "warnings": [],
-      "cache_build": null,
+      "cache_build": {
+        "exit_code": 0,
+        "exit_code_name": "success",
+        "seconds": 8.3350292,
+        "result_file": "runs/d6ee22db962e/cache_build/mobilenetv2_b4_npu_int8_folded_rep0_20261203T234114.370Z.json"
+      },
       "discarded": [],
       "in_flight": {
-        "checked_utc": "2026-11-28T02:01:51.072Z",
+        "checked_utc": "2026-12-03T23:41:09.028Z",
+        "power_ready": true,
+        "power_wait_s": 0.0,
+        "max_cpu_ratio": 0.05,
+        "load_samples": [
+          {
+            "cpu_utilization_ratio": 0.023474178403755867,
+            "window_s": 5.0057523,
+            "top_processes": [
+              {
+                "name": "System",
+                "cpu_share": 0.007511737089201878
+              },
+              {
+                "name": "MsMpEng.exe",
+                "cpu_share": 0.0018779342723004694
+              },
+              {
+                "name": "explorer.exe",
+                "cpu_share": 0.001564945226917058
+              },
+              {
+                "name": "SurfaceApp.Desktop.exe",
+                "cpu_share": 0.0012519561815336462
+              },
+              {
+                "name": "dwm.exe",
+                "cpu_share": 0.0012519561815336462
+              }
+            ]
+          }
+        ],
+        "load_wait_s": 0.0,
+        "ran_under_load": false,
         "wait_s": 0.0
       },
       "retries": 0,
       "history": [],
-      "thermally_unverified": false
+      "thermally_unverified": false,
+      "retry_skipped": null,
+      "publishable": true
     },
     {
-      "run_id": "fde3b93ea2ba32cc43d5209a59797306f580ca0ebf66ddf83fa674a5f50acb5e",
-      "short_id": "fde3b93ea2ba",
-      "configuration_id": "fd375edfd7aef9b6940a634a35fafdd7cb713cf836061d59313f7ada32d14474",
-      "label": "probe_b1_cpu_int8",
+      "run_id": "597f8397b313425acf4b5438a290f0303ac443341cec2769125428ad5d835d31",
+      "short_id": "597f8397b313",
+      "configuration_id": "c6938d80728c0d42e1fd4a2f638470692f908041875d13b6ef44d77f55fe249d",
+      "label": "mobilenetv2_b1_npu_int8_folded",
       "order_index": 1,
       "repetition": 0,
       "configuration": {
         "run_id_version": 1,
-        "model": "probe",
-        "model_file": "../../../../../engine/resources/doctor/npu_probe_int8.onnx",
-        "model_sha256": "6e67d229e4f1edc7ead77c68c6ccf6aeb33680d4502411ed2bfd70d03aaf3ebe",
-        "variant": null,
-        "provider": "cpu",
+        "model": "mobilenetv2",
+        "model_file": "mobilenetv2/mobilenetv2_int8_folded_b1.onnx",
+        "model_sha256": "51ec54fe6974c8c7bec78dad34fbf08d54c77131f8b3d7398290799b06962b0e",
+        "variant": "int8_folded",
+        "provider": "npu",
         "precision": "int8",
         "compute_precision": "int8",
         "batch": 1,
-        "strict": false,
+        "strict": true,
         "npu_fp16": false,
-        "htp_performance_mode": null,
+        "htp_performance_mode": "burst",
         "htp_graph_finalization_mode": null,
-        "ep_compile_options": null,
-        "warmup": 1,
-        "iterations": 7,
-        "trials": 1,
-        "trial_cooldown_ms": 0,
-        "load_sample_ms": 0,
+        "ep_compile_options": {},
+        "warmup": 5,
+        "iterations": 20,
+        "trials": 5,
+        "trial_cooldown_ms": 2000,
+        "load_sample_ms": 1000,
         "threads": 4,
         "binding": "iobinding",
         "input": "random",
         "seed": 0,
         "graph_optimization_level": "enable_all",
         "init": "cold",
-        "init_breakdown": false,
+        "init_breakdown": true,
         "profile_accelerator": false,
         "profile_iterations": null,
-        "cooldown_s": 0.0,
+        "cooldown_s": 5.0,
         "process_priority": "normal",
-        "model_file_path": "C:\\dev\\edgebench\\engine\\resources\\doctor\\npu_probe_int8.onnx",
+        "model_file_path": "C:\\dev\\edgebench\\models\\mobilenetv2\\mobilenetv2_int8_folded_b1.onnx",
         "source": "configurations[1]",
-        "label": "probe_b1_cpu_int8"
+        "label": "mobilenetv2_b1_npu_int8_folded"
       },
       "status": "done",
       "attempts": 1,
       "exit_code": 0,
       "exit_code_name": "success",
-      "started_utc": "2026-11-28T02:01:51.523Z",
-      "ended_utc": "2026-11-28T02:01:51.647Z",
-      "duration_s": 0.1219588,
-      "cooldown_s_before": 0.0,
-      "estimate_s": 3.76018144,
-      "output_dir": "runs/fde3b93ea2ba",
-      "result_file": "runs/fde3b93ea2ba/probe_b1_cpu_int8_rep0_20261128T020151.585Z.json",
-      "result_sha256": "82784b97d53b2f6c8af9d1618d3391601650754087cb7aa1d5c3e6bdf19330b5",
-      "log_file": "runs/fde3b93ea2ba/run.log",
+      "started_utc": "2026-12-03T23:49:42.994Z",
+      "ended_utc": "2026-12-03T23:50:55.878Z",
+      "duration_s": 72.8486772,
+      "cooldown_s_before": 5.0,
+      "estimate_s": 104.0706736875,
+      "output_dir": "runs/597f8397b313",
+      "result_file": "runs/597f8397b313/mobilenetv2_b1_npu_int8_folded_rep0_20261203T234943.319Z.json",
+      "result_sha256": "b0876dfd3cc817c7e9be1a2137c6af82fb2fff37008cb2e218b8a150692072b7",
+      "log_file": "runs/597f8397b313/run.log",
       "failure": null,
       "validation": "passed",
-      "validation_issues": [
-        "warning: /suite/publishable: the suite was not publishable when this run started (gate not passed, skipped, a dirty build or a lost gate) [result_not_publishable]"
+      "validation_issues": [],
+      "warnings": [
+        "latency_spikes_high"
       ],
-      "warnings": [],
       "cache_build": null,
       "discarded": [],
       "in_flight": {
-        "checked_utc": "2026-11-28T02:01:51.514Z",
+        "checked_utc": "2026-12-03T23:49:37.971Z",
+        "power_ready": true,
+        "power_wait_s": 0.0,
+        "max_cpu_ratio": 0.05,
+        "load_samples": [
+          {
+            "cpu_utilization_ratio": 0.02592939706341768,
+            "window_s": 5.0074815,
+            "top_processes": [
+              {
+                "name": "System",
+                "cpu_share": 0.008434864104967198
+              },
+              {
+                "name": "dwm.exe",
+                "cpu_share": 0.0021868166198063107
+              },
+              {
+                "name": "SurfaceApp.Desktop.exe",
+                "cpu_share": 0.0018744142455482662
+              },
+              {
+                "name": "MsMpEng.exe",
+                "cpu_share": 0.001562011871290222
+              },
+              {
+                "name": "explorer.exe",
+                "cpu_share": 0.0012496094970321774
+              }
+            ]
+          }
+        ],
+        "load_wait_s": 0.0,
+        "ran_under_load": false,
         "wait_s": 0.0
       },
       "retries": 0,
       "history": [],
-      "thermally_unverified": false
+      "thermally_unverified": false,
+      "retry_skipped": null,
+      "publishable": true
     },
     {
-      "run_id": "d3fe29a8c88e812048bd04609b315a6ebb356505c99ab0b958817276bb5bde9b",
-      "short_id": "d3fe29a8c88e",
-      "configuration_id": "fd375edfd7aef9b6940a634a35fafdd7cb713cf836061d59313f7ada32d14474",
-      "label": "probe_b1_cpu_int8",
+      "run_id": "7b4d0d6424a3cd3036209cd5a546c82050b04e000943ded8498c63b2b343121f",
+      "short_id": "7b4d0d6424a3",
+      "configuration_id": "e68376757da97a44555377d42451ec001fdc465730037527f7163aa50f7cd1e6",
+      "label": "mobilenetv2_b1_cpu_fp32_folded",
       "order_index": 2,
-      "repetition": 1,
+      "repetition": 0,
       "configuration": {
         "run_id_version": 1,
-        "model": "probe",
-        "model_file": "../../../../../engine/resources/doctor/npu_probe_int8.onnx",
-        "model_sha256": "6e67d229e4f1edc7ead77c68c6ccf6aeb33680d4502411ed2bfd70d03aaf3ebe",
-        "variant": null,
-        "provider": "cpu",
-        "precision": "int8",
-        "compute_precision": "int8",
-        "batch": 1,
-        "strict": false,
-        "npu_fp16": false,
-        "htp_performance_mode": null,
-        "htp_graph_finalization_mode": null,
-        "ep_compile_options": null,
-        "warmup": 1,
-        "iterations": 7,
-        "trials": 1,
-        "trial_cooldown_ms": 0,
-        "load_sample_ms": 0,
-        "threads": 4,
-        "binding": "iobinding",
-        "input": "random",
-        "seed": 0,
-        "graph_optimization_level": "enable_all",
-        "init": "cold",
-        "init_breakdown": false,
-        "profile_accelerator": false,
-        "profile_iterations": null,
-        "cooldown_s": 0.0,
-        "process_priority": "normal",
-        "model_file_path": "C:\\dev\\edgebench\\engine\\resources\\doctor\\npu_probe_int8.onnx",
-        "source": "configurations[1]",
-        "label": "probe_b1_cpu_int8"
-      },
-      "status": "done",
-      "attempts": 1,
-      "exit_code": 0,
-      "exit_code_name": "success",
-      "started_utc": "2026-11-28T02:01:51.971Z",
-      "ended_utc": "2026-11-28T02:01:52.098Z",
-      "duration_s": 0.1249324,
-      "cooldown_s_before": 0.0,
-      "estimate_s": 3.76018144,
-      "output_dir": "runs/d3fe29a8c88e",
-      "result_file": "runs/d3fe29a8c88e/probe_b1_cpu_int8_rep1_20261128T020152.036Z.json",
-      "result_sha256": "737efd34ffa698b3410d632090ca9f3cc5c0915f82975097e95a92de419341e3",
-      "log_file": "runs/d3fe29a8c88e/run.log",
-      "failure": null,
-      "validation": "passed",
-      "validation_issues": [
-        "warning: /suite/publishable: the suite was not publishable when this run started (gate not passed, skipped, a dirty build or a lost gate) [result_not_publishable]"
-      ],
-      "warnings": [],
-      "cache_build": null,
-      "discarded": [],
-      "in_flight": {
-        "checked_utc": "2026-11-28T02:01:51.962Z",
-        "wait_s": 0.0
-      },
-      "retries": 0,
-      "history": [],
-      "thermally_unverified": false
-    },
-    {
-      "run_id": "ac63ff9ae7180aa35c8067484dbaa20bfb36b5856079c1ef5821b596d3b92ed1",
-      "short_id": "ac63ff9ae718",
-      "configuration_id": "b452eb83f66632019b82d8f8a569a35cc57fcb65fc215c97048e5b1ae934d7ce",
-      "label": "tiny_b1_cpu_fp32",
-      "order_index": 3,
-      "repetition": 1,
-      "configuration": {
-        "run_id_version": 1,
-        "model": "tiny",
-        "model_file": "../../../../../engine/tests/fixtures/models/fixed_float32.onnx",
-        "model_sha256": "8a13392d4cf2cbdb51193cadb7b8f95602ed607b717329b2a8a0a2ddfe1fcdb6",
-        "variant": null,
+        "model": "mobilenetv2",
+        "model_file": "mobilenetv2/mobilenetv2_fp32_folded_b1.onnx",
+        "model_sha256": "9d46447ed9a1d26334cfba193c2d7d206d98eba2934b481fb3f40e95e315f82f",
+        "variant": "fp32_folded",
         "provider": "cpu",
         "precision": "fp32",
         "compute_precision": "fp32",
@@ -445,11 +729,11 @@
         "htp_performance_mode": null,
         "htp_graph_finalization_mode": null,
         "ep_compile_options": null,
-        "warmup": 1,
-        "iterations": 5,
-        "trials": 1,
-        "trial_cooldown_ms": 0,
-        "load_sample_ms": 0,
+        "warmup": 5,
+        "iterations": 20,
+        "trials": 5,
+        "trial_cooldown_ms": 2000,
+        "load_sample_ms": 1000,
         "threads": 4,
         "binding": "iobinding",
         "input": "random",
@@ -459,40 +743,184 @@
         "init_breakdown": false,
         "profile_accelerator": false,
         "profile_iterations": null,
-        "cooldown_s": 0.0,
+        "cooldown_s": 5.0,
         "process_priority": "normal",
-        "model_file_path": "C:\\dev\\edgebench\\engine\\tests\\fixtures\\models\\fixed_float32.onnx",
-        "source": "configurations[0]",
-        "label": "tiny_b1_cpu_fp32"
+        "model_file_path": "C:\\dev\\edgebench\\models\\mobilenetv2\\mobilenetv2_fp32_folded_b1.onnx",
+        "source": "configurations[2]",
+        "label": "mobilenetv2_b1_cpu_fp32_folded"
       },
       "status": "done",
       "attempts": 1,
       "exit_code": 0,
       "exit_code_name": "success",
-      "started_utc": "2026-11-28T02:01:52.418Z",
-      "ended_utc": "2026-11-28T02:01:52.541Z",
-      "duration_s": 0.1207818,
-      "cooldown_s_before": 0.0,
-      "estimate_s": 3.7575328600000004,
-      "output_dir": "runs/ac63ff9ae718",
-      "result_file": "runs/ac63ff9ae718/tiny_b1_cpu_fp32_rep1_20261128T020152.481Z.json",
-      "result_sha256": "d2ffc1db9be8e8f41d9b03a38e12e1efb18168027d768e672f2a5cd847c790e5",
-      "log_file": "runs/ac63ff9ae718/run.log",
+      "started_utc": "2026-12-03T23:52:03.011Z",
+      "ended_utc": "2026-12-03T23:52:13.935Z",
+      "duration_s": 10.913336,
+      "cooldown_s_before": 5.0,
+      "estimate_s": 22.16460209375,
+      "output_dir": "runs/7b4d0d6424a3",
+      "result_file": "runs/7b4d0d6424a3/mobilenetv2_b1_cpu_fp32_folded_rep0_20261203T235203.071Z.json",
+      "result_sha256": "83f646f48e89344b02be4ba21fa5adc92217e8297748b9f675dbe60db6c5d0a3",
+      "log_file": "runs/7b4d0d6424a3/run.log",
       "failure": null,
       "validation": "passed",
-      "validation_issues": [
-        "warning: /suite/publishable: the suite was not publishable when this run started (gate not passed, skipped, a dirty build or a lost gate) [result_not_publishable]"
-      ],
+      "validation_issues": [],
       "warnings": [],
       "cache_build": null,
       "discarded": [],
       "in_flight": {
-        "checked_utc": "2026-11-28T02:01:52.407Z",
+        "checked_utc": "2026-12-03T23:51:57.987Z",
+        "power_ready": true,
+        "power_wait_s": 0.0,
+        "max_cpu_ratio": 0.05,
+        "load_samples": [
+          {
+            "cpu_utilization_ratio": 0.018714909544603867,
+            "window_s": 5.0147923,
+            "top_processes": [
+              {
+                "name": "System",
+                "cpu_share": 0.006862133499688085
+              },
+              {
+                "name": "svchost.exe",
+                "cpu_share": 0.002183406113537118
+              },
+              {
+                "name": "MsMpEng.exe",
+                "cpu_share": 0.0015595757953836558
+              },
+              {
+                "name": "explorer.exe",
+                "cpu_share": 0.0012476606363069245
+              },
+              {
+                "name": "SurfaceApp.Desktop.exe",
+                "cpu_share": 0.0006238303181534623
+              }
+            ]
+          }
+        ],
+        "load_wait_s": 0.0,
+        "ran_under_load": false,
         "wait_s": 0.0
       },
       "retries": 0,
       "history": [],
-      "thermally_unverified": false
+      "thermally_unverified": false,
+      "retry_skipped": null,
+      "publishable": true
+    },
+    {
+      "run_id": "1e948afb67f3eedc1d7390daec2074f80796f78d6fc698ab4252bf36f249b39d",
+      "short_id": "1e948afb67f3",
+      "configuration_id": "7b7d6b29d96b8d0892a265d723518ef438035ae2ffb87358c020581e0698c3f6",
+      "label": "mobilenetv2_b8_npu_int8_folded_finalization1",
+      "order_index": 3,
+      "repetition": 0,
+      "configuration": {
+        "run_id_version": 1,
+        "model": "mobilenetv2",
+        "model_file": "mobilenetv2/mobilenetv2_int8_folded_b8.onnx",
+        "model_sha256": "6f721b44b2e6ac376c7637966ab02f7234b0793dfc1095812edc4df73af4852f",
+        "variant": "int8_folded",
+        "provider": "npu",
+        "precision": "int8",
+        "compute_precision": "int8",
+        "batch": 8,
+        "strict": true,
+        "npu_fp16": false,
+        "htp_performance_mode": "burst",
+        "htp_graph_finalization_mode": "1",
+        "ep_compile_options": {
+          "htp_graph_finalization_optimization_mode": "1"
+        },
+        "warmup": 20,
+        "iterations": 100,
+        "trials": 3,
+        "trial_cooldown_ms": 2000,
+        "load_sample_ms": 1000,
+        "threads": 4,
+        "binding": "iobinding",
+        "input": "random",
+        "seed": 0,
+        "graph_optimization_level": "enable_all",
+        "init": "cached",
+        "init_breakdown": false,
+        "profile_accelerator": true,
+        "profile_iterations": 50,
+        "cooldown_s": 5.0,
+        "process_priority": "normal",
+        "model_file_path": "C:\\dev\\edgebench\\models\\mobilenetv2\\mobilenetv2_int8_folded_b8.onnx",
+        "source": "configurations[3]",
+        "label": "mobilenetv2_b8_npu_int8_folded_finalization1"
+      },
+      "status": "done",
+      "attempts": 1,
+      "exit_code": 0,
+      "exit_code_name": "success",
+      "started_utc": "2026-12-03T23:58:58.937Z",
+      "ended_utc": "2026-12-03T23:59:21.359Z",
+      "duration_s": 22.3856077,
+      "cooldown_s_before": 5.0,
+      "estimate_s": 34.611451474999996,
+      "output_dir": "runs/1e948afb67f3",
+      "result_file": "runs/1e948afb67f3/mobilenetv2_b8_npu_int8_folded_finalization1_rep0_20261203T235907.413Z.json",
+      "result_sha256": "cd3fd2e86c30b04f491f1d7c5b31ba9e9f54827011d9def8e2f3208e56537ba7",
+      "log_file": "runs/1e948afb67f3/run.log",
+      "failure": null,
+      "validation": "passed",
+      "validation_issues": [],
+      "warnings": [],
+      "cache_build": {
+        "exit_code": 0,
+        "exit_code_name": "success",
+        "seconds": 8.1436381,
+        "result_file": "runs/1e948afb67f3/cache_build/mobilenetv2_b8_npu_int8_folded_finalization1_rep0_20261203T235859.274Z.json"
+      },
+      "discarded": [],
+      "in_flight": {
+        "checked_utc": "2026-12-03T23:58:53.908Z",
+        "power_ready": true,
+        "power_wait_s": 0.0,
+        "max_cpu_ratio": 0.05,
+        "load_samples": [
+          {
+            "cpu_utilization_ratio": 0.01933873986275733,
+            "window_s": 5.0131086,
+            "top_processes": [
+              {
+                "name": "System",
+                "cpu_share": 0.004678727386150967
+              },
+              {
+                "name": "MsMpEng.exe",
+                "cpu_share": 0.0018714909544603868
+              },
+              {
+                "name": "dwm.exe",
+                "cpu_share": 0.0015595757953836558
+              },
+              {
+                "name": "explorer.exe",
+                "cpu_share": 0.0015595757953836558
+              },
+              {
+                "name": "AdobeCollabSync.exe",
+                "cpu_share": 0.0006238303181534623
+              }
+            ]
+          }
+        ],
+        "load_wait_s": 0.0,
+        "ran_under_load": false,
+        "wait_s": 0.0
+      },
+      "retries": 0,
+      "history": [],
+      "thermally_unverified": false,
+      "retry_skipped": null,
+      "publishable": true
     }
   ]
 }

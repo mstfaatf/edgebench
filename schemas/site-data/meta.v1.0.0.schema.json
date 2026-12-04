@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/meta.v1.0.0.schema.json",
+  "title": "EdgeBench site data: meta",
+  "description": "Dashboard dataset 'meta' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cells",
+    "configurations",
+    "cpu",
+    "dataset",
+    "description",
+    "device",
+    "latency_scope",
+    "memory_total_bytes",
+    "methodology_version",
+    "models",
+    "onnxruntime",
+    "os",
+    "power",
+    "qnn",
+    "repetitions",
+    "results",
+    "results_schema_version",
+    "sets",
+    "site_data_version",
+    "soc",
+    "source",
+    "suites"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.0.0"
+    },
+    "dataset": {
+      "const": "meta"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manufacturer",
+        "model"
+      ],
+      "properties": {
+        "manufacturer": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    },
+    "cpu": {
+      "type": "string"
+    },
+    "soc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "htp_arch",
+        "note",
+        "qnn_soc_model"
+      ],
+      "properties": {
+        "htp_arch": {
+          "type": "string"
+        },
+        "qnn_soc_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "memory_total_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "os": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "architecture",
+        "build",
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "architecture": {
+          "type": "string"
+        }
+      }
+    },
+    "power": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "power_mode",
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "power_mode": {
+          "type": "string"
+        }
+      }
+    },
+    "onnxruntime": {
+      "type": "string"
+    },
+    "qnn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend_build",
+        "ep_version",
+        "htp_arch",
+        "sdk_version"
+      ],
+      "properties": {
+        "ep_version": {
+          "type": "string"
+        },
+        "sdk_version": {
+          "type": "string"
+        },
+        "backend_build": {
+          "type": "string"
+        },
+        "htp_arch": {
+          "type": "string"
+        }
+      }
+    },
+    "results_schema_version": {
+      "type": "string"
+    },
+    "methodology_version": {
+      "type": "string"
+    },
+    "repetitions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "configurations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "results": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "init",
+        "latency"
+      ],
+      "properties": {
+        "latency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "binding",
+            "configurations",
+            "iterations",
+            "threads",
+            "trial_cooldown_ms",
+            "trials",
+            "warmup"
+          ],
+          "properties": {
+            "configurations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "trials": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "iterations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warmup": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "threads": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "binding": {
+              "type": "string"
+            },
+            "trial_cooldown_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "init": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "binding",
+            "configurations",
+            "iterations",
+            "threads",
+            "trial_cooldown_ms",
+            "trials",
+            "warmup"
+          ],
+          "properties": {
+            "configurations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "trials": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "iterations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warmup": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "threads": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "binding": {
+              "type": "string"
+            },
+            "trial_cooldown_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "suites": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attempts_published",
+          "edgebench_commit",
+          "first_run_utc",
+          "last_run_utc",
+          "suite",
+          "suite_name",
+          "thermal_baseline_p50_ms"
+        ],
+        "properties": {
+          "suite": {
+            "type": "string"
+          },
+          "suite_name": {
+            "type": "string"
+          },
+          "edgebench_commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "first_run_utc": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+          },
+          "last_run_utc": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+          },
+          "attempts_published": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "thermal_baseline_p50_ms": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display_name",
+          "model"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell",
+          "display_name"
+        ],
+        "properties": {
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8",
+              "npu_int8",
+              "npu_fp16"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "latency_scope": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    }
+  }
+}
