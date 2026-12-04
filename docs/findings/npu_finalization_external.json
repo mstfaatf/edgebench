@@ -1,0 +1,135 @@
+{
+ "description": "NPU INT8 batch 8 on the external (not folded) INT8 files, default graph finalization and finalization mode 1: edgebench run with 3 trials of 100 iterations, warmup 20, IoBinding, EP context cache, accelerator time from a separate profiled pass. Recorded on 2026-11-27, before the published suites; these files are not part of the published dataset.",
+ "results": [
+  {
+   "accelerator_ms": 1.761,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "mobilenetv2_int8_b8.onnx",
+   "model_sha256": "622f0adcba586dfa787a712bd59d1d17bf590fa56a5c1ce980cd61ee03504ec2",
+   "p50_ms": 1.9393,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "64548cb3ca149a101f2175800d5801d58ac97d84c3be99c196e466bc6911ee8e",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/mobilenetv2_b8_npu_int8_20261127T165647.980Z.json",
+   "timestamp_utc": "2026-11-27T16:56:47.980Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  },
+  {
+   "accelerator_ms": 2.079,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_graph_finalization_optimization_mode": "1",
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "mobilenetv2_int8_b8.onnx",
+   "model_sha256": "622f0adcba586dfa787a712bd59d1d17bf590fa56a5c1ce980cd61ee03504ec2",
+   "p50_ms": 2.2443,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "2c6002f8b7cf53e56460c9cd2725435a93791cfcee46b97692400fb34283bf56",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/mobilenetv2_b8_npu_int8_finalization1_20261127T171410.079Z.json",
+   "timestamp_utc": "2026-11-27T17:14:10.079Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  },
+  {
+   "accelerator_ms": 1.964,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "resnet18_int8_b8.onnx",
+   "model_sha256": "720093425d636d31703260d7db96bb62e08e3f5b1ac06aa523d92c830c9fdd86",
+   "p50_ms": 2.1028,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "5787ebf33d4e1e5045f4bb00031c0220253b573592a66e2fa468f1054d07a062",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/resnet18_b8_npu_int8_20261127T170252.159Z.json",
+   "timestamp_utc": "2026-11-27T17:02:52.159Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  },
+  {
+   "accelerator_ms": 2.622,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_graph_finalization_optimization_mode": "1",
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "resnet18_int8_b8.onnx",
+   "model_sha256": "720093425d636d31703260d7db96bb62e08e3f5b1ac06aa523d92c830c9fdd86",
+   "p50_ms": 2.765,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "650acfa0efc0c81657112117daa22a6277ddeb45723af29203bd698ee919bd3e",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/resnet18_b8_npu_int8_finalization1_20261127T171535.049Z.json",
+   "timestamp_utc": "2026-11-27T17:15:35.049Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  },
+  {
+   "accelerator_ms": 1.965,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "efficientnet_lite0_int8_b8.onnx",
+   "model_sha256": "c79c66a4242e8cfa2c3ad58094c78670bf1cecb06217d51d8152dedf8a61a1c8",
+   "p50_ms": 2.1247,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "d10a5e49cee08b12a44665161ec37062e18780c978a5dba67d8cc7a3fd49882a",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/efficientnet_lite0_b8_npu_int8_20261127T170821.236Z.json",
+   "timestamp_utc": "2026-11-27T17:08:21.236Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  },
+  {
+   "accelerator_ms": 2.21,
+   "batch": 8,
+   "compute_precision": "int8",
+   "edgebench_commit": "3708796cff018ec96b630369567a6145f3b778c1",
+   "ep_options": {
+    "htp_graph_finalization_optimization_mode": "1",
+    "htp_performance_mode": "burst"
+   },
+   "execution_provider": "QNNExecutionProvider",
+   "measured_iterations": 100,
+   "model_file": "efficientnet_lite0_int8_b8.onnx",
+   "model_sha256": "c79c66a4242e8cfa2c3ad58094c78670bf1cecb06217d51d8152dedf8a61a1c8",
+   "p50_ms": 2.3649,
+   "power_mode": "Best performance",
+   "run_binding": "iobinding_preallocated",
+   "sha256": "664389a276f3d16dc00eb79049093ddbbd5d00b8fefd5241b27de7e728f84a11",
+   "source": "benchmarks/results/local/matrix/20261127T165308.231Z/results/efficientnet_lite0_b8_npu_int8_finalization1_20261127T171700.997Z.json",
+   "timestamp_utc": "2026-11-27T17:17:00.997Z",
+   "trials": 3,
+   "warmup_iterations": 20
+  }
+ ],
+ "summary_version": "1.0.0"
+}

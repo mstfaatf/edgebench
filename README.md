@@ -11,12 +11,25 @@ laptop. It records the configuration, the software versions, the loaded librarie
 machine with every result, verifies where each node of the model actually ran,
 and writes results as schema-validated JSON plus CSV.
 
+## Results
+
+Highlights from one Surface Laptop 7 (Snapdragon X Plus); latency is the
+model call at batch 1, median of three repetitions:
+
+<!-- table:readme_results -->
+- At batch 1, NPU INT8 runs the image models 14.2–40.1× faster than CPU FP32 and 5.2–10.3× faster than CPU INT8 (p50 latency; ResNet-18 0.3137 ms on the NPU against 12.57 ms on the CPU, 40.1×; MobileNetV2 14.2×).
+- For a tiny model the NPU does not help: the Conv1D autoencoder takes 0.0501 ms on the NPU against 0.0374 ms on the CPU (0.75×), because the per-call overhead dominates.
+- Creating an NPU session costs 1.6–2.0 s; from a cached EP context it takes 211–222 ms. INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on ImageNetV2).
+
+Details, method and limitations: [docs/results.md](docs/results.md).
+<!-- /table -->
+
 ## Status
 
 - **CPU benchmarking works**: `edgebench run` benchmarks a model on the ONNX
   Runtime CPU execution provider with repeated trials, statistics, system-state
   recording and result files.
-- **NPU support is in progress.** `edgebench run --provider npu` creates and
+- **NPU benchmarking works**: `edgebench run --provider npu` creates and
   times sessions on the NPU through the Qualcomm QNN execution provider, in
   strict mode by default, with the provider options and node placement recorded
   ([docs/cli.md](docs/cli.md#npu-runs)); its outputs are bit-identical to the
@@ -183,6 +196,9 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 
 ## Documentation
 
+- [docs/results.md](docs/results.md): the published results: CPU vs NPU
+  latency, batching, initialization, accuracy, sustained load, variability
+  and limitations
 - [docs/methodology.md](docs/methodology.md): what is timed, trial structure,
   statistics, recorded system state, and what EdgeBench does not claim
 - [docs/models.md](docs/models.md): supported models (MobileNetV2, ResNet-18,

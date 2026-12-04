@@ -60,6 +60,7 @@ jobs:
           scripts/tests/test_validate_suite.py
           scripts/tests/test_investigate_fold_speed.py
           scripts/tests/test_site_data.py
+          scripts/tests/test_results_tables.py
 
       - name: Validate example and published results
         run: python scripts/validate_results.py --strict docs/examples benchmarks/results/published
@@ -69,6 +70,9 @@ jobs:
 
       - name: Site data is current
         run: python scripts/build_site_data.py --check
+
+      - name: Results write-up tables are current
+        run: python scripts/build_results_tables.py --check
 
       - name: Validate suite configurations and the example manifest
         run: python scripts/validate_suite.py --no-files benchmarks/configs docs/examples/suite scripts/tests/fixtures/suite/valid

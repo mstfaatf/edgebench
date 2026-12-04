@@ -397,6 +397,23 @@ mode 1 at b1 is also bit-identical to the default on all 1,000 images):
 | ResNet-18 | 10 of 1,000 | 1,000 of 1,000 | 0.37 | 0.44 | 2.18 | 2.83 | +29% |
 | EfficientNet-Lite0 | 5 of 1,000 | 1,000 of 1,000 | 0.34 | 0.35 | 2.22 | 2.45 | +10% |
 
+These costs were measured on the external-normalization INT8 files. The
+published results use the normalization-folded files, on which mode 1 costs
+more (median over three repetitions, published latency dataset):
+
+<!-- table:npu_finalization_published -->
+| Model | Default p50 ms | Mode 1 p50 ms | Cost (p50) | Default accelerator ms | Mode 1 accelerator ms | Cost (accelerator) |
+|---|---|---|---|---|---|---|
+| MobileNetV2 | 1.762 (1.755–1.786) | 2.194 (2.172–2.2) | +24.5% | 1.612 | 2.024 | +25.6% |
+| ResNet-18 | 1.882 (1.845–1.893) | 2.956 (2.954–2.956) | +57.0% | 1.716 | 2.806 | +63.5% |
+| EfficientNet-Lite0 | 1.883 (1.865–1.887) | 2.341 (2.335–2.381) | +24.3% | 1.719 | 2.179 | +26.8% |
+<!-- /table -->
+
+The difference comes from the files, not from how they were measured:
+folding makes the default b8 graph faster on the HTP, but mode 1 mostly
+loses that gain, so the same mode-1 graph costs more relative to a faster
+default ([results.md](results.md#why-the-finalization-cost-is-larger-than-first-measured)).
+
 Mode 1 is not the default: edgebench keeps the backend's default finalization,
 and NPU INT8 runs at b8 carry the `batch_not_equivalent` warning. Mode 1 is
 available as `--htp-graph-finalization-mode 1`
