@@ -112,20 +112,6 @@ def test_a_changed_site_value_makes_the_check_fail(tmp_path):
     assert any("out of date" in p and brt.RESULTS_DOC in p for p in problems)
 
 
-def test_breakeven_follows_the_published_numbers():
-    d = brt.Data()
-    assert brt.breakeven(d, "conv1d_autoencoder", "cpu_fp32", "cold_ms") is None
-    n = brt.breakeven(d, "resnet18", "cpu_fp32", "cold_ms")
-    npu, cpu = d.head("resnet18", "npu_int8"), d.head("resnet18", "cpu_fp32")
-    npu_init = brt.init_row(d, "resnet18", "npu_int8")["cold_ms"]["median"]
-    cpu_init = brt.init_row(d, "resnet18", "cpu_fp32")["cold_ms"]["median"]
-    total = lambda init, call, calls: init + call * calls  # noqa: E731
-    assert total(npu_init, npu["p50_ms"]["median"], n + 1) < \
-        total(cpu_init, cpu["p50_ms"]["median"], n + 1)
-    assert total(npu_init, npu["p50_ms"]["median"], n - 1) > \
-        total(cpu_init, cpu["p50_ms"]["median"], n - 1)
-
-
 def test_finalization_findings_name_the_current_external_files():
     manifest = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))
     shas = {Path(f["file"]).name: f["sha256"] for f in manifest["files"]}

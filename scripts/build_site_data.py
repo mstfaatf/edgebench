@@ -59,14 +59,14 @@ SCHEMA_DIR = REPO_ROOT / "schemas" / "site-data"
 DATASET_VERSIONS = {
     "headline": "1.1.0",
     "batch": "1.0.0",
-    "finalization": "1.0.0",
-    "init": "1.0.0",
+    "finalization": "1.1.0",
+    "init": "1.1.0",
     "accuracy": "1.0.0",
     "accuracy_vs_speed": "1.0.0",
     "variants": "1.0.0",
     "sustained": "1.0.0",
-    "spikes": "1.0.0",
-    "meta": "1.0.0",
+    "spikes": "1.1.0",
+    "meta": "1.1.0",
 }
 # Version of the measurement method the published numbers follow
 # (docs/methodology.md). Bumped when a change makes new numbers incomparable
@@ -242,6 +242,17 @@ def times_span(values: list[float]) -> str:
     return lo if lo == hi else f"{lo[:-1]}–{hi}"
 
 
+def percent(value: float, signed: bool = True) -> str:
+    """A ratio as a percentage for display: one decimal, "+" on increases ("+24.5%", "2.0%")."""
+    text = f"{value * 100:.1f}%"
+    return ("+" + text) if signed and value > 0 else text
+
+
+def count(value: int) -> str:
+    """A count for display, with thousands separators ("1,634")."""
+    return f"{value:,}"
+
+
 def model_key(model: str) -> int:
     return MODEL_ORDER.index(model) if model in MODEL_ORDER else len(MODEL_ORDER)
 
@@ -343,6 +354,9 @@ def build_finalization(df: pd.DataFrame) -> dict[str, Any]:
                                          / default["accelerator_ms"]["median"] - 1)
                                        if default["accelerator_ms"]["median"] else None),
         })
+        row = rows[-1]
+        row["display"] = {k: None if row[k] is None else percent(row[k])
+                          for k in ("cost_ratio", "accelerator_cost_ratio")}
     return {"rows": rows}
 
 
@@ -355,6 +369,21 @@ def init_summary(g: pd.DataFrame, kind: str) -> dict[str, Any] | None:
             "trial_max": r(float(g[f"init_{kind}_max_ms"].max()))}
 
 
+# Break-even of an NPU INT8 session against a CPU session of the same model:
+# (NPU session start, CPU cell) pairs, NPU started cold or from a cached EP context.
+BREAK_EVEN = (("cold", "cpu_fp32"), ("cold", "cpu_int8"),
+              ("cached", "cpu_fp32"), ("cached", "cpu_int8"))
+
+
+def break_even_calls(npu_init_ms: float, npu_call_ms: float, cpu_init_ms: float,
+                     cpu_call_ms: float) -> int | None:
+    """Batch-1 calls after which the NPU session (creation plus calls) has taken less
+    total time than the CPU session; None when the NPU is not faster per call."""
+    if npu_call_ms >= cpu_call_ms:
+        return None
+    return max(0, math.ceil((npu_init_ms - cpu_init_ms) / (cpu_call_ms - npu_call_ms)))
+
+
 def build_init(df: pd.DataFrame) -> dict[str, Any]:
     sel = df[df["set"] == "init"]
     rows = []
@@ -365,7 +394,22 @@ def build_init(df: pd.DataFrame) -> dict[str, Any]:
             "context_build_ms": init_summary(g, "build"),
             "cached_ms": init_summary(g, "cached"),
         })
-    return {"rows": rows}
+    call = {(h["model"], h["cell"]): h["p50_ms"]["median"] for h in build_headline(df)["rows"]}
+    start = {(row["model"], row["cell"]): row for row in rows
+             if row["normalization"] in ("folded", "single")}
+    break_even = []
+    for model in sorted({m for m, _ in start}, key=model_key):
+        for npu_start, cpu_cell in BREAK_EVEN:
+            npu, cpu = start.get((model, "npu_int8")), start.get((model, cpu_cell))
+            if (npu is None or cpu is None or npu[f"{npu_start}_ms"] is None
+                    or (model, "npu_int8") not in call or (model, cpu_cell) not in call):
+                continue
+            calls = break_even_calls(npu[f"{npu_start}_ms"]["median"], call[(model, "npu_int8")],
+                                     cpu["cold_ms"]["median"], call[(model, cpu_cell)])
+            break_even.append({"model": model, "npu_cell": "npu_int8", "npu_start": npu_start,
+                               "cpu_cell": cpu_cell, "calls": calls,
+                               "display": "never" if calls is None else count(calls)})
+    return {"rows": rows, "break_even": break_even}
 
 
 ACCURACY_RUNS = {  # (cell, normalization) -> accuracy run id suffix after the model name
@@ -489,6 +533,9 @@ def build_spikes(df: pd.DataFrame) -> dict[str, Any]:
                 ratio(float(flagged["p50_ms"].median()), float(clean["p50_ms"].median()))
                 if len(flagged) and len(clean) else None),
         })
+        row = rows[-1]
+        row["display"] = {"spike_rate": percent(row["spike_rate"]["median"], signed=False),
+                          "mean_shift_ratio": percent(row["mean_shift_ratio"]["median"])}
     return {"rows": rows}
 
 
@@ -497,6 +544,15 @@ def unique(values: list[Any], what: str) -> Any:
     if len(found) != 1:
         raise ValueError(f"published results disagree on {what}: {found}")
     return json.loads(found[0])
+
+
+def model_tensors(df: pd.DataFrame, docs: list[dict[str, Any]], model: str,
+                  kind: str) -> list[dict[str, Any]]:
+    """A model's graph inputs or outputs at batch 1 (name, dtype, shape), as its batch-1
+    results record them (docs are in the order of the attempts table's rows)."""
+    found = [[{k: t[k] for k in ("name", "dtype", "shape")} for t in doc["model"][kind]]
+             for m, b, doc in zip(df["model"], df["batch"], docs) if m == model and b == 1]
+    return unique(found, f"{model} {kind}")
 
 
 def build_meta(df: pd.DataFrame, provenance: dict[str, Any], docs: list[dict[str, Any]],
@@ -552,7 +608,10 @@ def build_meta(df: pd.DataFrame, provenance: dict[str, Any], docs: list[dict[str
         "results": int(len(df)),
         "sets": sets,
         "suites": suites,
-        "models": [{"model": m, "display_name": DISPLAY_NAMES[m]}
+        "models": [{"model": m, "display_name": DISPLAY_NAMES[m],
+                    "task": "image_classification" if m in MODELS else "anomaly_detection",
+                    "inputs": model_tensors(df, docs, m, "inputs"),
+                    "outputs": model_tensors(df, docs, m, "outputs")}
                    for m in sorted(set(df["model"]), key=model_key)],
         "cells": [{"cell": c, "display_name": CELL_NAMES[c]} for c in CELLS],
         "latency_scope": "model execution only (the Run call); preprocessing excluded",

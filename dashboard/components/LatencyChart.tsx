@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { cellColor } from "@/lib/colors";
 import type { Cell } from "@/lib/data";
@@ -10,8 +10,19 @@ export interface ChartSeries {
   name: string;
 }
 
-/** One group of bars: a model, with one latency per series (null: not measured). */
-export type ChartGroup = { label: string } & Partial<Record<Cell, number | null>>;
+/** A mark drawn above one bar, with the note the tooltip shows for it. */
+export interface BarMarker {
+  symbol: string;
+  note: string;
+}
+
+/**
+ * One group of bars (a model, or a batch size), with one value per series
+ * (null: not measured) and optional markers on individual bars.
+ */
+export type ChartGroup = { label: string; markers?: Partial<Record<Cell, BarMarker>> } & Partial<
+  Record<Cell, number | null>
+>;
 
 interface Props {
   groups: ChartGroup[];
@@ -20,6 +31,10 @@ interface Props {
   yLabel: string;
   /** Short text description of the chart for screen readers. */
   description: string;
+  /** Unit shown after each value in the tooltip. */
+  unit?: string;
+  /** Chart height in pixels. */
+  height?: number;
 }
 
 /**
@@ -39,6 +54,7 @@ function logAxis(groups: ChartGroup[], series: ChartSeries[]): { domain: [number
 
 /** Splits a category label into short lines ("Conv1D autoencoder" -> two lines) so narrow charts stay readable. */
 function labelLines(label: string): string[] {
+  if (label.length <= 10) return [label];
   return label.split(" ").flatMap((word) => {
     const cut = word.indexOf("-");
     return word.length > 10 && cut > 0 ? [word.slice(0, cut + 1), word.slice(cut + 1)] : [word];
@@ -72,13 +88,18 @@ function ChartTooltip({
   label,
   payload,
   series,
+  groups,
+  unit,
 }: {
   active?: boolean;
   label?: string | number;
   payload?: readonly TooltipEntry[];
   series: ChartSeries[];
+  groups: ChartGroup[];
+  unit: string;
 }) {
   if (!active || !payload?.length) return null;
+  const markers = groups.find((g) => g.label === label)?.markers ?? {};
   return (
     <div className="rounded-md border border-hairline bg-surface px-3 py-2 text-sm shadow-md">
       <p className="mb-1 font-medium">{label}</p>
@@ -97,12 +118,24 @@ function ChartTooltip({
                   />
                   {s.name}
                 </td>
-                <td className="text-right">{String(entry.value)} ms</td>
+                <td className="text-right">
+                  {String(entry.value)} {unit}
+                  {markers[s.cell] && <span className="ml-1">{markers[s.cell]?.symbol}</span>}
+                </td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      {series
+        .map((s) => markers[s.cell])
+        .filter((m): m is BarMarker => !!m)
+        .filter((m, i, all) => all.findIndex((o) => o.symbol === m.symbol) === i)
+        .map((m) => (
+          <p key={m.symbol} className="mt-1 max-w-64 text-xs text-ink-secondary">
+            {m.symbol} {m.note}
+          </p>
+        ))}
     </div>
   );
 }
@@ -120,15 +153,53 @@ export function ChartLegend({ series }: { series: ChartSeries[] }) {
   );
 }
 
-/** Grouped bars per model, one bar per configuration, on a logarithmic latency axis. */
-export function LatencyChart({ groups, series, yLabel, description }: Props) {
+/** The marker above a bar, if its group has one for this series. */
+function MarkerLabel({
+  x,
+  y,
+  width,
+  index,
+  cell,
+  groups,
+}: {
+  x?: number | string;
+  y?: number | string;
+  width?: number | string;
+  index?: number;
+  cell: Cell;
+  groups: ChartGroup[];
+}) {
+  const marker = index === undefined ? undefined : groups[index]?.markers?.[cell];
+  if (!marker) return null;
+  return (
+    <text
+      x={Number(x) + Number(width) / 2}
+      y={Number(y) - 6}
+      textAnchor="middle"
+      fill="var(--ink)"
+      fontSize={14}
+      fontWeight={600}
+    >
+      {marker.symbol}
+    </text>
+  );
+}
+
+/** Grouped bars, one bar per configuration, on a logarithmic axis. */
+export function LatencyChart({ groups, series, yLabel, description, unit = "ms", height = 380 }: Props) {
   const axis = logAxis(groups, series);
+  const hasMarkers = groups.some((g) => g.markers && Object.keys(g.markers).length > 0);
   return (
     <figure className="flex flex-col gap-3">
       <ChartLegend series={series} />
-      <div role="img" aria-label={description} className="h-[380px] w-full">
+      <div role="img" aria-label={description} className="w-full" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={groups} margin={{ top: 8, right: 8, bottom: 8, left: 16 }} barGap={2} barCategoryGap="18%">
+          <BarChart
+            data={groups}
+            margin={{ top: hasMarkers ? 20 : 8, right: 8, bottom: 8, left: 16 }}
+            barGap={2}
+            barCategoryGap="18%"
+          >
             <CartesianGrid vertical={false} stroke="var(--hairline)" />
             <XAxis
               dataKey="label"
@@ -164,6 +235,8 @@ export function LatencyChart({ groups, series, yLabel, description }: Props) {
                   label={props.label}
                   payload={props.payload as readonly TooltipEntry[] | undefined}
                   series={series}
+                  groups={groups}
+                  unit={unit}
                 />
               )}
             />
@@ -175,7 +248,23 @@ export function LatencyChart({ groups, series, yLabel, description }: Props) {
                 fill={cellColor(s.cell)}
                 radius={[4, 4, 0, 0]}
                 isAnimationActive={false}
-              />
+              >
+                {hasMarkers && (
+                  <LabelList
+                    dataKey={s.cell}
+                    content={(props) => (
+                      <MarkerLabel
+                        x={props.x}
+                        y={props.y}
+                        width={props.width}
+                        index={props.index}
+                        cell={s.cell}
+                        groups={groups}
+                      />
+                    )}
+                  />
+                )}
+              </Bar>
             ))}
           </BarChart>
         </ResponsiveContainer>

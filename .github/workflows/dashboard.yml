@@ -67,3 +67,12 @@ jobs:
           test -f out/index.html
           grep -q "ResNet-18" out/index.html
           grep -q "latency-dataset-1.0.0" out/index.html
+          test -f out/models/index.html
+          # One page per model in the data, each naming its model.
+          node -e 'for (const m of require("./data/meta.json").models) console.log(m.model + "|" + m.display_name)' |
+            while IFS="|" read -r id name; do
+              test -f "out/models/$id/index.html" || { echo "missing out/models/$id/index.html"; exit 1; }
+              grep -qF "$name" "out/models/index.html" || { echo "$name not on out/models/index.html"; exit 1; }
+              grep -qF "$name" "out/models/$id/index.html" || { echo "$name not on out/models/$id/index.html"; exit 1; }
+              echo "ok   out/models/$id/index.html ($name)"
+            done

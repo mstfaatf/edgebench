@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
 import {
   CELLS,
@@ -13,14 +15,8 @@ import {
   type HeadlineData,
   type MetaData,
   type Model,
-  type SpeedupName,
 } from "@/lib/data";
-
-const SPEEDUP_LABELS: Record<SpeedupName, string> = {
-  npu_int8_vs_cpu_fp32: "NPU INT8 vs CPU FP32",
-  npu_int8_vs_cpu_int8: "NPU INT8 vs CPU INT8",
-  npu_fp16_vs_cpu_fp32: "NPU FP16 vs CPU FP32",
-};
+import { SPEEDUP_LABELS } from "@/lib/labels";
 
 function statisticLabel(meta: MetaData): string {
   const s = meta.sets.latency;
@@ -101,7 +97,9 @@ function LatencyTable({ headline, meta }: { headline: HeadlineData; meta: MetaDa
             return (
               <tr key={model} className="border-b border-hairline last:border-b-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium">
-                  {modelName(meta, model)}
+                  <Link href={`/models/${model}/`} className="text-accent hover:underline">
+                    {modelName(meta, model)}
+                  </Link>
                 </th>
                 {CELLS.map((cell) => {
                   const p50 = headlineRow(headline, model, cell)?.p50_ms;

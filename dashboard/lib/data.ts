@@ -11,8 +11,12 @@
  * rounds them. Display strings (for example speedups) come from the data too.
  */
 
+import batchJson from "@/data/batch.json";
+import finalizationJson from "@/data/finalization.json";
 import headlineJson from "@/data/headline.json";
+import initJson from "@/data/init.json";
 import metaJson from "@/data/meta.json";
+import spikesJson from "@/data/spikes.json";
 
 // ---------------------------------------------------------------- shared
 
@@ -80,7 +84,119 @@ export interface HeadlineData extends DatasetHeader<"headline", "1.1.0"> {
   speedup_ranges: SpeedupRange[];
 }
 
-// ---------------------------------------------------------------- meta (schema 1.0.0)
+// ---------------------------------------------------------------- batch (schema 1.0.0)
+
+export interface BatchRow {
+  model: Model;
+  cell: Cell;
+  batch: number;
+  variant: string;
+  attempts: number;
+  /** For the whole batch. */
+  p50_ms: Spread;
+  per_sample_ms: number;
+  throughput_samples_per_s: number;
+  /** This batch size gives different predictions than batch 1. */
+  batch_not_equivalent: boolean;
+  /** Outputs differ from batch 1 in the last bits only; predictions are equal. */
+  batch_rounding_only: boolean;
+}
+
+export interface BatchData extends DatasetHeader<"batch", "1.0.0"> {
+  rows: BatchRow[];
+}
+
+// ---------------------------------------------------------------- finalization (schema 1.1.0)
+
+export interface LatencySummary {
+  attempts: number;
+  p50_ms: Spread;
+  p90_ms: Spread;
+  p99_ms: Spread;
+  accelerator_ms: Spread;
+}
+
+export interface FinalizationRow {
+  model: Model;
+  batch: number;
+  cell: Cell;
+  variant: string;
+  default: LatencySummary & { batch_not_equivalent: boolean };
+  mode_1: LatencySummary & { batch_not_equivalent: boolean };
+  cost_ratio: number;
+  accelerator_cost_ratio: number | null;
+  display: { cost_ratio: string | null; accelerator_cost_ratio: string | null };
+}
+
+export interface FinalizationData extends DatasetHeader<"finalization", "1.1.0"> {
+  rows: FinalizationRow[];
+}
+
+// ---------------------------------------------------------------- init (schema 1.1.0)
+
+/** An initialization time across attempts, plus the smallest and largest single trial. */
+export interface InitSpread extends Spread {
+  trial_min: number | null;
+  trial_max: number | null;
+}
+
+export type Normalization = "folded" | "external" | "single";
+
+export interface InitRow {
+  model: Model;
+  cell: Cell;
+  normalization: Normalization;
+  batch: number;
+  variant: string;
+  attempts: number;
+  cold_ms: InitSpread | null;
+  context_build_ms: InitSpread | null;
+  cached_ms: InitSpread | null;
+}
+
+export type NpuStart = "cold" | "cached";
+
+export interface BreakEven {
+  model: Model;
+  npu_cell: "npu_int8";
+  npu_start: NpuStart;
+  cpu_cell: "cpu_fp32" | "cpu_int8";
+  /** null: the NPU is not faster per call, so it never catches up. */
+  calls: number | null;
+  display: string;
+}
+
+export interface InitData extends DatasetHeader<"init", "1.1.0"> {
+  rows: InitRow[];
+  break_even: BreakEven[];
+}
+
+// ---------------------------------------------------------------- spikes (schema 1.1.0)
+
+export interface SpikeRow {
+  model: Model;
+  cell: Cell;
+  batch: number;
+  /** Run label; "_init" marks the initialization set. */
+  configuration: string;
+  set: "latency" | "init";
+  attempts: number;
+  /** Attempts whose result carries the latency_spikes_high warning. */
+  attempts_flagged: number;
+  spike_rate: Spread;
+  mean_shift_ratio: Spread;
+  p50_ms: Spread;
+  mean_ms: Spread;
+  mean_without_spikes_ms: Spread;
+  p50_flagged_vs_unflagged_ratio: number | null;
+  display: { spike_rate: string; mean_shift_ratio: string };
+}
+
+export interface SpikesData extends DatasetHeader<"spikes", "1.1.0"> {
+  rows: SpikeRow[];
+}
+
+// ---------------------------------------------------------------- meta (schema 1.1.0)
 
 export interface SetSettings {
   binding: string;
@@ -102,7 +218,24 @@ export interface SuiteInfo {
   thermal_baseline_p50_ms: number | null;
 }
 
-export interface MetaData extends DatasetHeader<"meta", "1.0.0"> {
+export type Task = "image_classification" | "anomaly_detection";
+
+export interface TensorInfo {
+  name: string;
+  dtype: string;
+  /** At batch 1. */
+  shape: number[];
+}
+
+export interface ModelInfo {
+  model: Model;
+  display_name: string;
+  task: Task;
+  inputs: TensorInfo[];
+  outputs: TensorInfo[];
+}
+
+export interface MetaData extends DatasetHeader<"meta", "1.1.0"> {
   device: { manufacturer: string; model: string };
   cpu: string;
   soc: { htp_arch: string | null; qnn_soc_model: string | null; note: string };
@@ -118,7 +251,7 @@ export interface MetaData extends DatasetHeader<"meta", "1.0.0"> {
   results: number;
   sets: { latency: SetSettings; init: SetSettings };
   suites: SuiteInfo[];
-  models: { model: Model; display_name: string }[];
+  models: ModelInfo[];
   cells: { cell: Cell; display_name: string }[];
   latency_scope: string;
 }
@@ -145,7 +278,23 @@ export function getHeadline(): HeadlineData {
 }
 
 export function getMeta(): MetaData {
-  return checked<MetaData>(metaJson, "meta", "1.0.0");
+  return checked<MetaData>(metaJson, "meta", "1.1.0");
+}
+
+export function getBatch(): BatchData {
+  return checked<BatchData>(batchJson, "batch", "1.0.0");
+}
+
+export function getFinalization(): FinalizationData {
+  return checked<FinalizationData>(finalizationJson, "finalization", "1.1.0");
+}
+
+export function getInit(): InitData {
+  return checked<InitData>(initJson, "init", "1.1.0");
+}
+
+export function getSpikes(): SpikesData {
+  return checked<SpikesData>(spikesJson, "spikes", "1.1.0");
 }
 
 // ---------------------------------------------------------------- lookups
@@ -176,4 +325,47 @@ export function headlineModels(headline: HeadlineData): Model[] {
 /** A number exactly as the data holds it, for display ("3.7017"). */
 export function exact(value: number | null): string {
   return value === null ? "n/a" : String(value);
+}
+
+/** A model's entry in meta, or undefined for an unknown id (used for route parameters). */
+export function modelInfo(meta: MetaData, id: string): ModelInfo | undefined {
+  return meta.models.find((m) => m.model === id);
+}
+
+/** Batch rows of a model, in the data's order (cell, then batch). */
+export function batchRows(batch: BatchData, model: Model): BatchRow[] {
+  return batch.rows.filter((r) => r.model === model);
+}
+
+/** The batch sizes measured for a model, in the data's order. */
+export function batchSizes(batch: BatchData, model: Model): number[] {
+  return [...new Set(batchRows(batch, model).map((r) => r.batch))];
+}
+
+export function batchRow(batch: BatchData, model: Model, cell: Cell, size: number): BatchRow | undefined {
+  return batch.rows.find((r) => r.model === model && r.cell === cell && r.batch === size);
+}
+
+/** Initialization of a published model file (folded image models, the autoencoder's single variant). */
+export function initRow(init: InitData, model: Model, cell: Cell): InitRow | undefined {
+  return init.rows.find(
+    (r) => r.model === model && r.cell === cell && (r.normalization === "folded" || r.normalization === "single"),
+  );
+}
+
+export function breakEven(init: InitData, model: Model, start: NpuStart, cpuCell: Cell): BreakEven | undefined {
+  return init.break_even.find((b) => b.model === model && b.npu_start === start && b.cpu_cell === cpuCell);
+}
+
+export function spikeRows(spikes: SpikesData, model: Model): SpikeRow[] {
+  return spikes.rows.filter((r) => r.model === model);
+}
+
+export function finalizationRow(finalization: FinalizationData, model: Model): FinalizationRow | undefined {
+  return finalization.rows.find((r) => r.model === model);
+}
+
+/** A tensor shape for display ("1 × 3 × 224 × 224"). */
+export function shapeText(shape: number[]): string {
+  return shape.join(" × ");
 }

@@ -2,7 +2,7 @@
 
 The EdgeBench results website: a static [Next.js](https://nextjs.org/) site
 (App Router, TypeScript, Tailwind CSS, Recharts) that shows the published CPU
-vs NPU measurements. It has no backend: `npm run build` exports plain HTML, CSS
+vs NPU measurements, live at <https://edgebench-npu.vercel.app/>. It has no backend: `npm run build` exports plain HTML, CSS
 and JavaScript to `out/`.
 
 ## Data
@@ -15,7 +15,9 @@ follows its schema in [`schemas/site-data/`](../schemas/site-data/).
 
 The site displays values exactly as the data holds them. It does not compute,
 aggregate or round results: speedups, their ranges and their display strings
-come from the builder. To change what is shown, change the builder (and the
+come from the builder. The model pages are generated at build time from the
+models listed in `data/meta.json`; there is no model list in the code. To
+change what is shown, change the builder (and the
 dataset's schema version), then regenerate:
 
 ```powershell
@@ -27,10 +29,11 @@ Code layout:
 | Path | Content |
 |---|---|
 | `lib/data.ts` | TypeScript types mirroring the schemas, typed loaders (each checks the dataset name and schema version it expects) and lookups. All pages read data through it. |
+| `lib/labels.ts` | Wording for the data's identifiers (task, configuration details, speedup names). |
 | `lib/colors.ts` | The one color per configuration (CPU FP32, CPU INT8, NPU INT8, NPU FP16) for light and dark mode, used by every chart. |
 | `lib/site.ts` | Repository link, dataset tag, navigation. |
-| `components/` | Shared components (the latency bar chart). |
-| `app/` | Pages and the shared layout. |
+| `components/` | Shared components (the grouped bar chart used for latency and throughput). |
+| `app/` | Pages and the shared layout: the home page (`page.tsx`), the models index (`models/page.tsx`) and one page per model (`models/[id]/page.tsx`). |
 | `scripts/validate-data.mjs` | Checks every file in `data/` against its schema. |
 
 ## Running locally

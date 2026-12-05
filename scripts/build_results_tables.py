@@ -90,9 +90,7 @@ def seconds(milliseconds: float) -> str:
 times = bsd.times
 
 
-def pct(ratio: float, signed: bool = True) -> str:
-    text = f"{ratio * 100:.1f}%"
-    return ("+" + text) if signed and ratio > 0 else text
+pct = bsd.percent
 
 
 def acc(value: float) -> str:
@@ -169,6 +167,10 @@ class Data:
     @cached_property
     def init(self) -> list[dict[str, Any]]:
         return self.site("init")["rows"]
+
+    @cached_property
+    def break_even(self) -> list[dict[str, Any]]:
+        return self.site("init")["break_even"]
 
     @cached_property
     def accuracy(self) -> dict[str, Any]:
@@ -287,8 +289,9 @@ def t_finalization(d: Data) -> str:
     for model in IMAGE_MODELS:
         r = one(d.finalization, model=model)
         rows.append([d.names[model], spread(r["default"]["p50_ms"]), spread(r["mode_1"]["p50_ms"]),
-                     pct(r["cost_ratio"]), ms(r["default"]["accelerator_ms"]["median"]),
-                     ms(r["mode_1"]["accelerator_ms"]["median"]), pct(r["accelerator_cost_ratio"])])
+                     r["display"]["cost_ratio"], ms(r["default"]["accelerator_ms"]["median"]),
+                     ms(r["mode_1"]["accelerator_ms"]["median"]),
+                     r["display"]["accelerator_cost_ratio"]])
     return table(["Model", "Default p50 ms", "Mode 1 p50 ms", "Cost (p50)",
                   "Default accelerator ms", "Mode 1 accelerator ms", "Cost (accelerator)"], rows)
 
@@ -327,8 +330,8 @@ def t_finalization_reconciliation(d: Data) -> str:
              pct(ext_1["accelerator_ms"] / ext_d["accelerator_ms"] - 1)],
             ["", "folded (published)", "edgebench, Best performance",
              ms(pub["default"]["p50_ms"]["median"]), ms(pub["mode_1"]["p50_ms"]["median"]),
-             pct(pub["cost_ratio"]), ms(pub["default"]["accelerator_ms"]["median"]),
-             ms(pub["mode_1"]["accelerator_ms"]["median"]), pct(pub["accelerator_cost_ratio"])],
+             pub["display"]["cost_ratio"], ms(pub["default"]["accelerator_ms"]["median"]),
+             ms(pub["mode_1"]["accelerator_ms"]["median"]), pub["display"]["accelerator_cost_ratio"]],
         ]
     return table(["Model", "INT8 file", "Measured with", "Default p50 ms", "Mode 1 p50 ms",
                   "Cost (p50)", "Default accelerator ms", "Mode 1 accelerator ms",
@@ -367,32 +370,14 @@ def t_init(d: Data) -> str:
                  rows)
 
 
-def init_row(d: Data, model: str, cell: str) -> dict[str, Any]:
-    return next(r for r in d.init if r["model"] == model and r["cell"] == cell
-                and r["normalization"] in ("folded", "single"))
-
-
-def breakeven(d: Data, model: str, cpu_cell: str, npu_start: str) -> float | None:
-    """Calls after which NPU INT8 (session creation + calls) beats a CPU cell.
-
-    None when the NPU is not faster per call, so it never catches up."""
-    npu_call = d.head(model, "npu_int8")["p50_ms"]["median"]
-    cpu_call = d.head(model, cpu_cell)["p50_ms"]["median"]
-    if npu_call >= cpu_call:
-        return None
-    npu_init = init_row(d, model, "npu_int8")[npu_start]["median"]
-    cpu_init = init_row(d, model, cpu_cell)["cold_ms"]["median"]
-    return (npu_init - cpu_init) / (cpu_call - npu_call)
-
-
 def t_init_breakeven(d: Data) -> str:
     rows = []
     for model in (*IMAGE_MODELS, AE):
         cells = []
         for start in ("cold_ms", "cached_ms"):
             for cpu in ("cpu_fp32", "cpu_int8"):
-                n = breakeven(d, model, cpu, start)
-                cells.append("never" if n is None else count(math.ceil(n)))
+                cells.append(one(d.break_even, model=model, npu_start=start.removesuffix("_ms"),
+                                 cpu_cell=cpu)["display"])
         rows.append([d.names[model], *cells])
     return table(["Model", "Cold NPU vs CPU FP32", "Cold NPU vs CPU INT8",
                   "Cached NPU vs CPU FP32", "Cached NPU vs CPU INT8"], rows)
@@ -478,8 +463,8 @@ def t_spikes(d: Data) -> str:
     for r in flagged_spikes(d):
         ratio = r["p50_flagged_vs_unflagged_ratio"]
         rows.append([f"`{r['configuration']}`", f"{r['attempts_flagged']} of {r['attempts']}",
-                     ms(r["p50_ms"]["median"]), pct(r["spike_rate"]["median"], signed=False),
-                     pct(r["mean_shift_ratio"]["median"]),
+                     ms(r["p50_ms"]["median"]), r["display"]["spike_rate"],
+                     r["display"]["mean_shift_ratio"],
                      "all flagged" if ratio is None else f"{ratio:.3f}"])
     return table(["Configuration", "Attempts flagged", "p50 ms", "Spike rate (median)",
                   "Mean shift (median)", "p50 flagged / unflagged"], rows)
@@ -706,7 +691,7 @@ VALUES: dict[str, Callable[[Data], str]] = {
     "b8_top1_p_min": lambda d: pvalue(min(comparison_values(
         d, "NPU INT8 folded b8 vs NPU INT8 folded b4", "p_value"))),
     "finalization_cost": lambda d: ", ".join(
-        pct(one(d.finalization, model=m)["cost_ratio"]) for m in IMAGE_MODELS),
+        one(d.finalization, model=m)["display"]["cost_ratio"] for m in IMAGE_MODELS),
     # finalization reconciliation
     "investigation_cost": lambda d: ", ".join(
         pct(b / a - 1) for a, b in (investigation_cost(d, m) for m in IMAGE_MODELS)),
@@ -714,7 +699,7 @@ VALUES: dict[str, Callable[[Data], str]] = {
         pct(x[1]["accelerator_ms"] / x[0]["accelerator_ms"] - 1)
         for x in (external_finalization(d, m) for m in IMAGE_MODELS)),
     "published_accel_cost": lambda d: ", ".join(
-        pct(one(d.finalization, model=m)["accelerator_cost_ratio"]) for m in IMAGE_MODELS),
+        one(d.finalization, model=m)["display"]["accelerator_cost_ratio"] for m in IMAGE_MODELS),
     "fold_effect_default": lambda d: span([fold_effect(d, m)[0] - 1 for m in IMAGE_MODELS], pct),
     "fold_effect_mode1": lambda d: span([fold_effect(d, m)[1] - 1 for m in IMAGE_MODELS], pct),
     # accuracy

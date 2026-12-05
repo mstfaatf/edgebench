@@ -287,6 +287,80 @@ def test_init_aggregates_per_attempt_medians_and_keeps_the_trial_range():
     assert bsd.build_init(frame(cpu))["rows"][0]["context_build_ms"] is None
 
 
+def test_finalization_cost_is_displayed_as_a_signed_percentage():
+    rows = (three(batch=8, cell="npu_int8", p50s=(2.0, 2.0, 2.0), accelerator_ms=None)
+            + three(batch=8, cell="npu_int8", finalization="1", p50s=(2.49, 2.49, 2.49)))
+    row = bsd.build_finalization(frame(rows))["rows"][0]
+    assert row["display"] == {"cost_ratio": "+24.5%", "accelerator_cost_ratio": None}
+    assert (bsd.percent(-0.0525), bsd.percent(0.0), bsd.percent(0.02, signed=False)) == (
+        "-5.2%", "0.0%", "2.0%")
+
+
+def init_rows(model, cell, cold, cached=None):
+    return [attempt(model=model, set="init", cell=cell, repetition=i, init_cold_ms=cold,
+                    init_cold_min_ms=cold, init_cold_max_ms=cold,
+                    init_build_ms=cold if cached else None,
+                    init_build_min_ms=cold if cached else None,
+                    init_build_max_ms=cold if cached else None, init_cached_ms=cached,
+                    init_cached_min_ms=cached, init_cached_max_ms=cached) for i in range(3)]
+
+
+def test_break_even_counts_calls_until_the_npu_session_has_taken_less_time():
+    rows = []
+    for model, cpu32, cpu8, npu in (("resnet18", 12.0, 3.0, 0.3), ("conv1d_autoencoder",
+                                                                   0.04, 0.05, 0.05)):
+        rows += (three(model=model, cell="cpu_fp32", p50s=(cpu32,) * 3)
+                 + three(model=model, cell="cpu_int8", variant="int8_folded", p50s=(cpu8,) * 3)
+                 + three(model=model, cell="npu_int8", variant="int8_folded", p50s=(npu,) * 3)
+                 + init_rows(model, "cpu_fp32", 25.0) + init_rows(model, "cpu_int8", 30.0)
+                 + init_rows(model, "npu_int8", 1900.0, 210.0))
+    out = bsd.build_init(frame(rows))["break_even"]
+    by = {(e["model"], e["npu_start"], e["cpu_cell"]): e for e in out}
+    assert len(out) == 8
+    # (1900 - 25) / (12 - 0.3) = 160.26 -> 161 calls
+    assert by[("resnet18", "cold", "cpu_fp32")]["calls"] == 161
+    assert by[("resnet18", "cached", "cpu_int8")] == {
+        "model": "resnet18", "npu_cell": "npu_int8", "npu_start": "cached",
+        "cpu_cell": "cpu_int8", "calls": 67, "display": "67"}  # (210 - 30) / 2.7 = 66.7
+    never = [e for e in out if e["model"] == "conv1d_autoencoder"]
+    assert {(e["calls"], e["display"]) for e in never} == {(None, "never")}
+    total = lambda init, call, n: init + call * n  # noqa: E731
+    n = by[("resnet18", "cold", "cpu_fp32")]["calls"]
+    assert total(1900.0, 0.3, n) < total(25.0, 12.0, n)
+    assert total(1900.0, 0.3, n - 1) > total(25.0, 12.0, n - 1)
+    assert bsd.count(1634) == "1,634"
+
+
+def test_published_break_even_matches_the_published_medians():
+    data = {n: json.loads((bsd.DEFAULT_OUTPUT / f"{n}.json").read_text(encoding="utf-8"))
+            for n in ("headline", "init")}
+    head = {(r["model"], r["cell"]): r["p50_ms"]["median"] for r in data["headline"]["rows"]}
+    init = {(r["model"], r["cell"]): r for r in data["init"]["rows"]
+            if r["normalization"] in ("folded", "single")}
+    assert len(data["init"]["break_even"]) == 16
+    for e in data["init"]["break_even"]:
+        m = e["model"]
+        npu_init = init[(m, "npu_int8")][f"{e['npu_start']}_ms"]["median"]
+        cpu_init = init[(m, e["cpu_cell"])]["cold_ms"]["median"]
+        npu_call, cpu_call = head[(m, "npu_int8")], head[(m, e["cpu_cell"])]
+        if e["calls"] is None:
+            assert npu_call >= cpu_call and e["display"] == "never"
+            continue
+        n = e["calls"]
+        assert npu_init + npu_call * n < cpu_init + cpu_call * n
+        assert npu_init + npu_call * (n - 1) >= cpu_init + cpu_call * (n - 1)
+
+
+def test_meta_describes_each_model_task_and_tensors():
+    meta = json.loads((bsd.DEFAULT_OUTPUT / "meta.json").read_text(encoding="utf-8"))
+    by = {m["model"]: m for m in meta["models"]}
+    assert by["resnet18"]["task"] == "image_classification"
+    assert by["resnet18"]["inputs"] == [{"dtype": "float32", "name": "input",
+                                         "shape": [1, 3, 224, 224]}]
+    assert by["conv1d_autoencoder"]["task"] == "anomaly_detection"
+    assert by["conv1d_autoencoder"]["outputs"][0]["shape"] == [1, 128, 1]
+
+
 def test_spikes_compare_flagged_and_unflagged_attempts():
     rows = three(p50s=(1.0, 1.0, 1.02))
     rows[2].update(spikes_high=True, spike_rate=0.05, spike_mean_shift_ratio=0.2)
@@ -294,6 +368,7 @@ def test_spikes_compare_flagged_and_unflagged_attempts():
     assert row["attempts_flagged"] == 1
     assert row["p50_flagged_vs_unflagged_ratio"] == 1.02
     assert row["spike_rate"]["max"] == 0.05
+    assert row["display"] == {"spike_rate": "0.0%", "mean_shift_ratio": "0.0%"}
 
 
 def test_rounding_and_json_values():

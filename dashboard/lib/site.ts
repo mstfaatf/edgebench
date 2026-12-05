@@ -2,9 +2,17 @@
 
 export const REPO_URL = "https://github.com/mstfaatf/edgebench";
 
+/** Where the site is deployed (base URL for metadata and absolute links). */
+export const SITE_URL = "https://edgebench-npu.vercel.app/";
+
 /** The git tag of the published latency dataset the site shows. */
 export const DATASET_TAG = "latency-dataset-1.0.0";
 export const DATASET_TAG_URL = `${REPO_URL}/tree/${DATASET_TAG}`;
+
+/** A page of the repository's documentation on GitHub ("npu.md#batch-size-and-int8-outputs"). */
+export function docUrl(page: string): string {
+  return `${REPO_URL}/blob/main/docs/${page}`;
+}
 
 export interface NavItem {
   label: string;
@@ -14,7 +22,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "Models", href: null },
+  { label: "Models", href: "/models" },
   { label: "Accuracy vs Speed", href: null },
   { label: "Graph Variants", href: null },
   { label: "Sustained Load", href: null },

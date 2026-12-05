@@ -121,13 +121,14 @@ preprocessing is excluded ([methodology.md](methodology.md)).
   secondary configuration at batch 1 ([methodology.md](methodology.md)).
 
 Every file has `site_data_version` (the version of its own schema: 1.1.0 for
-`headline`, 1.0.0 for the others), `dataset`, `description` and `source` (the
+`headline`, `finalization`, `init`, `spikes` and `meta`, 1.0.0 for the others),
+`dataset`, `description` and `source` (the
 SHA256 of `provenance.json` and of the accuracy comparisons file it was built
 from).
 
 The site shows the data as it is: it does not compute, aggregate or round
-values. Where a number needs formatting for display (the speedups), the builder
-writes the display string next to the value, so the site, the
+values. Where a number needs formatting for display (speedups, percentages,
+call counts), the builder writes the display string next to the value, so the site, the
 [results write-up](results.md) and the README use the same text.
 
 ## Datasets
@@ -164,8 +165,11 @@ differ from batch 1 in the last bits only, predictions equal).
 NPU INT8 at batch 8 with `--htp-graph-finalization-mode 1` against the default,
 per image model. `rows[]`: `model`, `batch` (8), `cell`, `variant`, `default` and
 `mode_1` (each: `attempts`, `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms`,
-`batch_not_equivalent`), `cost_ratio` (p50), `accelerator_cost_ratio`. Mode 1
-makes batch 8 compute the same outputs as batch 1; this is its price.
+`batch_not_equivalent`), `cost_ratio` (p50), `accelerator_cost_ratio`, and
+`display` with both formatted as signed percentages ("+24.5%"). Mode 1 makes
+batch 8 compute the same outputs as batch 1; this is its price.
+
+Version 1.1.0 added `display`.
 
 ### init
 
@@ -176,6 +180,17 @@ context build = compiling and writing an EP context, cached = a session from tha
 context; CPU: cold only (the other two null). Each is `{median, min, max,
 trial_min, trial_max}`: median and range of the 3 attempts' medians (5 trials
 each), and the smallest and largest single trial.
+
+`break_even[]`: per model, NPU start (`npu_start`: `cold` or `cached`) and CPU
+cell (`cpu_cell`: `cpu_fp32` or `cpu_int8`), the number of batch-1 calls
+(`calls`) after which an NPU INT8 session (`npu_cell`), counting its creation,
+has taken less total time than a cold CPU session of the same model:
+the smallest whole n with NPU init + n x NPU p50 below CPU init + n x CPU p50,
+from the medians above and the `headline` p50s. `calls` is null and `display`
+"never" when the NPU is not faster per call; otherwise `display` is the count
+("1,634").
+
+Version 1.1.0 added `break_even`.
 
 ### accuracy
 
@@ -226,8 +241,11 @@ the initialization set), `set`, `attempts`, `attempts_flagged` (results with the
 5 %), `spike_rate`, `mean_shift_ratio` (mean / mean without spikes - 1), `p50_ms`,
 `mean_ms`, `mean_without_spikes_ms` (each `{median, min, max}`), and
 `p50_flagged_vs_unflagged_ratio` (median p50 of the flagged attempts / of the
-others, null unless both exist). Spikes move the mean and the high percentiles,
+others, null unless both exist), and `display` with the medians of
+`spike_rate` ("2.0%") and `mean_shift_ratio` ("+7.3%") as percentages. Spikes move the mean and the high percentiles,
 not the median: compare `p50_ms` with `mean_ms` and this ratio.
+
+Version 1.1.0 added `display`.
 
 ### meta
 
@@ -241,9 +259,13 @@ SoC model), `memory_total_bytes`, `os` (name, version, build, architecture),
 comparable with these), `repetitions` (3), `configurations`, `results`, `sets`
 (trials, iterations, warm-up, threads, binding and idle per set), `suites[]` (per
 source suite: edgebench commit, first and last result timestamp, attempts
-published, thermal baseline p50), `models[]` and `cells[]` (display names),
-`latency_scope`. The builder fails if the results disagree on a value reported
-here as a single one (device, OS build, power mode, versions).
+published, thermal baseline p50), `models[]` (`model`, `display_name`, `task`:
+`image_classification` or `anomaly_detection`, and `inputs` / `outputs`: the
+graph's tensors at batch 1 with `name`, `dtype` and `shape`, as the results record
+them), `cells[]` (display names), `latency_scope`. The builder fails if the results disagree on a value reported
+here as a single one (device, OS build, power mode, versions, a model's tensors).
+
+Version 1.1.0 added `task`, `inputs` and `outputs` to `models[]`.
 
 ## The results write-up
 

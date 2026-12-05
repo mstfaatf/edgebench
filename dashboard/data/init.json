@@ -1,4 +1,134 @@
 {
+ "break_even": [
+  {
+   "calls": 524,
+   "cpu_cell": "cpu_fp32",
+   "display": "524",
+   "model": "mobilenetv2",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 1634,
+   "cpu_cell": "cpu_int8",
+   "display": "1,634",
+   "model": "mobilenetv2",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 55,
+   "cpu_cell": "cpu_fp32",
+   "display": "55",
+   "model": "mobilenetv2",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": 165,
+   "cpu_cell": "cpu_int8",
+   "display": "165",
+   "model": "mobilenetv2",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": 151,
+   "cpu_cell": "cpu_fp32",
+   "display": "151",
+   "model": "resnet18",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 633,
+   "cpu_cell": "cpu_int8",
+   "display": "633",
+   "model": "resnet18",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 15,
+   "cpu_cell": "cpu_fp32",
+   "display": "15",
+   "model": "resnet18",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": 64,
+   "cpu_cell": "cpu_int8",
+   "display": "64",
+   "model": "resnet18",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": 361,
+   "cpu_cell": "cpu_fp32",
+   "display": "361",
+   "model": "efficientnet_lite0",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 1465,
+   "cpu_cell": "cpu_int8",
+   "display": "1,465",
+   "model": "efficientnet_lite0",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": 35,
+   "cpu_cell": "cpu_fp32",
+   "display": "35",
+   "model": "efficientnet_lite0",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": 138,
+   "cpu_cell": "cpu_int8",
+   "display": "138",
+   "model": "efficientnet_lite0",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": null,
+   "cpu_cell": "cpu_fp32",
+   "display": "never",
+   "model": "conv1d_autoencoder",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": null,
+   "cpu_cell": "cpu_int8",
+   "display": "never",
+   "model": "conv1d_autoencoder",
+   "npu_cell": "npu_int8",
+   "npu_start": "cold"
+  },
+  {
+   "calls": null,
+   "cpu_cell": "cpu_fp32",
+   "display": "never",
+   "model": "conv1d_autoencoder",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  },
+  {
+   "calls": null,
+   "cpu_cell": "cpu_int8",
+   "display": "never",
+   "model": "conv1d_autoencoder",
+   "npu_cell": "npu_int8",
+   "npu_start": "cached"
+  }
+ ],
  "dataset": "init",
  "description": "Session initialization: NPU cold, context build and cached; CPU cold.",
  "rows": [
@@ -509,7 +639,7 @@
    "variant": "fp32"
   }
  ],
- "site_data_version": "1.0.0",
+ "site_data_version": "1.1.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"

@@ -3,12 +3,16 @@ import Link from "next/link";
 
 import { cellColorStyles } from "@/lib/colors";
 import { getMeta } from "@/lib/data";
-import { DATASET_TAG, DATASET_TAG_URL, NAV, REPO_URL } from "@/lib/site";
+import { DATASET_TAG, DATASET_TAG_URL, NAV, REPO_URL, SITE_URL } from "@/lib/site";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EdgeBench: CPU vs NPU inference on Windows on Snapdragon",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "EdgeBench: CPU vs NPU inference on Windows on Snapdragon",
+    template: "%s · EdgeBench",
+  },
   description:
     "Measured ONNX Runtime inference latency on the CPU and the Qualcomm NPU of a Snapdragon X laptop: " +
     "image classification models and a small autoencoder, FP32, INT8 and FP16, with the method and raw data.",

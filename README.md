@@ -63,9 +63,10 @@ Details, method and limitations: [docs/results.md](docs/results.md).
 ## Dashboard
 
 The results website in [`dashboard/`](dashboard/) shows the headline CPU vs NPU
-comparison from the published data: latency per model and configuration, the
-NPU speedups and a chart of the same numbers. It is a static Next.js site built
-from `dashboard/data/` and deployed on Vercel (live site: link to follow). How
+comparison from the published data (latency per model and configuration, the
+NPU speedups and a chart of the same numbers) and a page per model with its
+batch sizes, session startup and latency spikes. It is a static Next.js site built
+from `dashboard/data/` and deployed on Vercel: <https://edgebench-npu.vercel.app/>. How
 to run it locally: [dashboard/README.md](dashboard/README.md).
 
 ## Requirements

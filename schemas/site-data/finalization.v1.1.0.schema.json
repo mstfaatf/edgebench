@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/finalization.v1.1.0.schema.json",
+  "title": "EdgeBench site data: finalization",
+  "description": "Dashboard dataset 'finalization' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataset",
+    "description",
+    "rows",
+    "site_data_version",
+    "source"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.1.0"
+    },
+    "dataset": {
+      "const": "finalization"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accelerator_cost_ratio",
+          "batch",
+          "cell",
+          "cost_ratio",
+          "default",
+          "display",
+          "mode_1",
+          "model",
+          "variant"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "batch": {
+            "const": 8
+          },
+          "cell": {
+            "const": "npu_int8"
+          },
+          "variant": {
+            "type": "string"
+          },
+          "default": {
+            "$ref": "#/$defs/side"
+          },
+          "mode_1": {
+            "$ref": "#/$defs/side"
+          },
+          "cost_ratio": {
+            "type": "number"
+          },
+          "accelerator_cost_ratio": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "accelerator_cost_ratio",
+              "cost_ratio"
+            ],
+            "description": "cost_ratio and accelerator_cost_ratio formatted as signed percentages (null where the ratio is null).",
+            "properties": {
+              "cost_ratio": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "accelerator_cost_ratio": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    },
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "batch_not_equivalent",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "batch_not_equivalent": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
