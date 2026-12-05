@@ -1,0 +1,69 @@
+# The results website in dashboard/: checks the site data against its schemas,
+# lints, type-checks and builds the static export. Runs only when the site, its
+# data, the data schemas, the data builder or this workflow change. Whether
+# dashboard/data/ matches the published results is checked by the python job of
+# ci.yml (build_site_data.py --check). See dashboard/README.md.
+
+name: Dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dashboard/**"
+      - "schemas/site-data/**"
+      - "scripts/build_site_data.py"
+      - ".github/workflows/dashboard.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "dashboard/**"
+      - "schemas/site-data/**"
+      - "scripts/build_site_data.py"
+      - ".github/workflows/dashboard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dashboard:
+    name: dashboard (data schemas, lint, typecheck, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Site data follows its schemas
+        run: npm run validate-data
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build the static site
+        run: npm run build
+
+      - name: The export is a static page with the data in it
+        run: |
+          test -f out/index.html
+          grep -q "ResNet-18" out/index.html
+          grep -q "latency-dataset-1.0.0" out/index.html

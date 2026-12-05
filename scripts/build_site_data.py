@@ -54,7 +54,20 @@ ACCURACY_DIR = PUBLISHED / "accuracy"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "data"
 SCHEMA_DIR = REPO_ROOT / "schemas" / "site-data"
 
-SITE_DATA_VERSION = "1.0.0"
+# Schema version of each dataset (schemas/site-data/<dataset>.v<version>.schema.json).
+# A dataset's version changes only when its own shape changes.
+DATASET_VERSIONS = {
+    "headline": "1.1.0",
+    "batch": "1.0.0",
+    "finalization": "1.0.0",
+    "init": "1.0.0",
+    "accuracy": "1.0.0",
+    "accuracy_vs_speed": "1.0.0",
+    "variants": "1.0.0",
+    "sustained": "1.0.0",
+    "spikes": "1.0.0",
+    "meta": "1.0.0",
+}
 # Version of the measurement method the published numbers follow
 # (docs/methodology.md). Bumped when a change makes new numbers incomparable
 # with older ones.
@@ -67,6 +80,8 @@ DISPLAY_NAMES = {**{k: v.display_name for k, v in MODELS.items()},
                  **{k: v.display_name for k, v in IMPORTED_MODELS.items()}}
 CELL_NAMES = {"cpu_fp32": "CPU FP32", "cpu_int8": "CPU INT8", "npu_int8": "NPU INT8",
               "npu_fp16": "NPU FP16"}
+# The models whose speedups the headline summarizes as a range.
+IMAGE_CLASSIFICATION_MODELS = tuple(m for m in MODEL_ORDER if m in MODELS)
 SPEEDUPS = (("npu_int8_vs_cpu_fp32", "npu_int8", "cpu_fp32"),
             ("npu_int8_vs_cpu_int8", "npu_int8", "cpu_int8"),
             ("npu_fp16_vs_cpu_fp32", "npu_fp16", "cpu_fp32"))
@@ -216,6 +231,17 @@ def ratio(numerator: Any, denominator: Any) -> float | None:
     return r(numerator / denominator)
 
 
+def times(value: float) -> str:
+    """A speedup for display: one decimal from 1x up, two below ("14.2×", "0.75×")."""
+    return f"{value:.1f}×" if value >= 1 else f"{value:.2f}×"
+
+
+def times_span(values: list[float]) -> str:
+    """The range of speedups for display ("14.2–40.1×"; one value when they agree)."""
+    lo, hi = times(min(values)), times(max(values))
+    return lo if lo == hi else f"{lo[:-1]}–{hi}"
+
+
 def model_key(model: str) -> int:
     return MODEL_ORDER.index(model) if model in MODEL_ORDER else len(MODEL_ORDER)
 
@@ -261,11 +287,22 @@ def build_headline(df: pd.DataFrame) -> dict[str, Any]:
         medians[(key["model"], key["cell"])] = s["p50_ms"]["median"]
         rows.append({**key, "variant": g["variant"].iloc[0], **s})
     for model in sorted({m for m, _ in medians}, key=model_key):
-        entry = {"model": model}
+        entry: dict[str, Any] = {"model": model}
         for name, fast, slow in SPEEDUPS:
             entry[name] = ratio(medians.get((model, slow)), medians.get((model, fast)))
+        entry["display"] = {name: None if entry[name] is None else times(entry[name])
+                            for name, _, _ in SPEEDUPS}
         speedups.append(entry)
-    return {"rows": rows, "speedups": speedups}
+    ranges = []
+    group = [e for e in speedups if e["model"] in IMAGE_CLASSIFICATION_MODELS]
+    for name, _, _ in SPEEDUPS:
+        values = [e[name] for e in group]
+        if not values or None in values:
+            continue
+        ranges.append({"group": "image_classification", "models": [e["model"] for e in group],
+                       "speedup": name, "min": min(values), "max": max(values),
+                       "display": times_span(values)})
+    return {"rows": rows, "speedups": speedups, "speedup_ranges": ranges}
 
 
 def build_batch(df: pd.DataFrame) -> dict[str, Any]:
@@ -561,7 +598,7 @@ def build_all(latency_dir: Path = LATENCY_DIR,
               "accuracy_sha256": sha256_file(accuracy_dir / "comparisons.json")}
     out = {}
     for name, build in builders.items():
-        out[name] = {"site_data_version": SITE_DATA_VERSION, "dataset": name,
+        out[name] = {"site_data_version": DATASET_VERSIONS[name], "dataset": name,
                      "description": DATASETS[name], "source": source, **build()}
     return out
 
@@ -571,7 +608,7 @@ def serialize(doc: dict[str, Any]) -> str:
 
 
 def schema_problems(name: str, doc: dict[str, Any]) -> list[str]:
-    schema = read_json(SCHEMA_DIR / f"{name}.v{SITE_DATA_VERSION}.schema.json")
+    schema = read_json(SCHEMA_DIR / f"{name}.v{DATASET_VERSIONS[name]}.schema.json")
     v = jsonschema.Draft202012Validator(schema)
     return [f"{name}: /{'/'.join(map(str, e.absolute_path))}: {e.message[:200]}"
             for e in sorted(v.iter_errors(doc), key=lambda e: list(e.absolute_path))]

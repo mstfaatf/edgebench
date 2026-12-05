@@ -731,6 +731,15 @@ the `unit` and `ort` labels only, never `models` or `npu`.
 | `windows-arm64` | `windows-11-arm` | The same for ARM64 (`arm64-ninja` preset). The QNN files are bundled and the QNN EP is registered by the `ort` tests, but the runner has no Qualcomm hardware: the job also runs `ctest -L npu` and fails unless every `npu` test reports itself skipped (the reasons are in the log, the count in the job summary). Both Windows jobs then run `edgebench doctor --json` and require exit code 0, no failed check and the NPU checks N/A or warning (`scripts/validate_doctor.py --runner`) |
 | `coverage (x64)` | `windows-latest` | x64 Debug build; the `unit` and `ort` tests under [OpenCppCoverage](https://github.com/OpenCppCoverage/OpenCppCoverage) 0.9.9.0 (installer pinned by SHA256), including child processes, filtered to `engine/src`; uploads the HTML and Cobertura report (`coverage-x64` artifact) and prints per-file line coverage in the job summary. Report only, no threshold |
 
+`.github/workflows/dashboard.yml` builds the results website in `dashboard/`
+([dashboard/README.md](../dashboard/README.md)). It runs only when `dashboard/`,
+`schemas/site-data/`, `scripts/build_site_data.py` or the workflow itself
+change (pushes to `main`, pull requests, on demand):
+
+| Job | Runner | What it does |
+|---|---|---|
+| `dashboard (data schemas, lint, typecheck, build)` | `ubuntu-latest`, Node from `dashboard/.nvmrc` | `npm ci` (npm cache keyed by `dashboard/package-lock.json`); checks every file in `dashboard/data/` against its schema in `schemas/site-data/` (`npm run validate-data`); `npm run lint`, `npm run typecheck`, `npm run build` (static export to `dashboard/out/`); checks the exported page holds the data |
+
 `third_party/` is cached per architecture, keyed by the hash of
 `scripts/fetch_deps.ps1` and `cmake/bundle-pins.json`; `build/_downloads/` is cached keyed by the CMake files.
 The Windows jobs pass a venv with `requirements-ci.txt` as `EDGEBENCH_PYTHON`, so
@@ -750,6 +759,9 @@ python scripts/build_results_tables.py --check
 python scripts/check_doc_numbers.py
 python scripts/check_links.py
 python scripts/check_hygiene.py
+
+# dashboard workflow (in dashboard/)
+npm ci; npm run validate-data; npm run lint; npm run typecheck; npm run build
 
 # windows-x64 job: see "x64 and Ninja builds" above
 ctest --preset x64-release -L "unit|ort" --output-on-failure

@@ -87,8 +87,7 @@ def seconds(milliseconds: float) -> str:
     return f"{milliseconds / 1000:.1f}"
 
 
-def times(value: float) -> str:
-    return f"{value:.1f}×" if value >= 1 else f"{value:.2f}×"
+times = bsd.times
 
 
 def pct(ratio: float, signed: bool = True) -> str:
@@ -561,20 +560,21 @@ TABLES: dict[str, Callable[[Data], str]] = {
 # ---------------------------------------------------------------- values
 
 
-def image_speedups(d: Data, key: str) -> list[float]:
-    return [d.speedup(m)[key] for m in IMAGE_MODELS]
+def speedup_range(d: Data, key: str) -> str:
+    """The site data's display string for a speedup's range over the image models."""
+    return one(d.headline["speedup_ranges"], group="image_classification", speedup=key)["display"]
 
 
 def v_speedup_int8_fp32(d: Data) -> str:
-    return span(image_speedups(d, "npu_int8_vs_cpu_fp32"), lambda v: f"{v:.1f}") + "×"
+    return speedup_range(d, "npu_int8_vs_cpu_fp32")
 
 
 def v_speedup_int8_int8(d: Data) -> str:
-    return span(image_speedups(d, "npu_int8_vs_cpu_int8"), lambda v: f"{v:.1f}") + "×"
+    return speedup_range(d, "npu_int8_vs_cpu_int8")
 
 
 def v_speedup_fp16_fp32(d: Data) -> str:
-    return span(image_speedups(d, "npu_fp16_vs_cpu_fp32"), lambda v: f"{v:.1f}") + "×"
+    return speedup_range(d, "npu_fp16_vs_cpu_fp32")
 
 
 def npu_init_rows(d: Data) -> list[dict[str, Any]]:

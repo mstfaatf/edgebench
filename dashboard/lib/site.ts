@@ -1,0 +1,23 @@
+/** Site-wide constants that are not measurement data. */
+
+export const REPO_URL = "https://github.com/mstfaatf/edgebench";
+
+/** The git tag of the published latency dataset the site shows. */
+export const DATASET_TAG = "latency-dataset-1.0.0";
+export const DATASET_TAG_URL = `${REPO_URL}/tree/${DATASET_TAG}`;
+
+export interface NavItem {
+  label: string;
+  /** null: a planned page that does not exist yet. */
+  href: string | null;
+}
+
+export const NAV: NavItem[] = [
+  { label: "Home", href: "/" },
+  { label: "Models", href: null },
+  { label: "Accuracy vs Speed", href: null },
+  { label: "Graph Variants", href: null },
+  { label: "Sustained Load", href: null },
+  { label: "Methodology", href: null },
+  { label: "Downloads", href: null },
+];

@@ -209,7 +209,45 @@ def test_headline_takes_the_median_of_the_attempts_and_divides_medians_for_speed
     assert by["cpu_fp32"]["accelerator_ms"] == {"median": None, "min": None, "max": None}
     assert by["cpu_fp32"]["attempts"] == 3
     assert out["speedups"] == [{"model": "mobilenetv2", "npu_int8_vs_cpu_fp32": 13.3333,
-                                "npu_int8_vs_cpu_int8": 6.6667, "npu_fp16_vs_cpu_fp32": 4.0}]
+                                "npu_int8_vs_cpu_int8": 6.6667, "npu_fp16_vs_cpu_fp32": 4.0,
+                                "display": {"npu_int8_vs_cpu_fp32": "13.3×",
+                                            "npu_int8_vs_cpu_int8": "6.7×",
+                                            "npu_fp16_vs_cpu_fp32": "4.0×"}}]
+    assert [g["speedup"] for g in out["speedup_ranges"]] == [
+        "npu_int8_vs_cpu_fp32", "npu_int8_vs_cpu_int8", "npu_fp16_vs_cpu_fp32"]
+    assert out["speedup_ranges"][0] == {
+        "group": "image_classification", "models": ["mobilenetv2"],
+        "speedup": "npu_int8_vs_cpu_fp32", "min": 13.3333, "max": 13.3333, "display": "13.3×"}
+
+
+def test_headline_speedup_ranges_cover_only_the_image_classification_models():
+    rows = []
+    for model, cpu in (("mobilenetv2", 4.0), ("resnet18", 12.0), ("conv1d_autoencoder", 0.04)):
+        rows += (three(model=model, cell="cpu_fp32", p50s=(cpu,) * 3)
+                 + three(model=model, cell="cpu_int8", variant="int8_folded", p50s=(cpu,) * 3)
+                 + three(model=model, cell="npu_int8", variant="int8_folded",
+                         p50s=(0.3,) * 3 if model != "conv1d_autoencoder" else (0.05,) * 3,
+                         accelerator_ms=0.02)
+                 + three(model=model, cell="npu_fp16", p50s=(1.0,) * 3, accelerator_ms=0.9))
+    out = bsd.build_headline(frame(rows))
+    first = out["speedup_ranges"][0]
+    assert first["models"] == ["mobilenetv2", "resnet18"]
+    assert (first["min"], first["max"], first["display"]) == (13.3333, 40.0, "13.3–40.0×")
+    ae = next(e for e in out["speedups"] if e["model"] == "conv1d_autoencoder")
+    assert ae["display"]["npu_int8_vs_cpu_fp32"] == "0.80×"
+
+
+def test_speedups_are_formatted_with_one_decimal_from_1x_and_two_below():
+    assert bsd.times(14.1991) == "14.2×"
+    assert bsd.times(0.7465) == "0.75×"
+    assert bsd.times_span([14.1991, 40.0583, 19.9281]) == "14.2–40.1×"
+    assert bsd.times_span([5.0, 5.04]) == "5.0×"
+
+
+def test_every_dataset_version_has_a_schema_file():
+    assert sorted(bsd.DATASET_VERSIONS) == sorted(bsd.DATASETS)
+    for name, version in bsd.DATASET_VERSIONS.items():
+        assert (bsd.SCHEMA_DIR / f"{name}.v{version}.schema.json").is_file(), name
 
 
 def test_batch_reports_per_sample_latency_and_marks_non_equivalent_batches():

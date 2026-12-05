@@ -17,7 +17,10 @@ The builder reads only committed files:
   [autoencoder.md](autoencoder.md)).
 
 It writes one file per dataset to `dashboard/data/<dataset>.json` and checks
-each against its schema, `schemas/site-data/<dataset>.v1.0.0.schema.json`.
+each against its schema, `schemas/site-data/<dataset>.v<version>.schema.json`.
+Each dataset has its own schema version (`DATASET_VERSIONS` in the builder),
+which changes only when that dataset's shape changes; older schema files stay in
+the repository.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\build_site_data.py            # writes dashboard\data\
@@ -117,9 +120,15 @@ preprocessing is excluded ([methodology.md](methodology.md)).
   (`"single"`); the external-normalization INT8 files (`"external"`) are a
   secondary configuration at batch 1 ([methodology.md](methodology.md)).
 
-Every file has `site_data_version` ("1.0.0"), `dataset`, `description` and
-`source` (the SHA256 of `provenance.json` and of the accuracy comparisons file it
-was built from).
+Every file has `site_data_version` (the version of its own schema: 1.1.0 for
+`headline`, 1.0.0 for the others), `dataset`, `description` and `source` (the
+SHA256 of `provenance.json` and of the accuracy comparisons file it was built
+from).
+
+The site shows the data as it is: it does not compute, aggregate or round
+values. Where a number needs formatting for display (the speedups), the builder
+writes the display string next to the value, so the site, the
+[results write-up](results.md) and the README use the same text.
 
 ## Datasets
 
@@ -129,7 +138,15 @@ Batch-1 latency of each model in each cell, latency set, default graph
 finalization. `rows[]`: `model`, `cell`, `variant` (model file variant),
 `attempts` (3), `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms` (NPU only; CPU
 rows have nulls), each `{median, min, max}`. `speedups[]` per model:
-`npu_int8_vs_cpu_fp32`, `npu_int8_vs_cpu_int8`, `npu_fp16_vs_cpu_fp32`.
+`npu_int8_vs_cpu_fp32`, `npu_int8_vs_cpu_int8`, `npu_fp16_vs_cpu_fp32`, and
+`display` with each of them formatted (one decimal from 1× up, two below:
+"14.2×", "0.75×"; null where the speedup is null). `speedup_ranges[]`: per
+speedup, its range over a group of models: `group` (`image_classification`),
+`models`, `speedup`, `min`, `max` (the smallest and largest of the per-model
+values above) and `display` ("14.2–40.1×"). The autoencoder is not in the
+group: it is a different task, and its speedups are below 1.
+
+Version 1.1.0 added `speedups[].display` and `speedup_ranges`.
 
 ### batch
 

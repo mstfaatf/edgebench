@@ -60,6 +60,14 @@ Details, method and limitations: [docs/results.md](docs/results.md).
   datasets (`dashboard/data/`) are built from them
   ([docs/site-data.md](docs/site-data.md)).
 
+## Dashboard
+
+The results website in [`dashboard/`](dashboard/) shows the headline CPU vs NPU
+comparison from the published data: latency per model and configuration, the
+NPU speedups and a chart of the same numbers. It is a static Next.js site built
+from `dashboard/data/` and deployed on Vercel (live site: link to follow). How
+to run it locally: [dashboard/README.md](dashboard/README.md).
+
 ## Requirements
 
 - Windows 11 on Snapdragon (ARM64). Tested on a Snapdragon X Plus (Surface
@@ -243,7 +251,8 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 | `notebooks/` | Colab notebook that trains the Keras autoencoder and exports it to ONNX |
 | `models/` | Model manifest (committed), the committed autoencoder source in `models/sources/`; model files are made locally |
 | `benchmarks/` | Suite configurations (`configs/`) and results (`results/published/` is committed, `results/local/` is not) |
-| `ml/`, `dashboard/` | Model training/export pipelines and the static dashboard (planned) |
+| `dashboard/` | The static results website (Next.js) and the datasets it reads (`dashboard/data/`) |
+| `ml/` | Model training/export pipelines (planned) |
 | `docs/` | Documentation |
 
 ## License

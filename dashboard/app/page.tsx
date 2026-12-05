@@ -1,0 +1,229 @@
+import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
+import {
+  CELLS,
+  SPEEDUPS,
+  cellName,
+  exact,
+  getHeadline,
+  getMeta,
+  headlineModels,
+  headlineRow,
+  modelName,
+  modelSpeedups,
+  type HeadlineData,
+  type MetaData,
+  type Model,
+  type SpeedupName,
+} from "@/lib/data";
+
+const SPEEDUP_LABELS: Record<SpeedupName, string> = {
+  npu_int8_vs_cpu_fp32: "NPU INT8 vs CPU FP32",
+  npu_int8_vs_cpu_int8: "NPU INT8 vs CPU INT8",
+  npu_fp16_vs_cpu_fp32: "NPU FP16 vs CPU FP32",
+};
+
+function statisticLabel(meta: MetaData): string {
+  const s = meta.sets.latency;
+  return (
+    `p50 latency at batch 1, in ms: the median of ${meta.repetitions} repetitions, ` +
+    `each ${s.trials} trials × ${s.iterations} iterations (${s.warmup} warm-up), ` +
+    `${s.threads} CPU threads. Latency is ${meta.latency_scope}.`
+  );
+}
+
+function SpeedupTiles({ headline, meta }: { headline: HeadlineData; meta: MetaData }) {
+  const imageRanges = headline.speedup_ranges.filter((r) => r.group === "image_classification");
+  const others = headlineModels(headline).filter((m) => !imageRanges.some((r) => r.models.includes(m)));
+  const groupModels = imageRanges[0]?.models.map((m) => modelName(meta, m)).join(", ") ?? "";
+  return (
+    <section aria-labelledby="tiles-heading" className="flex flex-col gap-3">
+      <h2 id="tiles-heading" className="text-sm font-medium text-ink-secondary">
+        Speedup at batch 1 (CPU p50 ÷ NPU p50), image classification models: {groupModels}
+      </h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {imageRanges.map((r) => (
+          <div key={r.speedup} className="rounded-lg border border-hairline bg-surface p-4">
+            <p className="text-sm text-ink-secondary">{SPEEDUP_LABELS[r.speedup]}</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight" title={`${r.min} to ${r.max}`}>
+              {r.display}
+            </p>
+            <p className="mt-1 text-xs text-ink-secondary">faster, across the {r.models.length} image models</p>
+          </div>
+        ))}
+        {others.map((model) => {
+          const s = modelSpeedups(headline, model);
+          const value = s?.npu_int8_vs_cpu_fp32 ?? null;
+          return (
+            <div key={model} className="rounded-lg border border-hairline bg-surface p-4">
+              <p className="text-sm text-ink-secondary">{modelName(meta, model)}: NPU INT8 vs CPU FP32</p>
+              <p className="mt-1 text-3xl font-semibold tracking-tight" title={exact(value)}>
+                {s?.display.npu_int8_vs_cpu_fp32 ?? "n/a"}
+              </p>
+              <p className="mt-1 text-xs text-ink-secondary">below 1×: the NPU is slower for this tiny model</p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function LatencyTable({ headline, meta }: { headline: HeadlineData; meta: MetaData }) {
+  const models = headlineModels(headline);
+  return (
+    <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
+      <table className="tabular w-full min-w-[56rem] border-collapse text-sm">
+        <caption className="sr-only">
+          p50 latency at batch 1 in milliseconds per model and configuration, and the NPU speedups
+        </caption>
+        <thead>
+          <tr className="border-b border-hairline text-left text-ink-secondary">
+            <th scope="col" className="px-3 py-2 font-medium">
+              Model
+            </th>
+            {CELLS.map((cell) => (
+              <th key={cell} scope="col" className="px-3 py-2 text-right font-medium">
+                {cellName(meta, cell)}
+                <span className="block text-xs font-normal">p50, ms</span>
+              </th>
+            ))}
+            {SPEEDUPS.map((name) => (
+              <th key={name} scope="col" className="border-l border-hairline px-3 py-2 text-right font-medium">
+                {SPEEDUP_LABELS[name]}
+                <span className="block text-xs font-normal">speedup</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {models.map((model: Model) => {
+            const speedups = modelSpeedups(headline, model);
+            return (
+              <tr key={model} className="border-b border-hairline last:border-b-0">
+                <th scope="row" className="px-3 py-2 text-left font-medium">
+                  {modelName(meta, model)}
+                </th>
+                {CELLS.map((cell) => {
+                  const p50 = headlineRow(headline, model, cell)?.p50_ms;
+                  return (
+                    <td
+                      key={cell}
+                      className="px-3 py-2 text-right"
+                      title={p50 ? `range across repetitions: ${exact(p50.min)} to ${exact(p50.max)} ms` : undefined}
+                    >
+                      {exact(p50?.median ?? null)}
+                    </td>
+                  );
+                })}
+                {SPEEDUPS.map((name) => (
+                  <td
+                    key={name}
+                    className="border-l border-hairline px-3 py-2 text-right"
+                    title={exact(speedups?.[name] ?? null)}
+                  >
+                    {speedups?.display[name] ?? "n/a"}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Takeaways({ headline, meta }: { headline: HeadlineData; meta: MetaData }) {
+  const ranges = Object.fromEntries(headline.speedup_ranges.map((r) => [r.speedup, r]));
+  const image = ranges.npu_int8_vs_cpu_fp32;
+  const others = headlineModels(headline).filter((m) => !image?.models.includes(m));
+  return (
+    <ul className="flex list-disc flex-col gap-2 pl-5 leading-relaxed">
+      {image && (
+        <li>
+          For the image classification models, NPU INT8 is {image.display} faster than CPU FP32 and{" "}
+          {ranges.npu_int8_vs_cpu_int8?.display} faster than CPU INT8.
+        </li>
+      )}
+      {others.map((model) => {
+        const npu = headlineRow(headline, model, "npu_int8");
+        const cpu = headlineRow(headline, model, "cpu_fp32");
+        const s = modelSpeedups(headline, model);
+        return (
+          <li key={model}>
+            The {modelName(meta, model)} gains nothing: it takes {exact(npu?.p50_ms.median ?? null)} ms on the NPU
+            against {exact(cpu?.p50_ms.median ?? null)} ms on the CPU ({s?.display.npu_int8_vs_cpu_fp32}). The model
+            is so small that the fixed cost of each call dominates: the NPU itself computes for{" "}
+            {exact(npu?.accelerator_ms.median ?? null)} ms of it.
+          </li>
+        );
+      })}
+      <li>
+        NPU FP16 runs the FP32 model file with FP16 compute: the NPU has no FP32 arithmetic, so this is not an FP32
+        result. {ranges.npu_fp16_vs_cpu_fp32 && <>For the image models it is{" "}
+        {ranges.npu_fp16_vs_cpu_fp32.display} faster than CPU FP32.</>}
+      </li>
+      <li>
+        All numbers come from one device and are the median of {meta.repetitions} repetitions; hover a table cell for
+        the range across repetitions.
+      </li>
+    </ul>
+  );
+}
+
+export default function Home() {
+  const headline = getHeadline();
+  const meta = getMeta();
+  const series: ChartSeries[] = CELLS.map((cell) => ({ cell, name: cellName(meta, cell) }));
+  const groups: ChartGroup[] = headlineModels(headline).map((model) => {
+    const group: ChartGroup = { label: modelName(meta, model) };
+    for (const cell of CELLS) group[cell] = headlineRow(headline, model, cell)?.p50_ms.median ?? null;
+    return group;
+  });
+
+  return (
+    <div className="flex flex-col gap-10">
+      <section className="flex max-w-3xl flex-col gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">CPU vs NPU inference on Windows on Snapdragon</h1>
+        <p className="leading-relaxed text-ink-secondary">
+          EdgeBench measures how fast machine-learning models run on the CPU and on the Qualcomm NPU of a Snapdragon
+          X laptop, using ONNX Runtime with its CPU and QNN execution providers. Every configuration is benchmarked
+          with the same method, the same model files and published raw data, so the CPU and NPU numbers can be
+          compared directly.
+        </p>
+      </section>
+
+      <SpeedupTiles headline={headline} meta={meta} />
+
+      <section aria-labelledby="table-heading" className="flex flex-col gap-3">
+        <h2 id="table-heading" className="text-xl font-semibold tracking-tight">
+          Latency per model and configuration
+        </h2>
+        <p className="text-sm text-ink-secondary">{statisticLabel(meta)}</p>
+        <LatencyTable headline={headline} meta={meta} />
+        <p className="text-xs text-ink-secondary">
+          Speedup = CPU p50 ÷ NPU p50 (above 1×: the NPU is faster). NPU FP16 computes the FP32 model in FP16.
+        </p>
+      </section>
+
+      <section aria-labelledby="chart-heading" className="flex flex-col gap-3">
+        <h2 id="chart-heading" className="text-xl font-semibold tracking-tight">
+          The same latencies, per model
+        </h2>
+        <LatencyChart
+          groups={groups}
+          series={series}
+          yLabel="p50 latency, ms (log scale)"
+          description="Grouped bar chart of p50 latency at batch 1 per model for CPU FP32, CPU INT8, NPU INT8 and NPU FP16, on a logarithmic axis. The values are in the table above."
+        />
+      </section>
+
+      <section aria-labelledby="takeaways-heading" className="flex max-w-3xl flex-col gap-3">
+        <h2 id="takeaways-heading" className="text-xl font-semibold tracking-tight">
+          What the data shows
+        </h2>
+        <Takeaways headline={headline} meta={meta} />
+      </section>
+    </div>
+  );
+}

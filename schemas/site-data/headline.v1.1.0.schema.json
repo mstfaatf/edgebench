@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/headline.v1.1.0.schema.json",
+  "title": "EdgeBench site data: headline",
+  "description": "Dashboard dataset 'headline' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataset",
+    "description",
+    "rows",
+    "site_data_version",
+    "source",
+    "speedup_ranges",
+    "speedups"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.1.0"
+    },
+    "dataset": {
+      "const": "headline"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "speedups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display",
+          "model",
+          "npu_fp16_vs_cpu_fp32",
+          "npu_int8_vs_cpu_fp32",
+          "npu_int8_vs_cpu_int8"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "npu_int8_vs_cpu_fp32": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "npu_int8_vs_cpu_int8": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "npu_fp16_vs_cpu_fp32": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "display": {
+            "description": "Each speedup formatted for display (one decimal from 1x up, two below); null where the speedup is null.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "npu_fp16_vs_cpu_fp32",
+              "npu_int8_vs_cpu_fp32",
+              "npu_int8_vs_cpu_int8"
+            ],
+            "properties": {
+              "npu_fp16_vs_cpu_fp32": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "npu_int8_vs_cpu_fp32": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "npu_int8_vs_cpu_int8": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accelerator_ms",
+          "attempts",
+          "cell",
+          "model",
+          "p50_ms",
+          "p90_ms",
+          "p99_ms",
+          "variant"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8",
+              "npu_int8",
+              "npu_fp16"
+            ]
+          },
+          "variant": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "p50_ms": {
+            "$ref": "#/$defs/spread"
+          },
+          "p90_ms": {
+            "$ref": "#/$defs/spread"
+          },
+          "p99_ms": {
+            "$ref": "#/$defs/spread"
+          },
+          "accelerator_ms": {
+            "$ref": "#/$defs/spread"
+          }
+        }
+      }
+    },
+    "speedup_ranges": {
+      "description": "Each speedup's range over a group of models (smallest and largest of the per-model values in speedups), with a display string.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "display",
+          "group",
+          "max",
+          "min",
+          "models",
+          "speedup"
+        ],
+        "properties": {
+          "group": {
+            "enum": [
+              "image_classification"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "mobilenetv2",
+                "resnet18",
+                "efficientnet_lite0",
+                "conv1d_autoencoder"
+              ]
+            }
+          },
+          "speedup": {
+            "enum": [
+              "npu_fp16_vs_cpu_fp32",
+              "npu_int8_vs_cpu_fp32",
+              "npu_int8_vs_cpu_int8"
+            ]
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "display": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    }
+  }
+}
