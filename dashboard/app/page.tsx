@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
+import { PlainEnglish } from "@/components/PlainEnglish";
+import { Term } from "@/components/Term";
 import {
   CELLS,
   SPEEDUPS,
@@ -18,12 +20,40 @@ import {
 } from "@/lib/data";
 import { SPEEDUP_LABELS } from "@/lib/labels";
 
-function statisticLabel(meta: MetaData): string {
+function StatisticLabel({ meta }: { meta: MetaData }) {
   const s = meta.sets.latency;
   return (
-    `p50 latency at batch 1, in ms: the median of ${meta.repetitions} repetitions, ` +
-    `each ${s.trials} trials × ${s.iterations} iterations (${s.warmup} warm-up), ` +
-    `${s.threads} CPU threads. Latency is ${meta.latency_scope}.`
+    <>
+      p50 latency at batch 1, in ms: the median of {meta.repetitions} <Term id="repetition">repetitions</Term>, each{" "}
+      {s.trials} <Term id="trial">trials</Term> × {s.iterations} <Term id="iteration">iterations</Term> ({s.warmup}{" "}
+      <Term id="warm-up">warm-up</Term>), {s.threads} <Term id="cpu-threads">CPU threads</Term>.{" "}
+      <Term id="latency">Latency</Term> is {meta.latency_scope}.
+    </>
+  );
+}
+
+function Summary({ headline, meta }: { headline: HeadlineData; meta: MetaData }) {
+  const image = headline.speedup_ranges.find((r) => r.speedup === "npu_int8_vs_cpu_fp32");
+  const others = headlineModels(headline).filter((m) => !image?.models.includes(m));
+  return (
+    <PlainEnglish>
+      This site measures how fast a laptop runs machine-learning <Term id="model">models</Term> on its{" "}
+      <Term id="cpu">CPU</Term> and on its <Term id="npu">NPU</Term>, a separate processor built for neural-network
+      arithmetic.{" "}
+      {image && (
+        <>
+          For the {image.models.length} image models, the NPU running a compact <Term id="int8">INT8</Term> version
+          of the model is {image.display} faster than the CPU running the original <Term id="fp32">FP32</Term> model.{" "}
+        </>
+      )}
+      {others.map((model) => (
+        <span key={model}>
+          The {modelName(meta, model)} is the exception: on the NPU it runs at{" "}
+          {modelSpeedups(headline, model)?.display.npu_int8_vs_cpu_fp32} the CPU’s speed, because a fixed{" "}
+          <Term id="per-call-overhead">cost per call</Term> outweighs its tiny amount of work.{" "}
+        </span>
+      ))}
+    </PlainEnglish>
   );
 }
 
@@ -34,7 +64,8 @@ function SpeedupTiles({ headline, meta }: { headline: HeadlineData; meta: MetaDa
   return (
     <section aria-labelledby="tiles-heading" className="flex flex-col gap-3">
       <h2 id="tiles-heading" className="text-sm font-medium text-ink-secondary">
-        Speedup at batch 1 (CPU p50 ÷ NPU p50), image classification models: {groupModels}
+        <Term id="speedup">Speedup</Term> at <Term id="batch-size">batch 1</Term> (CPU <Term id="p50">p50</Term> ÷
+        NPU p50), image classification models: {groupModels}
       </h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {imageRanges.map((r) => (
@@ -79,7 +110,7 @@ function LatencyTable({ headline, meta }: { headline: HeadlineData; meta: MetaDa
             </th>
             {CELLS.map((cell) => (
               <th key={cell} scope="col" className="px-3 py-2 text-right font-medium">
-                {cellName(meta, cell)}
+                {cell === "npu_fp16" ? <Term id="npu-fp16">{cellName(meta, cell)}</Term> : cellName(meta, cell)}
                 <span className="block text-xs font-normal">p50, ms</span>
               </th>
             ))}
@@ -152,7 +183,7 @@ function Takeaways({ headline, meta }: { headline: HeadlineData; meta: MetaData 
             The {modelName(meta, model)} gains nothing: it takes {exact(npu?.p50_ms.median ?? null)} ms on the NPU
             against {exact(cpu?.p50_ms.median ?? null)} ms on the CPU ({s?.display.npu_int8_vs_cpu_fp32}). The model
             is so small that the fixed cost of each call dominates: the NPU itself computes for{" "}
-            {exact(npu?.accelerator_ms.median ?? null)} ms of it.
+            {exact(npu?.accelerator_ms.median ?? null)} ms of it (its <Term id="accelerator-time">accelerator time</Term>).
           </li>
         );
       })}
@@ -183,9 +214,12 @@ export default function Home() {
     <div className="flex flex-col gap-10">
       <section className="flex max-w-3xl flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">CPU vs NPU inference on Windows on Snapdragon</h1>
+        <Summary headline={headline} meta={meta} />
         <p className="leading-relaxed text-ink-secondary">
-          EdgeBench measures how fast machine-learning models run on the CPU and on the Qualcomm NPU of a Snapdragon
-          X laptop, using ONNX Runtime with its CPU and QNN execution providers. Every configuration is benchmarked
+          EdgeBench measures how fast machine-learning models run on the CPU and on the Qualcomm NPU of a{" "}
+          <Term id="snapdragon">Snapdragon X</Term> laptop, using <Term id="onnx-runtime">ONNX Runtime</Term> with its
+          CPU and <Term id="qnn">QNN</Term> <Term id="execution-provider">execution providers</Term>. Every
+          configuration is benchmarked
           with the same method, the same model files and published raw data, so the CPU and NPU numbers can be
           compared directly.
         </p>
@@ -197,7 +231,9 @@ export default function Home() {
         <h2 id="table-heading" className="text-xl font-semibold tracking-tight">
           Latency per model and configuration
         </h2>
-        <p className="text-sm text-ink-secondary">{statisticLabel(meta)}</p>
+        <p className="text-sm text-ink-secondary">
+          <StatisticLabel meta={meta} />
+        </p>
         <LatencyTable headline={headline} meta={meta} />
         <p className="text-xs text-ink-secondary">
           Speedup = CPU p50 ÷ NPU p50 (above 1×: the NPU is faster). NPU FP16 computes the FP32 model in FP16.
@@ -208,6 +244,9 @@ export default function Home() {
         <h2 id="chart-heading" className="text-xl font-semibold tracking-tight">
           The same latencies, per model
         </h2>
+        <p className="text-sm text-ink-secondary">
+          The axis uses a <Term id="log-scale">log scale</Term>, so that CPU and NPU latencies fit on one chart.
+        </p>
         <LatencyChart
           groups={groups}
           series={series}

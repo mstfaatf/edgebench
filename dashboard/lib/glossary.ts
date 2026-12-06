@@ -1,0 +1,898 @@
+/**
+ * The site's glossary: one definition per term, used by the /glossary page and by <Term> popovers.
+ *
+ * Definitions describe how EdgeBench uses a term (see docs/*.md); they never contain measurement results.
+ * Every page wraps the first meaningful use of a term in <Term id="...">, so an unknown id is a type error,
+ * and every `related` id must be another entry (checked by the type below and by checkGlossary()).
+ */
+
+export const GLOSSARY_GROUPS = [
+  { id: "precision", title: "Number formats and quantization" },
+  { id: "hardware", title: "Hardware and software" },
+  { id: "measurements", title: "Measurements" },
+  { id: "startup", title: "Session startup" },
+  { id: "models", title: "Models, data and accuracy" },
+  { id: "variants", title: "Graph variants and conditions" },
+] as const;
+
+export type GlossaryGroup = (typeof GLOSSARY_GROUPS)[number]["id"];
+
+interface EntryShape {
+  /** Anchor on /glossary and the id <Term> takes. */
+  id: string;
+  term: string;
+  aliases?: readonly string[];
+  group: GlossaryGroup;
+  /** One plain sentence (about 20 words at most), shown in the popover. */
+  short: string;
+  /** Two to four plain sentences. */
+  long: string;
+  /** A comparison from computer architecture, only where it genuinely helps. */
+  analogy?: string;
+  related?: readonly string[];
+}
+
+const ENTRIES = [
+  // ------------------------------------------------------------ number formats and quantization
+  {
+    id: "fp32",
+    term: "FP32",
+    aliases: ["float32", "32-bit floating point"],
+    group: "precision",
+    short: "32-bit floating-point numbers: the format models are trained in and the most exact one measured here.",
+    long:
+      "FP32 is the standard IEEE 754 single-precision float. The models are trained and exported with FP32 weights " +
+      "and activations, so the FP32 file on the CPU is the reference every other configuration is compared with. " +
+      "The NPU has no FP32 arithmetic.",
+    related: ["fp16", "int8", "npu-fp16"],
+  },
+  {
+    id: "fp16",
+    term: "FP16",
+    aliases: ["half precision", "float16"],
+    group: "precision",
+    short: "16-bit floating-point numbers: half the size of FP32, with fewer significant digits and a smaller range.",
+    long:
+      "FP16 (IEEE 754 half precision) keeps about three significant decimal digits instead of about seven. " +
+      "EdgeBench uses it only as a compute format on the NPU: the FP32 model file is loaded and the NPU computes it " +
+      "in FP16. The file itself is never converted.",
+    related: ["fp32", "npu-fp16"],
+  },
+  {
+    id: "int8",
+    term: "INT8",
+    aliases: ["8-bit integer"],
+    group: "precision",
+    short: "8-bit integers: a model whose weights and activations are stored as small integers plus a scale factor.",
+    long:
+      "An INT8 model replaces most 32-bit floats with 8-bit integers, each standing for a real value through a scale " +
+      "and a zero point. That makes the file about four times smaller and lets hardware use fast integer arithmetic. " +
+      "The results can differ slightly from FP32, which is why accuracy is measured for every INT8 file.",
+    analogy:
+      "Like fixed-point arithmetic on a microcontroller: real numbers are represented by integers and a known scale.",
+    related: ["quantization", "per-channel-quantization", "calibration", "fp32"],
+  },
+  {
+    id: "quantization",
+    term: "Quantization",
+    group: "precision",
+    short: "Converting a trained FP32 model to INT8 by choosing an integer scale for each weight and activation.",
+    long:
+      "Quantization maps the continuous FP32 values of a model onto 256 integer levels. EdgeBench uses static " +
+      "quantization: the scales are fixed ahead of time from calibration data, so nothing is measured at run time. " +
+      "Weights use signed 8-bit integers per output channel, activations unsigned 8-bit integers per tensor.",
+    related: ["int8", "calibration", "per-channel-quantization", "qdq"],
+  },
+  {
+    id: "per-channel-quantization",
+    term: "Per-channel quantization",
+    group: "precision",
+    short: "Giving each output channel of a layer its own INT8 scale instead of one scale for the whole tensor.",
+    long:
+      "A convolution's filters can have very different value ranges. With one scale per output channel, each " +
+      "filter uses the full integer range, which keeps the INT8 model closer to FP32. EdgeBench quantizes weights " +
+      "per channel and activations per tensor.",
+    related: ["quantization", "int8"],
+  },
+  {
+    id: "calibration",
+    term: "Calibration",
+    group: "precision",
+    short: "Running sample inputs through the FP32 model to find the value ranges that INT8 scales must cover.",
+    long:
+      "Static quantization needs to know how large each activation gets. Calibration runs a fixed set of sample " +
+      "inputs through the FP32 model and records the minimum and maximum of every activation; the INT8 scales are " +
+      "chosen from them. Values outside the calibrated range are clipped to its ends when the INT8 model runs.",
+    related: ["quantization", "int8"],
+  },
+  {
+    id: "qdq",
+    term: "QDQ",
+    aliases: ["QuantizeLinear / DequantizeLinear"],
+    group: "precision",
+    short: "The ONNX format for INT8 models: quantize and dequantize nodes placed around ordinary operators.",
+    long:
+      "A QDQ model keeps the original operators and marks where values are INT8 with QuantizeLinear and " +
+      "DequantizeLinear nodes. Execution providers that support INT8 recognize these patterns and run the " +
+      "operators as integer code. Both the ONNX Runtime CPU provider and the NPU run the same QDQ file.",
+    related: ["int8", "onnx", "quantization"],
+  },
+  {
+    id: "npu-fp16",
+    term: "NPU FP16",
+    group: "precision",
+    short: "The FP32 model file run on the NPU, which computes it in FP16. It is never an FP32 result.",
+    long:
+      "Because the NPU has no FP32 arithmetic, EdgeBench asks the QNN execution provider to compute FP32 models in " +
+      "FP16 and records the compute precision as FP16. It answers how fast the NPU runs a model without " +
+      "quantization, at a small cost in numeric accuracy.",
+    related: ["fp16", "fp32", "npu", "qnn"],
+  },
+
+  // ------------------------------------------------------------ hardware and software
+  {
+    id: "cpu",
+    term: "CPU",
+    group: "hardware",
+    short: "The laptop's general-purpose processor cores, running the model through ONNX Runtime's CPU provider.",
+    long:
+      "On the CPU, every model runs with a fixed, recorded number of threads. CPU latency depends more on what " +
+      "else the machine is doing, on power settings and on temperature than NPU latency does, so EdgeBench records " +
+      "the system state with every result.",
+    related: ["npu", "cpu-threads", "execution-provider", "throttling"],
+  },
+  {
+    id: "npu",
+    term: "NPU",
+    aliases: ["neural processing unit"],
+    group: "hardware",
+    short: "A neural processing unit: a separate processor built for the arithmetic of neural networks.",
+    long:
+      "The NPU of a Snapdragon X chip is Qualcomm's Hexagon processor with its tensor accelerator (HTP). It runs " +
+      "INT8 and FP16 arithmetic on many values at once, but not FP32. Programs reach it through a driver, so every " +
+      "call has a fixed cost on the CPU side as well.",
+    analogy: "Like a GPU, it is a coprocessor: the CPU prepares the work, hands it over and collects the result.",
+    related: ["hexagon-htp", "snapdragon", "qnn", "accelerator-time", "per-call-overhead"],
+  },
+  {
+    id: "hexagon-htp",
+    term: "Hexagon (HTP)",
+    aliases: ["HTP", "Hexagon Tensor Processor"],
+    group: "hardware",
+    short: "Qualcomm's NPU design; HTP is the tensor accelerator inside it and the name of the QNN backend.",
+    long:
+      "Hexagon is Qualcomm's DSP and NPU family; the Hexagon Tensor Processor (HTP) is the part that runs neural " +
+      "network layers. In QNN, the HTP backend is the library that compiles a model for it and runs it.",
+    related: ["npu", "qnn", "snapdragon"],
+  },
+  {
+    id: "snapdragon",
+    term: "Snapdragon",
+    aliases: ["Snapdragon X"],
+    group: "hardware",
+    short: "Qualcomm's family of ARM system-on-chips; the Snapdragon X series powers Windows laptops.",
+    long:
+      "A Snapdragon X chip combines ARM CPU cores, a GPU and an NPU on one die. All EdgeBench results come from one " +
+      "Snapdragon X laptop running Windows natively on ARM64.",
+    related: ["cpu", "npu", "hexagon-htp"],
+  },
+  {
+    id: "onnx",
+    term: "ONNX",
+    aliases: ["Open Neural Network Exchange"],
+    group: "hardware",
+    short: "An open file format for trained models: a graph of operators plus their weights.",
+    long:
+      "ONNX describes a model as a graph of standard operators (convolution, matrix multiply, and so on) with its " +
+      "weights stored in the same file. The models here were trained in PyTorch or Keras and exported to ONNX, so " +
+      "the CPU and the NPU run exactly the same files.",
+    related: ["onnx-runtime", "model", "qdq"],
+  },
+  {
+    id: "onnx-runtime",
+    term: "ONNX Runtime",
+    aliases: ["ORT"],
+    group: "hardware",
+    short: "Microsoft's open-source engine that loads ONNX models and runs them on a chosen device.",
+    long:
+      "ONNX Runtime reads an ONNX file, optimizes the graph and hands its operators to an execution provider for " +
+      "the target hardware. EdgeBench's benchmark tool is a C++ program built on it, with one pinned version for " +
+      "all results.",
+    related: ["onnx", "execution-provider", "session"],
+  },
+  {
+    id: "execution-provider",
+    term: "Execution provider",
+    aliases: ["EP"],
+    group: "hardware",
+    short: "ONNX Runtime's plug-in for one kind of hardware, such as the CPU or Qualcomm's NPU.",
+    long:
+      "An execution provider decides which parts of a model it can run and compiles them for its device. EdgeBench " +
+      "uses the CPU execution provider and the QNN execution provider. NPU runs are strict: if the QNN provider " +
+      "cannot take every node of the model, the run fails instead of quietly running part of it on the CPU.",
+    analogy: "Like a device driver: the same request, a different backend for each kind of hardware.",
+    related: ["onnx-runtime", "qnn", "cpu", "npu"],
+  },
+  {
+    id: "qnn",
+    term: "QNN",
+    aliases: ["Qualcomm AI Engine Direct", "QNN execution provider"],
+    group: "hardware",
+    short: "Qualcomm's neural-network SDK; its ONNX Runtime execution provider runs models on the NPU.",
+    long:
+      "QNN (Qualcomm AI Engine Direct) is the library layer between applications and Qualcomm's accelerators. The " +
+      "QNN execution provider for ONNX Runtime passes the model to QNN's HTP backend, which compiles it for the NPU " +
+      "and runs it.",
+    related: ["execution-provider", "hexagon-htp", "npu"],
+  },
+
+  // ------------------------------------------------------------ measurements
+  {
+    id: "inference",
+    term: "Inference",
+    group: "measurements",
+    short: "Running a trained model on an input to get its output, such as classifying one image.",
+    long:
+      "Training sets a model's weights; inference only uses them. One inference call takes a batch of inputs and " +
+      "returns one output per input. EdgeBench times inference calls and nothing else.",
+    related: ["model", "latency", "batch-size"],
+  },
+  {
+    id: "latency",
+    term: "Latency",
+    group: "measurements",
+    short: "How long one inference call takes, in milliseconds: the model's execution only.",
+    long:
+      "Each measured iteration times a single inference call. Preparing the input (decoding, resizing and " +
+      "normalizing an image) is not included, because it depends on the application rather than on the device. " +
+      "Lower is better.",
+    related: ["p50", "percentile", "throughput", "iteration"],
+  },
+  {
+    id: "p50",
+    term: "p50 (median)",
+    aliases: ["median"],
+    group: "measurements",
+    short: "The median latency: half of the measured calls were faster than this and half slower.",
+    long:
+      "p50 is the main number on this site. Unlike the mean, a few very slow calls hardly move it, so it describes " +
+      "a typical call. Every reported percentile is an actual measured latency (nearest-rank method).",
+    related: ["percentile", "latency", "latency-spike"],
+  },
+  {
+    id: "percentile",
+    term: "Percentile (p90, p99)",
+    aliases: ["p90", "p99"],
+    group: "measurements",
+    short: "p90 and p99: the latency that 90% or 99% of calls stay under; they show the slow tail.",
+    long:
+      "Sort all measured latencies: p90 is the value 90% of the way up, p99 the value 99% of the way up. A big gap " +
+      "between p50 and p99 means that occasional calls are much slower than usual.",
+    related: ["p50", "latency-spike"],
+  },
+  {
+    id: "throughput",
+    term: "Throughput",
+    group: "measurements",
+    short: "How many inputs (samples) are processed per second; higher is better.",
+    long:
+      "Throughput is the batch size divided by the latency of one call, so a call that handles eight images at once " +
+      "counts eight samples. Larger batches usually raise throughput even though each call takes longer.",
+    related: ["batch-size", "latency"],
+  },
+  {
+    id: "batch-size",
+    term: "Batch size",
+    aliases: ["batch"],
+    group: "measurements",
+    short: "How many inputs one inference call processes together; batch 1 means one image or window per call.",
+    long:
+      "Each model is exported with a fixed batch size (1, 4 or 8), one file per size. Batch 1 is the case of an " +
+      "application handling one input at a time and is the main comparison; larger batches show how throughput " +
+      "scales.",
+    analogy: "Like sending several requests in one system call: the fixed cost per call is shared by more work.",
+    related: ["throughput", "batch-equivalence", "per-call-overhead"],
+  },
+  {
+    id: "iteration",
+    term: "Iteration",
+    group: "measurements",
+    short: "One timed inference call inside a trial.",
+    long:
+      "A trial runs a fixed number of iterations back to back and times each one separately. All iterations are " +
+      "kept, including unusually slow ones.",
+    related: ["trial", "warm-up", "latency"],
+  },
+  {
+    id: "warm-up",
+    term: "Warm-up",
+    group: "measurements",
+    short: "Untimed calls at the start of a trial, so caches and clocks settle before measuring.",
+    long:
+      "The first calls on a fresh session are slower: memory is touched for the first time and the processor may " +
+      "still be ramping up its clock. Warm-up calls run first and are left out of the statistics.",
+    analogy: "Like discarding the first loop iterations of a micro-benchmark while the caches fill.",
+    related: ["iteration", "trial"],
+  },
+  {
+    id: "trial",
+    term: "Trial",
+    group: "measurements",
+    short: "One measurement block: an idle pause, a fresh session, warm-up, then the timed iterations.",
+    long:
+      "Each run consists of several trials. Every trial starts with the same idle period and a newly created " +
+      "session, so no trial benefits from the one before. If the trials of a run disagree too much, the result is " +
+      "flagged.",
+    related: ["iteration", "warm-up", "repetition", "session"],
+  },
+  {
+    id: "repetition",
+    term: "Repetition",
+    group: "measurements",
+    short: "An independent rerun of the same configuration; the site shows the median of three, with their range.",
+    long:
+      "Every published configuration was run three times, at different points of the benchmark suite. The value " +
+      "shown is the median of the three results, and the range across them is shown alongside or on hover.",
+    related: ["trial", "p50", "publishable"],
+  },
+  {
+    id: "cpu-threads",
+    term: "CPU threads",
+    aliases: ["intra-op threads"],
+    group: "measurements",
+    short: "How many CPU threads ONNX Runtime uses to compute one call; always set explicitly and recorded.",
+    long:
+      "ONNX Runtime can split the work of one inference call across several cores. The default (one thread per " +
+      "core) made CPU latency unstable on this machine, so every CPU run uses a fixed, recorded thread count.",
+    related: ["cpu"],
+  },
+  {
+    id: "speedup",
+    term: "Speedup (×)",
+    group: "measurements",
+    short: "How many times faster one configuration is: the slower one's p50 divided by the faster one's.",
+    long:
+      "A speedup of 10× means the call takes a tenth of the time. Values below 1× mean the first-named " +
+      "configuration is slower. Speedups divide medians, so they inherit the medians' robustness to occasional slow " +
+      "calls.",
+    related: ["p50", "latency"],
+  },
+  {
+    id: "accelerator-time",
+    term: "Accelerator time",
+    group: "measurements",
+    short: "The part of an NPU call the NPU itself spends computing, as reported by its profiler.",
+    long:
+      "QNN can report how long the NPU worked on each inference. EdgeBench records it in a separate profiled " +
+      "session, never in the timed ones. The difference between the latency and the accelerator time is the work " +
+      "on the CPU side and the transfer to and from the NPU.",
+    related: ["per-call-overhead", "latency", "npu"],
+  },
+  {
+    id: "per-call-overhead",
+    term: "Per-call overhead",
+    aliases: ["host overhead"],
+    group: "measurements",
+    short: "The roughly fixed cost of each NPU call spent on the CPU and in transfers, not on the NPU.",
+    long:
+      "Every NPU call goes through ONNX Runtime, the QNN library and the driver before the NPU starts, and back " +
+      "afterwards. That cost hardly depends on the model, so it dominates for very small models and matters little " +
+      "for large ones.",
+    analogy:
+      "Like the fixed cost of a system call or a DMA setup: worth paying for a large transfer, not for a few bytes.",
+    related: ["accelerator-time", "batch-size", "npu"],
+  },
+  {
+    id: "latency-spike",
+    term: "Latency spike",
+    aliases: ["spike"],
+    group: "measurements",
+    short: "A single call more than twice as slow as its trial's median and at least 0.25 ms slower.",
+    long:
+      "Spikes come from interrupts, context switches or page faults landing inside a timed call. They are reported " +
+      "but never removed from the data. A result is flagged when spikes exceed 2% of its iterations or move its mean " +
+      "by more than 5% (the mean shift); the median is barely affected.",
+    related: ["p50", "percentile", "iteration"],
+  },
+  {
+    id: "measurement-set",
+    term: "Measurement set",
+    aliases: ["latency set", "init set"],
+    group: "measurements",
+    short: "Which kind of run a result comes from: the latency set or the session-startup (init) set.",
+    long:
+      "The latency set uses long trials with a cached NPU session and measures steady-state latency. The init set " +
+      "uses shorter trials and measures how long it takes to create a session. Both appear in the spike tables.",
+    related: ["trial", "cold-init", "latency"],
+  },
+  {
+    id: "log-scale",
+    term: "Log scale",
+    aliases: ["logarithmic axis"],
+    group: "measurements",
+    short: "A chart axis where each step multiplies the value, so very small and very large values both fit.",
+    long:
+      "On a logarithmic axis, the distance from 0.1 to 1 equals the distance from 1 to 10. It is used where the " +
+      "values differ by orders of magnitude, such as CPU and NPU latencies; equal bar-length differences mean equal " +
+      "ratios, not equal differences.",
+    related: ["latency", "throughput"],
+  },
+
+  // ------------------------------------------------------------ session startup
+  {
+    id: "session",
+    term: "Session",
+    aliases: ["inference session"],
+    group: "startup",
+    short: "A model loaded and prepared by ONNX Runtime for one device, ready to run inference calls.",
+    long:
+      "Creating a session reads the model, optimizes it and, on the NPU, compiles it. An application creates a " +
+      "session once and then calls it many times, so session startup and per-call latency are measured separately.",
+    related: ["cold-init", "cached-init", "onnx-runtime"],
+  },
+  {
+    id: "cold-init",
+    term: "Cold init",
+    aliases: ["cold start"],
+    group: "startup",
+    short: "Creating a session straight from the model file, compiling it for the device from scratch.",
+    long:
+      "On the CPU this is quick. On the NPU it includes setting up the NPU backend and compiling the whole graph, " +
+      "which takes far longer. Every session costs this much if no compiled copy is cached.",
+    analogy: "Like a cold cache: the first access pays the full cost of fetching from slow memory.",
+    related: ["context-build", "cached-init", "break-even"],
+  },
+  {
+    id: "context-build",
+    term: "Context build",
+    group: "startup",
+    short: "Creating an NPU session that compiles the model and also saves the compiled graph to disk.",
+    long:
+      "The QNN execution provider can write the compiled graph as an EP context file. Building one costs about as " +
+      "much as a cold init, because the compilation dominates; later sessions can load the context instead.",
+    related: ["cold-init", "cached-init"],
+  },
+  {
+    id: "cached-init",
+    term: "Cached init",
+    aliases: ["EP context", "context cache"],
+    group: "startup",
+    short: "Creating an NPU session from a previously saved compiled graph (an EP context), skipping compilation.",
+    long:
+      "A cached EP context is only valid for the exact model, software versions, options and device it was built " +
+      "with, so EdgeBench keys its cache by all of them and checks that the cached and freshly compiled sessions " +
+      "give identical outputs. Loading a context is much faster than compiling.",
+    analogy: "Like a warm cache: the expensive work was done earlier and its result is reused.",
+    related: ["cold-init", "context-build", "break-even"],
+  },
+  {
+    id: "break-even",
+    term: "Break-even",
+    group: "startup",
+    short: "After how many calls the NPU's slower startup is paid back by its faster calls.",
+    long:
+      "An NPU session takes longer to create than a CPU session but each call is faster. Counting startup plus " +
+      "calls, the NPU is ahead once the time saved per call has added up to the extra startup time. If the NPU is " +
+      "not faster per call, it never breaks even.",
+    analogy: "Like amortizing a one-time setup cost over the number of operations that use it.",
+    related: ["cold-init", "cached-init", "speedup"],
+  },
+
+  // ------------------------------------------------------------ models, data and accuracy
+  {
+    id: "model",
+    term: "Model",
+    aliases: ["neural network"],
+    group: "models",
+    short: "A trained neural network: a fixed sequence of arithmetic layers and the weights they use.",
+    long:
+      "A model turns an input tensor (an image, a window of sensor readings) into an output tensor (class scores, a " +
+      "reconstruction) using weights learned in training. EdgeBench measures four models, each in several files " +
+      "that differ in number format, batch size or graph variant.",
+    related: ["inference", "onnx", "tensor"],
+  },
+  {
+    id: "tensor",
+    term: "Tensor",
+    group: "models",
+    short: "A multi-dimensional array of numbers: the input, output and weights of a model.",
+    long:
+      "A tensor has a data type (such as float32) and a shape. An image input of shape [1, 3, 224, 224] is one " +
+      "image (the batch dimension), three colour channels, 224 by 224 pixels.",
+    related: ["model", "batch-size"],
+  },
+  {
+    id: "image-classification",
+    term: "Image classification",
+    group: "models",
+    short: "Naming what a photo shows by picking one of a fixed list of categories.",
+    long:
+      "The three image models output a score for each of the 1,000 ImageNet categories; the highest score is the " +
+      "prediction. Accuracy counts how often that prediction is the labelled category.",
+    related: ["top-1", "imagenetv2", "mobilenetv2", "resnet-18", "efficientnet-lite0"],
+  },
+  {
+    id: "mobilenetv2",
+    term: "MobileNetV2",
+    group: "models",
+    short: "A small, fast image classifier designed for phones, using lightweight depthwise convolutions.",
+    long:
+      "MobileNetV2 (2018) was designed to run on mobile processors, with far fewer operations than older networks " +
+      "of similar accuracy. EdgeBench uses torchvision's ImageNet weights.",
+    related: ["image-classification", "resnet-18", "efficientnet-lite0"],
+  },
+  {
+    id: "resnet-18",
+    term: "ResNet-18",
+    group: "models",
+    short: "A classic 18-layer image classifier with shortcut connections; the largest model measured here.",
+    long:
+      "ResNet-18 is the smallest of the residual networks (2015), whose shortcut connections made deep networks " +
+      "trainable. It uses ordinary convolutions and has the most arithmetic per image of the models here. " +
+      "EdgeBench uses torchvision's ImageNet weights.",
+    related: ["image-classification", "mobilenetv2", "efficientnet-lite0"],
+  },
+  {
+    id: "efficientnet-lite0",
+    term: "EfficientNet-Lite0",
+    group: "models",
+    short: "The smallest EfficientNet-Lite image classifier, a variant adapted for mobile and edge accelerators.",
+    long:
+      "EfficientNet-Lite removes the parts of EfficientNet that edge accelerators handle poorly, which also makes " +
+      "it quantize well. EdgeBench uses weights trained by the timm library.",
+    related: ["image-classification", "mobilenetv2", "resnet-18"],
+  },
+  {
+    id: "conv1d-autoencoder",
+    term: "Conv1D autoencoder",
+    aliases: ["autoencoder"],
+    group: "models",
+    short: "A tiny model that compresses a window of sensor readings and rebuilds it, to spot unusual windows.",
+    long:
+      "The autoencoder squeezes 128 consecutive temperature readings through a narrow middle layer and " +
+      "reconstructs them. Windows it cannot rebuild well are flagged as anomalous. It has only a few thousand " +
+      "weights, so fixed per-call costs dominate its latency.",
+    related: ["anomaly-detection", "reconstruction-error", "nab", "per-call-overhead"],
+  },
+  {
+    id: "imagenetv2",
+    term: "ImageNetV2",
+    group: "models",
+    short: "A newer test set for ImageNet classifiers, deliberately harder than the original validation images.",
+    long:
+      "ImageNetV2 was collected years after ImageNet, following the same process, to test whether models " +
+      "generalize to new images. Models score lower on it by design, so the top-1 accuracies here are lower than the " +
+      "figures usually quoted for these models on the original ImageNet validation set. Compare configurations with " +
+      "each other, not with published ImageNet numbers.",
+    related: ["top-1", "image-classification"],
+  },
+  {
+    id: "top-1",
+    term: "Top-1 accuracy",
+    aliases: ["top-1"],
+    group: "models",
+    short: "The share of images whose highest-scoring category is the correct one.",
+    long:
+      "Top-1 accuracy is the main accuracy measure for the image models. Differences between configurations are " +
+      "given in percentage points and tested for statistical significance.",
+    related: ["top-5", "imagenetv2", "confidence-interval", "percentage-point"],
+  },
+  {
+    id: "top-5",
+    term: "Top-5 accuracy",
+    aliases: ["top-5"],
+    group: "models",
+    short: "The share of images whose correct category is among the model's five highest scores.",
+    long:
+      "Top-5 is more forgiving than top-1: it counts a prediction as right when the correct category is anywhere " +
+      "in the model's first five guesses.",
+    related: ["top-1"],
+  },
+  {
+    id: "percentage-point",
+    term: "Percentage point",
+    aliases: ["points"],
+    group: "models",
+    short: "The plain difference between two percentages: 60% to 59% is a drop of one point.",
+    long:
+      "Accuracy differences are given in percentage points, not as a percentage of the accuracy, so −0.4 points " +
+      "means 0.4% of the images, whatever the accuracy itself is.",
+    related: ["top-1"],
+  },
+  {
+    id: "confidence-interval",
+    term: "Confidence interval",
+    aliases: ["95% CI"],
+    group: "models",
+    short: "The range in which the true accuracy plausibly lies, given that only a sample of images was tested.",
+    long:
+      "Ten thousand test images are a sample, so a measured accuracy has some uncertainty. The 95% interval " +
+      "(Wilson method) is the range that would contain the true value in 95% of such samples. It is wider than the " +
+      "differences between configurations, which is why configurations are compared image by image instead.",
+    related: ["mcnemar-test", "top-1"],
+  },
+  {
+    id: "mcnemar-test",
+    term: "McNemar test",
+    group: "models",
+    short: "A test of whether two configurations really differ, using only the images exactly one of them gets right.",
+    long:
+      "When two configurations are run on the same images, most images are right (or wrong) for both. McNemar's " +
+      "exact test looks only at the images where they disagree and asks whether one side wins more often than a " +
+      "coin toss would explain. Its p-value says how surprising the difference would be if there were none.",
+    related: ["statistical-significance", "confidence-interval"],
+  },
+  {
+    id: "statistical-significance",
+    term: "Statistical significance",
+    aliases: ["p-value", "significant"],
+    group: "models",
+    short: "A difference is called significant when its p-value is below 0.05: unlikely to be chance alone.",
+    long:
+      "The p-value is the probability of seeing a difference at least this large if the two configurations were " +
+      "really equally accurate. Below 0.05, the difference is called significant. A non-significant difference is " +
+      "not proof of equality, only that the data cannot tell the two apart.",
+    related: ["mcnemar-test"],
+  },
+  {
+    id: "anomaly-detection",
+    term: "Anomaly detection",
+    group: "models",
+    short: "Flagging data that looks unlike the normal data a model was trained on.",
+    long:
+      "The autoencoder learns what normal sensor readings look like. A window whose reconstruction error is above a " +
+      "threshold, chosen on anomaly-free validation data, is flagged as anomalous. Its results are scored against " +
+      "labelled anomaly periods.",
+    related: ["conv1d-autoencoder", "reconstruction-error", "roc-auc", "f1"],
+  },
+  {
+    id: "reconstruction-error",
+    term: "Reconstruction error",
+    group: "models",
+    short: "How far the autoencoder's rebuilt window is from the original: the mean squared difference.",
+    long:
+      "A well-trained autoencoder rebuilds normal windows closely and unusual ones poorly, so the error works as an " +
+      "anomaly score: the higher it is, the more unusual the window.",
+    related: ["anomaly-detection", "conv1d-autoencoder"],
+  },
+  {
+    id: "nab",
+    term: "NAB",
+    aliases: ["Numenta Anomaly Benchmark"],
+    group: "models",
+    short: "The Numenta Anomaly Benchmark: public time series with labelled anomaly periods.",
+    long:
+      "The autoencoder uses NAB's machine-temperature series, temperature readings of an industrial machine every " +
+      "five minutes with four labelled anomalies, including the failure at the end. It is split into training, " +
+      "validation and test parts.",
+    related: ["anomaly-detection", "conv1d-autoencoder"],
+  },
+  {
+    id: "roc-auc",
+    term: "ROC-AUC",
+    group: "models",
+    short: "How well the anomaly score ranks anomalous windows above normal ones, over all thresholds: 1 is perfect.",
+    long:
+      "ROC-AUC is the probability that a randomly chosen anomalous window gets a higher score than a randomly " +
+      "chosen normal one. 0.5 is no better than chance. It does not depend on where the threshold is set.",
+    related: ["pr-auc", "anomaly-detection"],
+  },
+  {
+    id: "pr-auc",
+    term: "PR-AUC",
+    group: "models",
+    short: "The average precision over all thresholds; stricter than ROC-AUC when anomalies are rare.",
+    long:
+      "PR-AUC summarizes how precision changes as the threshold is lowered to catch more anomalies. Because it " +
+      "looks at the flagged windows rather than all windows, it reveals false alarms that ROC-AUC can hide when " +
+      "normal windows far outnumber anomalous ones.",
+    related: ["roc-auc", "precision-metric", "recall"],
+  },
+  {
+    id: "precision-metric",
+    term: "Precision (detection)",
+    aliases: ["precision"],
+    group: "models",
+    short: "Of the windows flagged as anomalous, the share that really are. Not the number-format meaning.",
+    long:
+      "High precision means few false alarms. In anomaly detection, precision is a property of the threshold: a " +
+      "higher threshold usually raises precision and lowers recall.",
+    related: ["recall", "f1"],
+  },
+  {
+    id: "recall",
+    term: "Recall",
+    group: "models",
+    short: "Of the truly anomalous windows, the share that were flagged.",
+    long:
+      "High recall means few missed anomalies. It trades off against precision: flagging more windows catches more " +
+      "anomalies but also raises more false alarms.",
+    related: ["precision-metric", "f1"],
+  },
+  {
+    id: "f1",
+    term: "F1 score",
+    aliases: ["F1"],
+    group: "models",
+    short: "One number combining precision and recall (their harmonic mean); high only if both are high.",
+    long:
+      "F1 is 2 × precision × recall / (precision + recall). It rewards a threshold that keeps both false alarms and " +
+      "missed anomalies low.",
+    related: ["precision-metric", "recall"],
+  },
+
+  // ------------------------------------------------------------ graph variants and conditions
+  {
+    id: "normalization",
+    term: "Normalization",
+    group: "variants",
+    short: "Shifting and scaling input pixels (subtract a mean, divide by a standard deviation) before the model.",
+    long:
+      "Image models are trained on normalized pixels, so every input must be normalized the same way. It can happen " +
+      "outside the model, as a separate step before each call, or be built into the model's first layer.",
+    related: ["folded-normalization", "external-normalization"],
+  },
+  {
+    id: "folded-normalization",
+    term: "Folded normalization",
+    group: "variants",
+    short: "Normalization built into the model's first convolution, so the model takes raw [0, 1] pixels.",
+    long:
+      "Because normalization is a linear operation, it can be merged into the weights of the first convolution " +
+      "(with padding filled with the mean so the borders stay exact). The model then does the whole computation " +
+      "from pixels to scores. The published latencies of the image models use the folded files.",
+    related: ["normalization", "external-normalization"],
+  },
+  {
+    id: "external-normalization",
+    term: "External normalization",
+    group: "variants",
+    short: "Normalization done by the caller before the model; the model expects already-normalized input.",
+    long:
+      "This is how the models are exported originally. The normalization step is not part of the timed call. The " +
+      "INT8 files with external normalization are measured as a secondary configuration to compare with the " +
+      "folded ones.",
+    related: ["normalization", "folded-normalization"],
+  },
+  {
+    id: "finalization-mode",
+    term: "Graph finalization mode",
+    aliases: ["finalization mode"],
+    group: "variants",
+    short: "A QNN option for how hard the NPU compiler optimizes the graph; mode 1 optimizes less.",
+    long:
+      "When the NPU backend finalizes a compiled graph it can spend more or less effort optimizing it. EdgeBench " +
+      "uses the default. Mode 1 is measured as an alternative because it makes the INT8 image models compute the " +
+      "same outputs at batch 8 as at batch 1, at a latency cost.",
+    related: ["batch-equivalence", "qnn"],
+  },
+  {
+    id: "batch-equivalence",
+    term: "Batch equivalence",
+    group: "variants",
+    short: "Whether a model at batch 4 or 8 computes exactly what it computes at batch 1, input by input.",
+    long:
+      "A larger batch should only change speed, not results. On the NPU with default settings, the INT8 image " +
+      "models at batch 8 compute slightly different outputs from batch 1: the NPU compiles their final layer " +
+      "differently from 7 rows up. Their accuracy is the same, but such a result is marked because it measures a " +
+      "different computation.",
+    related: ["batch-size", "finalization-mode"],
+  },
+  {
+    id: "burst-latency",
+    term: "Burst latency",
+    group: "variants",
+    short: "Latency measured in short runs on a rested, cool machine; what the published numbers are.",
+    long:
+      "Every trial starts after an idle pause on a machine confirmed to be at its thermal baseline. That describes " +
+      "a model on a machine that is not already busy. Latency during long continuous work is a separate question " +
+      "(sustained load).",
+    related: ["sustained-load", "thermal-recovery"],
+  },
+  {
+    id: "sustained-load",
+    term: "Sustained load",
+    group: "variants",
+    short: "Running a model continuously for minutes to see whether latency drifts as the machine heats up.",
+    long:
+      "Before each benchmark suite, a model runs for several minutes on the CPU and on the NPU, and the median " +
+      "latency of each half-minute window is recorded. The drift is reported as information about the device; it " +
+      "never decides whether results are published.",
+    related: ["throttling", "burst-latency", "thermal-recovery"],
+  },
+  {
+    id: "throttling",
+    term: "Throttling",
+    aliases: ["thermal throttling"],
+    group: "variants",
+    short: "A processor lowering its clock speed when it gets hot, which makes the same work take longer.",
+    long:
+      "A laptop has limited cooling, so under long, heavy load the processor slows itself down to stay within its " +
+      "temperature and power limits. This is why CPU latency can rise during continuous work and why the published " +
+      "runs start from a cool machine.",
+    analogy: "The CPU lowering its clock speed when hot: the same instructions, fewer of them per second.",
+    related: ["sustained-load", "thermal-recovery"],
+  },
+  {
+    id: "thermal-recovery",
+    term: "Thermal recovery",
+    aliases: ["thermal baseline"],
+    group: "variants",
+    short: "Waiting until a short probe benchmark is back at its cool-machine speed before measuring.",
+    long:
+      "At the start of a suite, a fixed 10-second probe sets a baseline on the cool machine. Before the runs, and " +
+      "again between them, the probe repeats; a run only counts if the machine was no more than a small tolerance " +
+      "slower than the baseline. A faster probe always counts, because heat only makes a machine slower.",
+    related: ["throttling", "publishable", "burst-latency"],
+  },
+  {
+    id: "publishable",
+    term: "Publishable",
+    group: "variants",
+    short: "A run that met every condition for publication: checks passed, machine idle and recovered, clean build.",
+    long:
+      "Before a benchmark suite, a pre-flight gate checks power settings, sleep timers, background load, the NPU " +
+      "setup and the machine's thermal state. A run is publishable only if the gate passed and the machine was " +
+      "verified cool when it started. Only publishable runs appear on this site.",
+    related: ["thermal-recovery", "repetition"],
+  },
+] as const satisfies readonly EntryShape[];
+
+export type GlossaryId = (typeof ENTRIES)[number]["id"];
+
+export interface GlossaryEntry extends Omit<EntryShape, "id" | "related"> {
+  id: GlossaryId;
+  related?: readonly GlossaryId[];
+}
+
+// A `related` id that is not an entry id is a type error here.
+type RelatedId = Extract<(typeof ENTRIES)[number], { related: readonly string[] }>["related"][number];
+type UnknownRelatedId = Exclude<RelatedId, GlossaryId>;
+const relatedIdsAreEntries: [UnknownRelatedId] extends [never] ? true : { unknownRelatedIds: UnknownRelatedId } =
+  true;
+
+export const GLOSSARY: readonly GlossaryEntry[] = ENTRIES;
+
+/** Problems with the glossary: duplicate ids or terms, unknown related ids, self references, empty groups. */
+export function glossaryProblems(entries: readonly EntryShape[] = GLOSSARY): string[] {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  const terms = new Set<string>();
+  for (const e of entries) {
+    if (ids.has(e.id)) problems.push(`duplicate id ${e.id}`);
+    ids.add(e.id);
+    const term = e.term.toLowerCase();
+    if (terms.has(term)) problems.push(`duplicate term ${e.term}`);
+    terms.add(term);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id)) problems.push(`id ${e.id} is not a lowercase slug`);
+  }
+  for (const e of entries) {
+    for (const r of e.related ?? []) {
+      if (!ids.has(r)) problems.push(`${e.id}: related id ${r} is not an entry`);
+      if (r === e.id) problems.push(`${e.id}: relates to itself`);
+    }
+  }
+  for (const g of GLOSSARY_GROUPS) {
+    if (!entries.some((e) => e.group === g.id)) problems.push(`group ${g.id} has no entries`);
+  }
+  return problems;
+}
+
+const problems = glossaryProblems();
+if (!relatedIdsAreEntries || problems.length > 0) {
+  // Evaluated when a page that uses the glossary is built, so a broken glossary fails the build.
+  throw new Error(`glossary: ${problems.join("; ")}`);
+}
+
+export function glossaryEntry(id: GlossaryId): GlossaryEntry {
+  const entry = GLOSSARY.find((e) => e.id === id);
+  if (!entry) throw new Error(`glossary: no entry ${id}`);
+  return entry;
+}
+
+/** Entries of one group, alphabetical by term. */
+export function glossaryGroupEntries(group: GlossaryGroup): GlossaryEntry[] {
+  return GLOSSARY.filter((e) => e.group === group).sort((a, b) =>
+    a.term.localeCompare(b.term, "en", { sensitivity: "base" }),
+  );
+}

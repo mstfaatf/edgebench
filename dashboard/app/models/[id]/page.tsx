@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
+import { PlainEnglish } from "@/components/PlainEnglish";
+import { Term } from "@/components/Term";
 import { cellColor } from "@/lib/colors";
 import {
   CELLS,
@@ -39,7 +41,7 @@ import {
   type SpikeRow,
   type SpikesData,
 } from "@/lib/data";
-import { CELL_DETAILS, NPU_START_LABELS, SPEEDUP_LABELS, TASK_LABELS } from "@/lib/labels";
+import { CELL_DETAILS, MODEL_TERMS, NPU_START_LABELS, SPEEDUP_LABELS, TASK_LABELS, TASK_TERMS } from "@/lib/labels";
 import { docUrl } from "@/lib/site";
 
 export const dynamicParams = false;
@@ -105,8 +107,9 @@ function LatencyMatrix({ model, headline, meta }: { model: ModelInfo; headline: 
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        p50 latency at batch 1: the median of {meta.repetitions} repetitions, with the range across them. Latency
-        is {meta.latency_scope}.
+        <Term id="p50">p50</Term> latency at batch 1: the median of {meta.repetitions}{" "}
+        <Term id="repetition">repetitions</Term>, with the range across them. <Term id="latency">Latency</Term> is{" "}
+        {meta.latency_scope}.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <p className="hidden text-sm font-medium text-ink-secondary sm:block">FP32 model (FP16 compute on the NPU)</p>
@@ -132,11 +135,13 @@ function LatencyMatrix({ model, headline, meta }: { model: ModelInfo; headline: 
                     range across repetitions: {range(row.p50_ms)}
                   </p>
                   <p className="tabular text-sm text-ink-secondary">
-                    p90 {exact(row.p90_ms.median)} ms · p99 {exact(row.p99_ms.median)} ms
+                    {cell === MATRIX[0] ? <Term id="percentile">p90</Term> : "p90"} {exact(row.p90_ms.median)} ms ·
+                    p99 {exact(row.p99_ms.median)} ms
                   </p>
                   {row.accelerator_ms.median !== null && (
                     <p className="tabular text-sm text-ink-secondary">
-                      accelerator time {exact(row.accelerator_ms.median)} ms ({range(row.accelerator_ms)})
+                      {cell === "npu_fp16" ? <Term id="accelerator-time">accelerator time</Term> : "accelerator time"}{" "}
+                      {exact(row.accelerator_ms.median)} ms ({range(row.accelerator_ms)})
                     </p>
                   )}
                 </>
@@ -160,8 +165,15 @@ function LatencyMatrix({ model, headline, meta }: { model: ModelInfo; headline: 
         </ul>
       )}
       <p className="text-xs text-ink-secondary">
-        Speedup = CPU p50 ÷ NPU p50 (above 1×: the NPU is faster). Accelerator time is what the NPU itself reports
-        for executing the graph, from a separate profiled pass; the rest of the p50 is spent on the host.
+        <Term id="speedup">Speedup</Term> = CPU p50 ÷ NPU p50 (above 1×: the NPU is faster). Accelerator time is
+        what the NPU itself reports
+        for executing the graph, from a separate profiled pass; the rest of the p50 is spent on the host (the{" "}
+        {(speedups?.npu_int8_vs_cpu_fp32 ?? 0) > 1 ? (
+          <Term id="per-call-overhead">per-call overhead</Term>
+        ) : (
+          "per-call overhead"
+        )}
+        ).
       </p>
     </>
   );
@@ -204,7 +216,9 @@ function BatchSweep({
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        Samples per second at each batch size (higher is better), from the median p50 of the whole batch.
+        <Term id="throughput">Throughput</Term> in samples per second at each{" "}
+        <Term id="batch-size">batch size</Term> (higher is better), from the median p50 of the whole batch, on a{" "}
+        <Term id="log-scale">log scale</Term>.
       </p>
       <LatencyChart
         groups={groups}
@@ -262,7 +276,7 @@ function BatchSweep({
       <div className="flex flex-col gap-1 text-xs text-ink-secondary">
         {anyNotEquivalent && (
           <p>
-            {NOT_EQUIVALENT} Not equivalent to batch 1: the NPU compiles this batch size into a different computation,
+            {NOT_EQUIVALENT} <Term id="batch-equivalence">Not equivalent to batch 1</Term>: the NPU compiles this batch size into a different computation,
             so its outputs differ slightly from batch 1 while its accuracy is the same (
             <a href={docUrl("npu.md#batch-size-and-int8-outputs")} className="text-accent hover:underline">
               why
@@ -276,7 +290,7 @@ function BatchSweep({
       </div>
       {finalization && (
         <p className="text-sm leading-relaxed">
-          With graph finalization mode 1, NPU INT8 at batch {finalization.batch} computes the same outputs as batch 1,
+          With <Term id="finalization-mode">graph finalization mode</Term> 1, NPU INT8 at batch {finalization.batch} computes the same outputs as batch 1,
           at a cost of {finalization.display.cost_ratio} in p50 ({exact(finalization.default.p50_ms.median)} ms →{" "}
           {exact(finalization.mode_1.p50_ms.median)} ms per batch). The Graph Variants page (coming soon) covers it in
           detail.
@@ -310,10 +324,11 @@ function Initialization({ model, init, meta }: { model: ModelInfo; init: InitDat
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        Time to create an inference session at batch 1, in milliseconds: the median of {meta.repetitions}{" "}
-        repetitions ({set.trials} trials each) with their range below it. On the NPU, cold compiles the model, context
-        build also writes the compiled graph as an EP context, and cached loads that context. A CPU session is
-        always created from the model.
+        Time to create an inference <Term id="session">session</Term> at batch 1, in milliseconds: the median of{" "}
+        {meta.repetitions} repetitions ({set.trials} trials each) with their range below it. On the NPU,{" "}
+        <Term id="cold-init">cold</Term> compiles the model, <Term id="context-build">context build</Term> also
+        writes the compiled graph as an EP context, and <Term id="cached-init">cached</Term> loads that context. A CPU
+        session is always created from the model.
       </p>
       <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
         <table className={`${TABLE} min-w-[36rem]`}>
@@ -361,7 +376,9 @@ function Initialization({ model, init, meta }: { model: ModelInfo; init: InitDat
       </div>
       {hasBreakEven && (
         <>
-          <h3 className="mt-2 font-semibold">Break-even</h3>
+          <h3 className="mt-2 font-semibold">
+            <Term id="break-even">Break-even</Term>
+          </h3>
           <p className="text-sm text-ink-secondary">
             Batch-1 calls after which an NPU INT8 session, counting its creation, has taken less total time than a CPU
             session created from the model. “Never”: the NPU is not faster per call, so it never catches up.
@@ -408,7 +425,18 @@ function Initialization({ model, init, meta }: { model: ModelInfo; init: InitDat
 
 // ---------------------------------------------------------------- spikes
 
-function SpikeTable({ rows, meta, caption }: { rows: SpikeRow[]; meta: MetaData; caption: string }) {
+function SpikeTable({
+  rows,
+  meta,
+  caption,
+  defineTerms = false,
+}: {
+  rows: SpikeRow[];
+  meta: MetaData;
+  caption: string;
+  /** Link the column headers to the glossary (on the first table of the page only). */
+  defineTerms?: boolean;
+}) {
   return (
     <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
       <table className={`${TABLE} min-w-[46rem]`}>
@@ -422,7 +450,7 @@ function SpikeTable({ rows, meta, caption }: { rows: SpikeRow[]; meta: MetaData;
               Batch
             </th>
             <th scope="col" className={TH}>
-              Set
+              {defineTerms ? <Term id="measurement-set">Set</Term> : "Set"}
             </th>
             <th scope="col" className={TH}>
               Flagged
@@ -487,12 +515,17 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        A spike is a single iteration more than twice its trial’s median and at least 0.25 ms above it. A result is
+        A <Term id="latency-spike">spike</Term> is a single iteration more than twice its trial’s median and at least 0.25 ms above it. A result is
         flagged when spikes make up more than 2% of its iterations or shift its mean by more than 5%. {flagged} of{" "}
         {rows.length} configurations of this model have at least one flagged repetition. Values are medians over the{" "}
         {meta.repetitions} repetitions. The table shows the main configurations: the batch-1 cells and the batch sweep.
       </p>
-      <SpikeTable rows={main} meta={meta} caption={`Latency spikes of ${model.display_name}, main configurations`} />
+      <SpikeTable
+        rows={main}
+        meta={meta}
+        caption={`Latency spikes of ${model.display_name}, main configurations`}
+        defineTerms
+      />
       {others.length > 0 && (
         <details className="group flex flex-col gap-3">
           <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
@@ -591,7 +624,7 @@ function Takeaways({
         {p50("cpu_fp32")} ms) and {s?.display.npu_int8_vs_cpu_int8} faster than CPU INT8 ({p50("cpu_int8")} ms).
       </li>
       <li>
-        NPU FP16, the FP32 model computed in FP16 on the NPU, takes {p50("npu_fp16")} ms:{" "}
+        <Term id="npu-fp16">NPU FP16</Term>, the FP32 model computed in FP16 on the NPU, takes {p50("npu_fp16")} ms:{" "}
         {s?.display.npu_fp16_vs_cpu_fp32} faster than CPU FP32. The NPU has no FP32 arithmetic, so this is not an FP32
         result.
       </li>
@@ -610,6 +643,64 @@ function Takeaways({
         </li>
       )}
     </ul>
+  );
+}
+
+// ---------------------------------------------------------------- summary
+
+const TASK_PLAIN: Record<ModelInfo["task"], string> = {
+  image_classification: "names what a photo shows",
+  anomaly_detection: "flags unusual stretches of a temperature series",
+};
+
+function Summary({
+  model,
+  headline,
+  batch,
+  init,
+}: {
+  model: ModelInfo;
+  headline: HeadlineData;
+  batch: BatchData;
+  init: InitData;
+}) {
+  const s = modelSpeedups(headline, model.model);
+  const npuFaster = (s?.npu_int8_vs_cpu_fp32 ?? 0) > 1;
+  const cached = breakEven(init, model.model, "cached", "cpu_fp32");
+  const largest = batchSizes(batch, model.model).at(-1);
+  const npuLargest = largest === undefined ? undefined : batchRow(batch, model.model, "npu_int8", largest);
+  const cpuLargest = largest === undefined ? undefined : batchRow(batch, model.model, "cpu_fp32", largest);
+  const batchesHelp =
+    npuLargest !== undefined &&
+    cpuLargest !== undefined &&
+    npuLargest.throughput_samples_per_s > cpuLargest.throughput_samples_per_s;
+  return (
+    <PlainEnglish>
+      {model.task === "anomaly_detection" && "The "}
+      <Term id={MODEL_TERMS[model.model]}>{model.display_name}</Term> is{" "}
+      {/^[aeiou]/i.test(TASK_LABELS[model.task]) ? "an " : "a "}
+      <Term id={TASK_TERMS[model.task]}>{TASK_LABELS[model.task].toLowerCase()}</Term>: it {TASK_PLAIN[model.task]}.{" "}
+      {npuFaster ? (
+        <>
+          Run as a compact <Term id="int8">INT8</Term> model on the <Term id="npu">NPU</Term>, each call is{" "}
+          {s?.display.npu_int8_vs_cpu_fp32} faster than the original <Term id="fp32">FP32</Term> model on the{" "}
+          <Term id="cpu">CPU</Term>
+          {cached?.display && cached.calls !== null && (
+            <>; the NPU takes longer to start, but once its compiled model is cached it is ahead after {cached.display}{" "}
+            calls</>
+          )}
+          .
+        </>
+      ) : (
+        <>
+          On the <Term id="npu">NPU</Term>, as an <Term id="int8">INT8</Term> model, it runs one call at{" "}
+          {s?.display.npu_int8_vs_cpu_fp32} the speed of the <Term id="fp32">FP32</Term> model on the{" "}
+          <Term id="cpu">CPU</Term>: the model is so small that the fixed{" "}
+          <Term id="per-call-overhead">cost of each NPU call</Term> outweighs its arithmetic.
+          {batchesHelp && <> Only when many windows are processed per call does the NPU pull ahead.</>}
+        </>
+      )}
+    </PlainEnglish>
   );
 }
 
@@ -636,6 +727,7 @@ export default async function ModelPage({ params }: { params: Params }) {
           <span className="text-ink-secondary">/</span>
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">{model.display_name}</h1>
+        <Summary model={model} headline={headline} batch={batch} init={init} />
         <p className="text-ink-secondary">{TASK_LABELS[model.task]}</p>
         <dl className="tabular grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {model.inputs.map((t) => (

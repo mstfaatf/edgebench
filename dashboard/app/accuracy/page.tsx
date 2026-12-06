@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { AccuracyScatter, type ScatterModel } from "@/components/AccuracyScatter";
 import type { ChartSeries } from "@/components/LatencyChart";
+import { PlainEnglish } from "@/components/PlainEnglish";
+import { Term } from "@/components/Term";
 import { cellColor } from "@/lib/colors";
 import {
   CELLS,
@@ -109,7 +111,8 @@ function Takeaways({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaData 
       {int8 && (
         <li>
           INT8 stays within a small margin of FP32 for the image models: on the CPU, INT8 top-1 is{" "}
-          {int8.display.top1_delta} away from FP32, and {verdict(int8)} (McNemar p {int8.display.p_value}).
+          {int8.display.top1_delta} away from FP32, and {verdict(int8)} (<Term id="mcnemar-test">McNemar</Term> p{" "}
+          {int8.display.p_value}).
         </li>
       )}
       {npu && (
@@ -121,7 +124,8 @@ function Takeaways({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaData 
       )}
       {fp16 && (
         <li>
-          NPU FP16, the FP32 model computed in FP16 on the NPU, is {fp16.display.top1_delta} from CPU FP32;{" "}
+          <Term id="npu-fp16">NPU FP16</Term>, the FP32 model computed in FP16 on the NPU, is{" "}
+          {fp16.display.top1_delta} from CPU FP32;{" "}
           {verdict(fp16)}.
         </li>
       )}
@@ -160,8 +164,10 @@ function Scatter({ points, meta, accuracy }: { points: AccuracyVsSpeedData; meta
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        Each point is one model in one configuration: its p50 latency at batch 1 against its top-1 accuracy. Further
-        left is faster, higher is more accurate. Hover a point for the exact values and the 95% confidence interval.
+        Each point is one model in one configuration: its <Term id="p50">p50</Term> latency at batch 1 (on a{" "}
+        <Term id="log-scale">log scale</Term>) against its top-1 accuracy. Further left is faster, higher is more
+        accurate. Hover a point for the exact values and the 95%{" "}
+        <Term id="confidence-interval">confidence interval</Term>.
       </p>
       <AccuracyScatter
         models={models}
@@ -207,10 +213,17 @@ function AccuracyTable({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaD
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        Top-1 accuracy, its 95% confidence interval (Wilson), and the difference from the model’s CPU FP32 top-1 in
-        percentage points. The first four columns are the model files the latency results use (normalization folded
-        into the first convolution); the last two are the INT8 files that expect normalized input. Hover a cell for
-        top-5.
+        Top-1 accuracy, its 95% confidence interval (Wilson), and the difference from the model’s CPU FP32 top-1 in{" "}
+        <Term id="percentage-point">percentage points</Term>. The first four columns are the model files the latency
+        results use (<Term id="folded-normalization">normalization folded</Term> into the first convolution); the
+        last two are the INT8 files that expect normalized input (
+        <Term id="external-normalization">external normalization</Term>). Hover a cell for{" "}
+        <Term id="top-5">top-5</Term>.
+      </p>
+      <p className="text-sm leading-relaxed">
+        All of these accuracies are measured on <Term id="imagenetv2">ImageNetV2</Term>, a test set collected to be
+        harder than the original ImageNet validation images, so they are lower than the figures usually quoted for
+        these models. Compare the configurations with each other, not with published ImageNet numbers.
       </p>
       <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
         <table className={`${TABLE} min-w-[52rem]`}>
@@ -352,11 +365,14 @@ function Autoencoder({
           <div key={model} className="flex flex-col gap-3">
             <p className="text-sm leading-relaxed text-ink-secondary">
               The <ModelLink model={model} meta={meta} /> is an anomaly detector, not a classifier, so it has its own
-              metrics: it flags a window of the {windows?.name} series as anomalous when its reconstruction error is
-              above a threshold, {rule ? (THRESHOLD_RULES[rule] ?? rule) : "chosen on validation data"}. Evaluated on
-              the {windows?.split} split ({windows?.display}). ROC-AUC and PR-AUC rate the error ranking over all
-              thresholds; F1, precision and recall are at the threshold; an event counts as detected when at least one
-              window overlapping it is flagged.
+              metrics (<Term id="anomaly-detection">anomaly detection</Term>): it flags a window of the{" "}
+              <Term id="nab">{windows?.name ?? "NAB"}</Term> series as anomalous when its{" "}
+              <Term id="reconstruction-error">reconstruction error</Term> is above a threshold,{" "}
+              {rule ? (THRESHOLD_RULES[rule] ?? rule) : "chosen on validation data"}. Evaluated on the {windows?.split}{" "}
+              split ({windows?.display}). <Term id="roc-auc">ROC-AUC</Term> and <Term id="pr-auc">PR-AUC</Term> rate
+              the error ranking over all thresholds; <Term id="f1">F1</Term>,{" "}
+              <Term id="precision-metric">precision</Term> and <Term id="recall">recall</Term> are at the threshold;
+              an event counts as detected when at least one window overlapping it is flagged.
             </p>
             {notes.map((n) => (
               <div
@@ -436,7 +452,8 @@ function Autoencoder({
             </div>
             {notes.length > 0 && (
               <p className="text-xs text-ink-secondary">
-                * Higher detection scores from calibration clipping, not from a better model: see the note above.
+                * Higher detection scores from <Term id="calibration">calibration</Term> clipping, not from a better
+                model: see the note above.
               </p>
             )}
           </div>
@@ -455,11 +472,41 @@ export default function AccuracyPage() {
   const headline = getHeadline();
   const images = evaluationSet(accuracy, "classification");
   const speedup = headline.speedup_ranges.find((r) => r.speedup === "npu_int8_vs_cpu_fp32");
+  const int8 = accuracySummary(accuracy, "cpu_int8_vs_cpu_fp32");
+  const npu = accuracySummary(accuracy, "npu_int8_vs_cpu_int8");
+  const significant = accuracy.comparisons.filter((c) => c.significant).length;
 
   return (
     <div className="flex flex-col gap-10">
       <section className="flex max-w-3xl flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Accuracy vs speed</h1>
+        <PlainEnglish>
+          This page checks whether the speed gains cost accuracy.{" "}
+          {int8 && (
+            <>
+              Converting the image models to <Term id="int8">INT8</Term> (<Term id="quantization">quantization</Term>)
+              changes their <Term id="top-1">top-1 accuracy</Term> by {int8.display.top1_delta}
+              {npu && (
+                <>
+                  , and the <Term id="npu">NPU</Term> running the same INT8 file differs from the{" "}
+                  <Term id="cpu">CPU</Term> by {npu.display.top1_delta}
+                </>
+              )}
+              .{" "}
+            </>
+          )}
+          {significant === 0 ? (
+            <>
+              None of the {accuracy.comparisons.length} image-by-image comparisons on this page is{" "}
+              <Term id="statistical-significance">statistically significant</Term>.
+            </>
+          ) : (
+            <>
+              Only {significant} of the {accuracy.comparisons.length} image-by-image comparisons on this page{" "}
+              {significant === 1 ? "is" : "are"} <Term id="statistical-significance">statistically significant</Term>.
+            </>
+          )}
+        </PlainEnglish>
         <p className="leading-relaxed text-ink-secondary">
           Quantizing the image models to INT8 and running them on the NPU makes them much faster
           {speedup && <>: NPU INT8 is {speedup.display} faster than CPU FP32 at batch 1</>}. This page shows what that

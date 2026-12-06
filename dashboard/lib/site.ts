@@ -28,4 +28,5 @@ export const NAV: NavItem[] = [
   { label: "Sustained Load", href: null },
   { label: "Methodology", href: null },
   { label: "Downloads", href: null },
+  { label: "Glossary", href: "/glossary" },
 ];

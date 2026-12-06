@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PlainEnglish } from "@/components/PlainEnglish";
+import { Term } from "@/components/Term";
 import { exact, getHeadline, getMeta, modelSpeedups, shapeText } from "@/lib/data";
 import { TASK_LABELS } from "@/lib/labels";
 
@@ -14,15 +16,31 @@ export const metadata: Metadata = {
 export default function ModelsIndex() {
   const meta = getMeta();
   const headline = getHeadline();
+  const images = meta.models.filter((m) => m.task === "image_classification").length;
+  const detectors = meta.models.filter((m) => m.task === "anomaly_detection").length;
 
   return (
     <div className="flex flex-col gap-8">
       <section className="flex max-w-3xl flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">Models</h1>
+        <PlainEnglish>
+          EdgeBench measures {meta.models.length} <Term id="model">models</Term>: {images}{" "}
+          <Term id="image-classification">image classifiers</Term>, which name what a photo shows
+          {detectors > 0 && (
+            <>
+              , and {detectors === 1 ? "a small autoencoder" : `${detectors} autoencoders`}, which{" "}
+              <Term id="anomaly-detection">{detectors === 1 ? "spots" : "spot"} unusual readings</Term> in a sensor series
+            </>
+          )}
+          . Each model has its own page showing how fast it runs on the CPU and on the NPU, and when the NPU is worth
+          using.
+        </PlainEnglish>
         <p className="leading-relaxed text-ink-secondary">
-          Each model was measured in four configurations: FP32 and INT8 on the CPU, INT8 on the NPU, and the FP32
-          model computed in FP16 on the NPU. Its page shows the latency of each configuration, the batch sizes,
-          session startup and latency spikes.
+          Each model was measured in four configurations: <Term id="fp32">FP32</Term> and{" "}
+          <Term id="int8">INT8</Term> on the <Term id="cpu">CPU</Term>, INT8 on the <Term id="npu">NPU</Term>, and
+          the FP32 model computed in FP16 on the NPU (<Term id="npu-fp16">NPU FP16</Term>). Its page shows the latency
+          of each configuration, the <Term id="batch-size">batch sizes</Term>,{" "}
+          <Term id="session">session</Term> startup and <Term id="latency-spike">latency spikes</Term>.
         </p>
       </section>
 
@@ -63,7 +81,8 @@ export default function ModelsIndex() {
         })}
       </ul>
       <p className="text-xs text-ink-secondary">
-        Input shapes are at batch 1. Speedup = CPU FP32 p50 ÷ NPU INT8 p50 (above 1×: the NPU is faster).
+        Input <Term id="tensor">tensor</Term> shapes are at batch 1. <Term id="speedup">Speedup</Term> = CPU FP32{" "}
+        <Term id="p50">p50</Term> ÷ NPU INT8 p50 (above 1×: the NPU is faster).
       </p>
     </div>
   );

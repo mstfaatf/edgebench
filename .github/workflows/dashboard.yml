@@ -53,6 +53,9 @@ jobs:
       - name: Site data follows its schemas
         run: npm run validate-data
 
+      - name: Glossary ids are unique and every related id exists
+        run: npm run check-glossary
+
       - name: Lint
         run: npm run lint
 
@@ -83,3 +86,9 @@ jobs:
               grep -qF "$name" out/accuracy/index.html || { echo "$name not on out/accuracy/index.html"; exit 1; }
               echo "ok   out/accuracy/index.html ($name)"
             done
+          # The glossary page has an anchor per entry.
+          test -f out/glossary/index.html
+          for id in int8 p50 npu imagenetv2; do
+            grep -qF "id=\"$id\"" out/glossary/index.html || { echo "no #$id on out/glossary/index.html"; exit 1; }
+            echo "ok   out/glossary/index.html#$id"
+          done

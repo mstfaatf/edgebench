@@ -12,7 +12,8 @@
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "validate-data": "node scripts/validate-data.mjs"
+    "validate-data": "node scripts/validate-data.mjs",
+    "check-glossary": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-glossary.mjs"
   },
   "dependencies": {
     "next": "16.5.0",

@@ -1,6 +1,7 @@
 /** Wording shared by pages: labels for the data's identifiers (text, not measurements). */
 
-import type { Cell, ComparisonName, NpuStart, SpeedupName, Task } from "@/lib/data";
+import type { Cell, ComparisonName, Model, NpuStart, SpeedupName, Task } from "@/lib/data";
+import type { GlossaryId } from "@/lib/glossary";
 
 export const TASK_LABELS: Record<Task, string> = {
   image_classification: "Image classifier",
@@ -42,4 +43,17 @@ export const NORMALIZATION_LABELS: Record<"folded" | "external", string> = {
 /** How the autoencoder's anomaly threshold was chosen (the data's threshold_rule). */
 export const THRESHOLD_RULES: Record<string, string> = {
   max_validation_score: "the highest reconstruction error of any window in the anomaly-free validation split",
+};
+
+/** The glossary entry of each model and task. */
+export const MODEL_TERMS: Record<Model, GlossaryId> = {
+  mobilenetv2: "mobilenetv2",
+  resnet18: "resnet-18",
+  efficientnet_lite0: "efficientnet-lite0",
+  conv1d_autoencoder: "conv1d-autoencoder",
+};
+
+export const TASK_TERMS: Record<Task, GlossaryId> = {
+  image_classification: "image-classification",
+  anomaly_detection: "anomaly-detection",
 };
