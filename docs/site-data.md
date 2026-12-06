@@ -120,15 +120,16 @@ preprocessing is excluded ([methodology.md](methodology.md)).
   (`"single"`); the external-normalization INT8 files (`"external"`) are a
   secondary configuration at batch 1 ([methodology.md](methodology.md)).
 
-Every file has `site_data_version` (the version of its own schema: 1.1.0 for
-`headline`, `finalization`, `init`, `spikes` and `meta`, 1.0.0 for the others),
+Every file has `site_data_version` (the version of its own schema: 1.2.0 for
+`spikes`; 1.1.0 for `headline`, `batch`, `finalization`, `init`, `accuracy`,
+`accuracy_vs_speed` and `meta`; 1.0.0 for the others),
 `dataset`, `description` and `source` (the
 SHA256 of `provenance.json` and of the accuracy comparisons file it was built
 from).
 
 The site shows the data as it is: it does not compute, aggregate or round
 values. Where a number needs formatting for display (speedups, percentages,
-call counts), the builder writes the display string next to the value, so the site, the
+call counts, throughputs, accuracies, p-values), the builder writes the display string next to the value, so the site, the
 [results write-up](results.md) and the README use the same text.
 
 ## Datasets
@@ -158,7 +159,11 @@ batch), `throughput_samples_per_s` (1000 x batch / median p50),
 `batch_not_equivalent` (the result warns that this batch size gives different
 predictions than batch 1: NPU INT8 image models at batch 8, see
 [npu.md](npu.md#batch-size-and-int8-outputs)), `batch_rounding_only` (outputs
-differ from batch 1 in the last bits only, predictions equal).
+differ from batch 1 in the last bits only, predictions equal), and `display`
+with the throughput formatted: whole samples per second with thousands
+separators ("103,226"), one decimal below 100 ("79.6").
+
+Version 1.1.0 added `display`.
 
 ### finalization
 
@@ -204,14 +209,50 @@ with `top1_ci95` / `top5_ci95` (Wilson 95 % intervals, `[low, high]`) on
 ImageNetV2 (10,000 images); `detection` null. Anomaly detection: `detection`
 with `roc_auc`, `pr_auc`, `f1`, `precision`, `recall` at the threshold,
 `events_detected` / `events_total`, `threshold_rule`; top-1/top-5 null.
+Classification rows also have `top1_delta_vs_cpu_fp32`: top-1 minus the
+model's CPU FP32 top-1 (the folded FP32 file; the external FP32 file predicts
+the same class on every image), null on the CPU FP32 row. `display` formats a
+row's values: classification `top1`, `top5` ("59.56%"), `top1_ci95`,
+`top5_ci95` ("58.59–60.52%") and `top1_delta_vs_cpu_fp32` ("-0.37 points", null
+on the CPU FP32 row); anomaly detection `roc_auc`, `pr_auc`, `f1`, `precision`,
+`recall` (three decimals) and `events` ("4 of 4").
 `notes[]` carries text the site must show next to the numbers: the autoencoder's
 INT8 detects anomalies better because calibration clipping acts as a range check,
 not because it is a better model ([autoencoder.md](autoencoder.md)).
 
+`evaluation[]`: the dataset of each task, `task`, `name`, `split`, `samples`,
+`unit` (`images` or `windows`) and `display` ("10,000 images").
+
+`comparisons[]`: paired comparisons of two image-classification runs on the
+same images, from the published comparisons file, per model: `comparison`
+(`npu_int8_vs_cpu_int8`, `cpu_int8_vs_cpu_fp32`, `npu_fp16_vs_cpu_fp32`, each
+for the `folded` and the `external` files, and `int8_folded_vs_external` on the
+CPU with `normalization` null), `name` and `question` (as recorded), `a` and `b`
+(accuracy run IDs), `images`, `top1_delta` (top-1 of a minus b),
+`top1_agreement` (share of images with the same top-1 class),
+`only_a_correct` / `only_b_correct`, `test` (`mcnemar_exact`), `p_value`,
+`significant` (p below `significance_level`, 0.05), and `display`: the delta in
+points, the agreement in percent, the p-value ("0.055", "<0.001") and
+`verdict`, the test's result in words ("not significant (McNemar p = 0.367)").
+Display strings format the recorded values, so a p-value of 0.0545 shows as
+"0.055".
+
+`summaries[]`: each comparison on the folded files (the published cells, and
+`int8_folded_vs_external`) over the image models: `models`, `top1_delta_min` /
+`_max`, `p_value_min` / `_max`, `significant_count`, and `display` with both
+ranges ("+0.13 to +0.15 points", "0.225–0.367").
+
+Version 1.1.0 added `top1_delta_vs_cpu_fp32`, `display`, `evaluation`,
+`comparisons`, `summaries` and `significance_level`.
+
 ### accuracy_vs_speed
 
 One point per model and cell (the headline cells): `p50_ms` (headline median),
-`metric` (`top1` for the image models, `roc_auc` for the autoencoder), `value`.
+`metric` (`top1` for the image models, `roc_auc` for the autoencoder), `value`,
+`value_ci95` (the top-1 Wilson interval; null for ROC-AUC), and `display` with
+`value` and `value_ci95` formatted as in `accuracy`.
+
+Version 1.1.0 added `value_ci95` and `display`.
 
 ### variants
 
@@ -242,10 +283,14 @@ the initialization set), `set`, `attempts`, `attempts_flagged` (results with the
 `mean_ms`, `mean_without_spikes_ms` (each `{median, min, max}`), and
 `p50_flagged_vs_unflagged_ratio` (median p50 of the flagged attempts / of the
 others, null unless both exist), and `display` with the medians of
-`spike_rate` ("2.0%") and `mean_shift_ratio` ("+7.3%") as percentages. Spikes move the mean and the high percentiles,
+`spike_rate` ("2.0%") and `mean_shift_ratio` ("+7.3%") as percentages. `main`
+is true for the main configurations: latency set, the published model file and
+the default graph finalization, i.e. the batch-1 cells and the batch sweep
+(false for the initialization set, the external-normalization INT8 files and
+finalization mode 1). Spikes move the mean and the high percentiles,
 not the median: compare `p50_ms` with `mean_ms` and this ratio.
 
-Version 1.1.0 added `display`.
+Version 1.1.0 added `display`; 1.2.0 added `main`.
 
 ### meta
 

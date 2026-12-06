@@ -738,7 +738,7 @@ change (pushes to `main`, pull requests, on demand):
 
 | Job | Runner | What it does |
 |---|---|---|
-| `dashboard (data schemas, lint, typecheck, build)` | `ubuntu-latest`, Node from `dashboard/.nvmrc` | `npm ci` (npm cache keyed by `dashboard/package-lock.json`); checks every file in `dashboard/data/` against its schema in `schemas/site-data/` (`npm run validate-data`); `npm run lint`, `npm run typecheck`, `npm run build` (static export to `dashboard/out/`); checks the exported home page holds the data and that the models index and one page per model in `meta.json` exist and name their model |
+| `dashboard (data schemas, lint, typecheck, build)` | `ubuntu-latest`, Node from `dashboard/.nvmrc` | `npm ci` (npm cache keyed by `dashboard/package-lock.json`); checks every file in `dashboard/data/` against its schema in `schemas/site-data/` (`npm run validate-data`); `npm run lint`, `npm run typecheck`, `npm run build` (static export to `dashboard/out/`); checks the exported home page holds the data and that the models index and one page per model in `meta.json` exist and name their model, and that the accuracy page names every model |
 
 `third_party/` is cached per architecture, keyed by the hash of
 `scripts/fetch_deps.ps1` and `cmake/bundle-pins.json`; `build/_downloads/` is cached keyed by the CMake files.

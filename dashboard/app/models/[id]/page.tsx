@@ -36,6 +36,7 @@ import {
   type ModelInfo,
   type NpuStart,
   type Spread,
+  type SpikeRow,
   type SpikesData,
 } from "@/lib/data";
 import { CELL_DETAILS, NPU_START_LABELS, SPEEDUP_LABELS, TASK_LABELS } from "@/lib/labels";
@@ -185,10 +186,11 @@ function BatchSweep({
   const anyRounding = rows.some((r) => r.batch_rounding_only);
   const series: ChartSeries[] = CELLS.map((cell) => ({ cell, name: cellName(meta, cell) }));
   const groups: ChartGroup[] = sizes.map((size) => {
-    const group: ChartGroup = { label: `Batch ${size}`, markers: {} };
+    const group: ChartGroup = { label: `Batch ${size}`, markers: {}, displays: {} };
     for (const cell of CELLS) {
       const row = batchRow(batch, model.model, cell, size);
       group[cell] = row?.throughput_samples_per_s ?? null;
+      if (row && group.displays) group.displays[cell] = row.display.throughput_samples_per_s;
       if (row?.batch_not_equivalent && group.markers) {
         group.markers[cell] = {
           symbol: NOT_EQUIVALENT,
@@ -246,8 +248,8 @@ function BatchSweep({
                   {exact(r.p50_ms.median)}
                 </td>
                 <td className={`${TD} text-right`}>{exact(r.per_sample_ms)}</td>
-                <td className={`${TD} text-right whitespace-nowrap`}>
-                  {exact(r.throughput_samples_per_s)}
+                <td className={`${TD} text-right whitespace-nowrap`} title={exact(r.throughput_samples_per_s)}>
+                  {r.display.throughput_samples_per_s}
                   <span className="inline-block w-4 text-left">
                     {r.batch_not_equivalent ? ` ${NOT_EQUIVALENT}` : r.batch_rounding_only ? ` ${ROUNDING_ONLY}` : ""}
                   </span>
@@ -406,8 +408,81 @@ function Initialization({ model, init, meta }: { model: ModelInfo; init: InitDat
 
 // ---------------------------------------------------------------- spikes
 
+function SpikeTable({ rows, meta, caption }: { rows: SpikeRow[]; meta: MetaData; caption: string }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
+      <table className={`${TABLE} min-w-[46rem]`}>
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="border-b border-hairline text-left text-ink-secondary">
+            <th scope="col" className={TH}>
+              Configuration
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Batch
+            </th>
+            <th scope="col" className={TH}>
+              Set
+            </th>
+            <th scope="col" className={TH}>
+              Flagged
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Spike rate
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Mean shift
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              p50, ms
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
+              Mean, ms
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.configuration} className="border-b border-hairline last:border-b-0">
+              <th scope="row" className={`${TD} text-left font-medium whitespace-nowrap`}>
+                <Swatch cell={r.cell} />
+                {cellName(meta, r.cell)}
+                <span className="block font-mono text-xs font-normal text-ink-secondary">{r.configuration}</span>
+              </th>
+              <td className={`${TD} text-right`}>{r.batch}</td>
+              <td className={TD}>{r.set}</td>
+              <td className={`${TD} whitespace-nowrap`}>
+                {r.attempts_flagged > 0 ? (
+                  <span className="font-medium">
+                    yes, {r.attempts_flagged} of {r.attempts}
+                  </span>
+                ) : (
+                  <span className="text-ink-secondary">no</span>
+                )}
+              </td>
+              <td className={`${TD} text-right`} title={`range: ${exact(r.spike_rate.min)} to ${exact(r.spike_rate.max)}`}>
+                {r.display.spike_rate}
+              </td>
+              <td
+                className={`${TD} text-right`}
+                title={`range: ${exact(r.mean_shift_ratio.min)} to ${exact(r.mean_shift_ratio.max)}`}
+              >
+                {r.display.mean_shift_ratio}
+              </td>
+              <td className={`${TD} text-right`}>{exact(r.p50_ms.median)}</td>
+              <td className={`${TD} text-right`}>{exact(r.mean_ms.median)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData; meta: MetaData }) {
   const rows = spikeRows(spikes, model.model);
+  const main = rows.filter((r) => r.main);
+  const others = rows.filter((r) => !r.main);
   const flagged = rows.filter((r) => r.attempts_flagged > 0).length;
   return (
     <>
@@ -415,74 +490,24 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
         A spike is a single iteration more than twice its trial’s median and at least 0.25 ms above it. A result is
         flagged when spikes make up more than 2% of its iterations or shift its mean by more than 5%. {flagged} of{" "}
         {rows.length} configurations of this model have at least one flagged repetition. Values are medians over the{" "}
-        {meta.repetitions} repetitions; the initialization set has fewer iterations per trial.
+        {meta.repetitions} repetitions. The table shows the main configurations: the batch-1 cells and the batch sweep.
       </p>
-      <div className="overflow-x-auto rounded-lg border border-hairline bg-surface">
-        <table className={`${TABLE} min-w-[46rem]`}>
-          <caption className="sr-only">Latency spikes of {model.display_name} per configuration</caption>
-          <thead>
-            <tr className="border-b border-hairline text-left text-ink-secondary">
-              <th scope="col" className={TH}>
-                Configuration
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Batch
-              </th>
-              <th scope="col" className={TH}>
-                Set
-              </th>
-              <th scope="col" className={TH}>
-                Flagged
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Spike rate
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Mean shift
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                p50, ms
-              </th>
-              <th scope="col" className={`${TH} text-right`}>
-                Mean, ms
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.configuration} className="border-b border-hairline last:border-b-0">
-                <th scope="row" className={`${TD} text-left font-medium whitespace-nowrap`}>
-                  <Swatch cell={r.cell} />
-                  {cellName(meta, r.cell)}
-                  <span className="block font-mono text-xs font-normal text-ink-secondary">{r.configuration}</span>
-                </th>
-                <td className={`${TD} text-right`}>{r.batch}</td>
-                <td className={TD}>{r.set}</td>
-                <td className={`${TD} whitespace-nowrap`}>
-                  {r.attempts_flagged > 0 ? (
-                    <span className="font-medium">
-                      yes, {r.attempts_flagged} of {r.attempts}
-                    </span>
-                  ) : (
-                    <span className="text-ink-secondary">no</span>
-                  )}
-                </td>
-                <td className={`${TD} text-right`} title={`range: ${exact(r.spike_rate.min)} to ${exact(r.spike_rate.max)}`}>
-                  {r.display.spike_rate}
-                </td>
-                <td
-                  className={`${TD} text-right`}
-                  title={`range: ${exact(r.mean_shift_ratio.min)} to ${exact(r.mean_shift_ratio.max)}`}
-                >
-                  {r.display.mean_shift_ratio}
-                </td>
-                <td className={`${TD} text-right`}>{exact(r.p50_ms.median)}</td>
-                <td className={`${TD} text-right`}>{exact(r.mean_ms.median)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SpikeTable rows={main} meta={meta} caption={`Latency spikes of ${model.display_name}, main configurations`} />
+      {others.length > 0 && (
+        <details className="group flex flex-col gap-3">
+          <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
+            Show all runs ({rows.length})
+          </summary>
+          <p className="mt-3 mb-3 text-sm text-ink-secondary">
+            The other {others.length} runs of this model: session startup timing (the initialization set, with fewer
+            iterations per trial)
+            {others.some((r) => r.set === "latency")
+              ? ", the INT8 files with external normalization, and graph finalization mode 1 at batch 8."
+              : "."}
+          </p>
+          <SpikeTable rows={others} meta={meta} caption={`Latency spikes of ${model.display_name}, other runs`} />
+        </details>
+      )}
       <p className="text-xs leading-relaxed text-ink-secondary">
         Spikes are reported, never removed: they stay in every published statistic and are never used to exclude
         results. They move the mean and the high percentiles, not the median, which is why p50 is the reported
@@ -551,8 +576,8 @@ function Takeaways({
           npuLargest.throughput_samples_per_s > cpuLargest.throughput_samples_per_s && (
             <li>
               Larger batches spread the per-call cost over more samples: at batch {largest}, NPU INT8 processes{" "}
-              {exact(npuLargest.throughput_samples_per_s)} samples/s against{" "}
-              {exact(cpuLargest.throughput_samples_per_s)} for CPU FP32.
+              {npuLargest.display.throughput_samples_per_s} samples/s against{" "}
+              {cpuLargest.display.throughput_samples_per_s} for CPU FP32.
             </li>
           )}
       </ul>

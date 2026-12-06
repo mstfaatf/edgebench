@@ -23,7 +23,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Models", href: "/models" },
-  { label: "Accuracy vs Speed", href: null },
+  { label: "Accuracy vs Speed", href: "/accuracy" },
   { label: "Graph Variants", href: null },
   { label: "Sustained Load", href: null },
   { label: "Methodology", href: null },

@@ -18,11 +18,14 @@ export interface BarMarker {
 
 /**
  * One group of bars (a model, or a batch size), with one value per series
- * (null: not measured) and optional markers on individual bars.
+ * (null: not measured), optional markers on individual bars and optional
+ * display strings the tooltip shows instead of the plotted number.
  */
-export type ChartGroup = { label: string; markers?: Partial<Record<Cell, BarMarker>> } & Partial<
-  Record<Cell, number | null>
->;
+export type ChartGroup = {
+  label: string;
+  markers?: Partial<Record<Cell, BarMarker>>;
+  displays?: Partial<Record<Cell, string>>;
+} & Partial<Record<Cell, number | null>>;
 
 interface Props {
   groups: ChartGroup[];
@@ -74,7 +77,11 @@ function CategoryTick({ x, y, payload }: { x?: number | string; y?: number | str
   );
 }
 
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
+
+/** Axis tick text only ("0.1", "10", "100k"); values themselves are shown as the data gives them. */
 function tickLabel(value: number): string {
+  if (value >= 1000) return compact.format(value);
   return value >= 1 ? String(value) : value.toPrecision(1);
 }
 
@@ -99,7 +106,9 @@ function ChartTooltip({
   unit: string;
 }) {
   if (!active || !payload?.length) return null;
-  const markers = groups.find((g) => g.label === label)?.markers ?? {};
+  const group = groups.find((g) => g.label === label);
+  const markers = group?.markers ?? {};
+  const displays = group?.displays ?? {};
   return (
     <div className="rounded-md border border-hairline bg-surface px-3 py-2 text-sm shadow-md">
       <p className="mb-1 font-medium">{label}</p>
@@ -119,7 +128,7 @@ function ChartTooltip({
                   {s.name}
                 </td>
                 <td className="text-right">
-                  {String(entry.value)} {unit}
+                  {displays[s.cell] ?? String(entry.value)} {unit}
                   {markers[s.cell] && <span className="ml-1">{markers[s.cell]?.symbol}</span>}
                 </td>
               </tr>

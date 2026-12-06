@@ -11,6 +11,8 @@
  * rounds them. Display strings (for example speedups) come from the data too.
  */
 
+import accuracyJson from "@/data/accuracy.json";
+import accuracyVsSpeedJson from "@/data/accuracy_vs_speed.json";
 import batchJson from "@/data/batch.json";
 import finalizationJson from "@/data/finalization.json";
 import headlineJson from "@/data/headline.json";
@@ -84,7 +86,7 @@ export interface HeadlineData extends DatasetHeader<"headline", "1.1.0"> {
   speedup_ranges: SpeedupRange[];
 }
 
-// ---------------------------------------------------------------- batch (schema 1.0.0)
+// ---------------------------------------------------------------- batch (schema 1.1.0)
 
 export interface BatchRow {
   model: Model;
@@ -100,9 +102,10 @@ export interface BatchRow {
   batch_not_equivalent: boolean;
   /** Outputs differ from batch 1 in the last bits only; predictions are equal. */
   batch_rounding_only: boolean;
+  display: { throughput_samples_per_s: string };
 }
 
-export interface BatchData extends DatasetHeader<"batch", "1.0.0"> {
+export interface BatchData extends DatasetHeader<"batch", "1.1.0"> {
   rows: BatchRow[];
 }
 
@@ -171,7 +174,7 @@ export interface InitData extends DatasetHeader<"init", "1.1.0"> {
   break_even: BreakEven[];
 }
 
-// ---------------------------------------------------------------- spikes (schema 1.1.0)
+// ---------------------------------------------------------------- spikes (schema 1.2.0)
 
 export interface SpikeRow {
   model: Model;
@@ -180,6 +183,8 @@ export interface SpikeRow {
   /** Run label; "_init" marks the initialization set. */
   configuration: string;
   set: "latency" | "init";
+  /** A main configuration: the batch-1 cells and the batch sweep (latency set, published file, default finalization). */
+  main: boolean;
   attempts: number;
   /** Attempts whose result carries the latency_spikes_high warning. */
   attempts_flagged: number;
@@ -192,8 +197,141 @@ export interface SpikeRow {
   display: { spike_rate: string; mean_shift_ratio: string };
 }
 
-export interface SpikesData extends DatasetHeader<"spikes", "1.1.0"> {
+export interface SpikesData extends DatasetHeader<"spikes", "1.2.0"> {
   rows: SpikeRow[];
+}
+
+// ---------------------------------------------------------------- accuracy (schema 1.1.0)
+
+export type AccuracyTask = "classification" | "anomaly_detection";
+
+export interface Detection {
+  roc_auc: number;
+  pr_auc: number;
+  f1: number;
+  precision: number;
+  recall: number;
+  events_detected: number;
+  events_total: number;
+  threshold_rule: string;
+}
+
+interface AccuracyRowBase {
+  model: Model;
+  cell: Cell;
+  normalization: Normalization;
+  /** The published accuracy result's run ID. */
+  accuracy_run: string;
+  file: string;
+  dataset: string;
+}
+
+export interface ClassificationRow extends AccuracyRowBase {
+  task: "classification";
+  top1: number;
+  top1_ci95: [number, number];
+  top5: number;
+  top5_ci95: [number, number];
+  /** Top-1 minus the model's CPU FP32 top-1; null on the CPU FP32 row. */
+  top1_delta_vs_cpu_fp32: number | null;
+  detection: null;
+  display: {
+    top1: string;
+    top1_ci95: string;
+    top5: string;
+    top5_ci95: string;
+    top1_delta_vs_cpu_fp32: string | null;
+  };
+}
+
+export interface DetectionRow extends AccuracyRowBase {
+  task: "anomaly_detection";
+  top1: null;
+  top1_ci95: null;
+  top5: null;
+  top5_ci95: null;
+  top1_delta_vs_cpu_fp32: null;
+  detection: Detection;
+  display: { roc_auc: string; pr_auc: string; f1: string; precision: string; recall: string; events: string };
+}
+
+export type AccuracyRow = ClassificationRow | DetectionRow;
+
+export const COMPARISONS = [
+  "npu_int8_vs_cpu_int8",
+  "cpu_int8_vs_cpu_fp32",
+  "npu_fp16_vs_cpu_fp32",
+  "int8_folded_vs_external",
+] as const;
+export type ComparisonName = (typeof COMPARISONS)[number];
+
+/** A paired comparison of two runs on the same images (McNemar's exact test). */
+export interface AccuracyComparison {
+  model: Model;
+  comparison: ComparisonName;
+  /** null: the comparison is between the two normalizations. */
+  normalization: "folded" | "external" | null;
+  name: string;
+  question: string;
+  a: string;
+  b: string;
+  images: number;
+  top1_delta: number;
+  top1_agreement: number;
+  only_a_correct: number;
+  only_b_correct: number;
+  test: "mcnemar_exact";
+  p_value: number;
+  significant: boolean;
+  display: { top1_delta: string; top1_agreement: string; p_value: string; verdict: string };
+}
+
+export interface AccuracySummary {
+  comparison: ComparisonName;
+  normalization: "folded" | null;
+  models: Model[];
+  top1_delta_min: number;
+  top1_delta_max: number;
+  p_value_min: number;
+  p_value_max: number;
+  significant_count: number;
+  display: { top1_delta: string; p_value: string };
+}
+
+export interface EvaluationSet {
+  task: AccuracyTask;
+  name: string;
+  split: string;
+  samples: number;
+  unit: "images" | "windows";
+  display: string;
+}
+
+export interface AccuracyData extends DatasetHeader<"accuracy", "1.1.0"> {
+  rows: AccuracyRow[];
+  evaluation: EvaluationSet[];
+  comparisons: AccuracyComparison[];
+  summaries: AccuracySummary[];
+  significance_level: number;
+  notes: { model: Model; cells: Cell[]; text: string }[];
+}
+
+// ---------------------------------------------------------------- accuracy_vs_speed (schema 1.1.0)
+
+export interface AccuracySpeedPoint {
+  model: Model;
+  cell: Cell;
+  variant: string;
+  /** Batch-1 p50 latency (headline median), ms. */
+  p50_ms: number;
+  metric: "top1" | "roc_auc";
+  value: number;
+  value_ci95: [number, number] | null;
+  display: { value: string; value_ci95: string | null };
+}
+
+export interface AccuracyVsSpeedData extends DatasetHeader<"accuracy_vs_speed", "1.1.0"> {
+  rows: AccuracySpeedPoint[];
 }
 
 // ---------------------------------------------------------------- meta (schema 1.1.0)
@@ -282,7 +420,15 @@ export function getMeta(): MetaData {
 }
 
 export function getBatch(): BatchData {
-  return checked<BatchData>(batchJson, "batch", "1.0.0");
+  return checked<BatchData>(batchJson, "batch", "1.1.0");
+}
+
+export function getAccuracy(): AccuracyData {
+  return checked<AccuracyData>(accuracyJson, "accuracy", "1.1.0");
+}
+
+export function getAccuracyVsSpeed(): AccuracyVsSpeedData {
+  return checked<AccuracyVsSpeedData>(accuracyVsSpeedJson, "accuracy_vs_speed", "1.1.0");
 }
 
 export function getFinalization(): FinalizationData {
@@ -294,7 +440,7 @@ export function getInit(): InitData {
 }
 
 export function getSpikes(): SpikesData {
-  return checked<SpikesData>(spikesJson, "spikes", "1.1.0");
+  return checked<SpikesData>(spikesJson, "spikes", "1.2.0");
 }
 
 // ---------------------------------------------------------------- lookups
@@ -368,4 +514,42 @@ export function finalizationRow(finalization: FinalizationData, model: Model): F
 /** A tensor shape for display ("1 × 3 × 224 × 224"). */
 export function shapeText(shape: number[]): string {
   return shape.join(" × ");
+}
+
+/** The classification accuracy of a model file on a cell (folded or external normalization). */
+export function classificationRow(
+  accuracy: AccuracyData,
+  model: Model,
+  cell: Cell,
+  normalization: Normalization,
+): ClassificationRow | undefined {
+  return accuracy.rows.find(
+    (r): r is ClassificationRow =>
+      r.task === "classification" && r.model === model && r.cell === cell && r.normalization === normalization,
+  );
+}
+
+export function detectionRow(accuracy: AccuracyData, model: Model, cell: Cell): DetectionRow | undefined {
+  return accuracy.rows.find(
+    (r): r is DetectionRow => r.task === "anomaly_detection" && r.model === model && r.cell === cell,
+  );
+}
+
+export function accuracyComparison(
+  accuracy: AccuracyData,
+  model: Model,
+  comparison: ComparisonName,
+  normalization: "folded" | "external" | null,
+): AccuracyComparison | undefined {
+  return accuracy.comparisons.find(
+    (c) => c.model === model && c.comparison === comparison && c.normalization === normalization,
+  );
+}
+
+export function accuracySummary(accuracy: AccuracyData, comparison: ComparisonName): AccuracySummary | undefined {
+  return accuracy.summaries.find((s) => s.comparison === comparison);
+}
+
+export function evaluationSet(accuracy: AccuracyData, task: AccuracyTask): EvaluationSet | undefined {
+  return accuracy.evaluation.find((e) => e.task === task);
 }

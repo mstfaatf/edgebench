@@ -58,14 +58,14 @@ SCHEMA_DIR = REPO_ROOT / "schemas" / "site-data"
 # A dataset's version changes only when its own shape changes.
 DATASET_VERSIONS = {
     "headline": "1.1.0",
-    "batch": "1.0.0",
+    "batch": "1.1.0",
     "finalization": "1.1.0",
     "init": "1.1.0",
-    "accuracy": "1.0.0",
-    "accuracy_vs_speed": "1.0.0",
+    "accuracy": "1.1.0",
+    "accuracy_vs_speed": "1.1.0",
     "variants": "1.0.0",
     "sustained": "1.0.0",
-    "spikes": "1.1.0",
+    "spikes": "1.2.0",
     "meta": "1.1.0",
 }
 # Version of the measurement method the published numbers follow
@@ -253,6 +253,47 @@ def count(value: int) -> str:
     return f"{value:,}"
 
 
+def throughput(value: float) -> str:
+    """A throughput for display: whole units with thousands separators ("103,226"),
+    one decimal below 100 ("79.6")."""
+    return f"{value:.1f}" if value < 100 else f"{round(value):,}"
+
+
+def accuracy_percent(value: float) -> str:
+    """An accuracy ratio as a percentage with two decimals ("59.56%")."""
+    return f"{value * 100:.2f}%"
+
+
+def interval_percent(low: float, high: float) -> str:
+    """A confidence interval of ratios as percentages ("58.59–60.52%")."""
+    return f"{low * 100:.2f}–{high * 100:.2f}%"
+
+
+def points(delta: float) -> str:
+    """A difference of two accuracy ratios in percentage points ("-0.37 points")."""
+    return f"{delta * 100:+.2f} points"
+
+
+def points_span(values: list[float]) -> str:
+    """A range of accuracy differences in points ("+0.13 to +0.15 points")."""
+    return span(values, lambda v: f"{v * 100:+.2f}") + " points"
+
+
+def pvalue(p: float) -> str:
+    """A p-value for display: three decimals, "<0.001" below that ("0.055")."""
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def span(values: list[float], fmt: Callable[[float], str]) -> str:
+    """The range of values for display, each formatted: "a–b", or "a to b" when the
+    formatted values carry a sign; one value when both ends format alike."""
+    lo, hi = fmt(min(values)), fmt(max(values))
+    if lo == hi:
+        return lo
+    signed = lo[0] in "+-" or hi[0] in "+-"
+    return f"{lo} to {hi}" if signed else f"{lo}–{hi}"
+
+
 def model_key(model: str) -> int:
     return MODEL_ORDER.index(model) if model in MODEL_ORDER else len(MODEL_ORDER)
 
@@ -331,6 +372,8 @@ def build_batch(df: pd.DataFrame) -> dict[str, Any]:
             "batch_not_equivalent": bool(flags[0]),
             "batch_rounding_only": bool(g["batch_rounding_only"].all()),
         })
+        rows[-1]["display"] = {"throughput_samples_per_s":
+                               throughput(rows[-1]["throughput_samples_per_s"])}
     return {"rows": rows}
 
 
@@ -438,6 +481,17 @@ def accuracy_rows(accuracy_dir: Path) -> list[dict[str, Any]]:
                 "top5_ci95": [r(m["top5"]["ci95"]["low"]), r(m["top5"]["ci95"]["high"])],
                 "detection": None,
             })
+    base = {row["model"]: row["top1"] for row in rows if row["cell"] == "cpu_fp32"}
+    for row in rows:
+        delta = None if row["cell"] == "cpu_fp32" else r(row["top1"] - base[row["model"]])
+        row["top1_delta_vs_cpu_fp32"] = delta
+        row["display"] = {
+            "top1": accuracy_percent(row["top1"]),
+            "top1_ci95": interval_percent(*row["top1_ci95"]),
+            "top5": accuracy_percent(row["top5"]),
+            "top5_ci95": interval_percent(*row["top5_ci95"]),
+            "top1_delta_vs_cpu_fp32": None if delta is None else points(delta),
+        }
     for model in IMPORTED_MODELS:
         for cell, suffix in ANOMALY_RUNS.items():
             doc = read_json(accuracy_dir / "anomaly" / f"{model}_{suffix}.json")
@@ -448,6 +502,7 @@ def accuracy_rows(accuracy_dir: Path) -> list[dict[str, Any]]:
                 "file": doc["model"]["file"],
                 "dataset": f"{doc['dataset']['name']} (test split, {m['test_windows']} windows)",
                 "top1": None, "top1_ci95": None, "top5": None, "top5_ci95": None,
+                "top1_delta_vs_cpu_fp32": None,
                 "detection": {
                     "roc_auc": r(m["roc_auc"]), "pr_auc": r(m["pr_auc"]),
                     "f1": r(m["at_threshold"]["f1"]),
@@ -458,12 +513,108 @@ def accuracy_rows(accuracy_dir: Path) -> list[dict[str, Any]]:
                     "threshold_rule": doc["threshold"]["rule"],
                 },
             })
+            d = rows[-1]["detection"]
+            rows[-1]["display"] = {
+                **{k: f"{d[k]:.3f}" for k in ("roc_auc", "pr_auc", "f1", "precision", "recall")},
+                "events": f"{d['events_detected']} of {d['events_total']}",
+            }
     return rows
 
 
-def build_accuracy(acc: list[dict[str, Any]]) -> dict[str, Any]:
-    return {"rows": acc, "notes": [{"model": "conv1d_autoencoder", "cells": ["cpu_int8", "npu_int8"],
-                                    "text": AE_INT8_NOTE}]}
+# Paired comparisons the site shows, per image model: (comparison, normalization) ->
+# the comparison's name in the published comparisons file after "<model>: ".
+# normalization None: the comparison is between the two normalizations.
+ACCURACY_COMPARISONS = {
+    ("npu_int8_vs_cpu_int8", "folded"): "NPU INT8 folded vs CPU INT8 folded",
+    ("npu_int8_vs_cpu_int8", "external"): "NPU INT8 vs CPU INT8",
+    ("cpu_int8_vs_cpu_fp32", "folded"): "CPU INT8 folded vs CPU FP32 folded",
+    ("cpu_int8_vs_cpu_fp32", "external"): "CPU INT8 vs CPU FP32",
+    ("npu_fp16_vs_cpu_fp32", "folded"): "NPU FP16 folded vs CPU FP32 folded",
+    ("npu_fp16_vs_cpu_fp32", "external"): "NPU FP16 vs CPU FP32",
+    ("int8_folded_vs_external", None): "CPU INT8 folded vs CPU INT8",
+}
+# Significance level for the McNemar tests' verdicts.
+ALPHA = 0.05
+
+
+def verdict(p: float) -> str:
+    """A McNemar test's result in words ("not significant (McNemar p = 0.367)")."""
+    word = "significant" if p < ALPHA else "not significant"
+    return f"{word} (McNemar p {'< 0.001' if p < 0.001 else '= ' + pvalue(p)})"
+
+
+def accuracy_comparisons(accuracy_dir: Path) -> list[dict[str, Any]]:
+    doc = read_json(accuracy_dir / "comparisons.json")
+    by_name = {c["name"]: c for c in doc["comparisons"]}
+    rows = []
+    for model in sorted(MODELS, key=model_key):
+        for (kind, norm), name in ACCURACY_COMPARISONS.items():
+            c = by_name[f"{model}: {name}"]
+            row = {
+                "model": model, "comparison": kind, "normalization": norm,
+                "name": c["name"], "question": c["question"], "a": c["a"], "b": c["b"],
+                "images": sum(c["counts"].values()),
+                "top1_delta": r(c["top1_delta"]), "top1_agreement": r(c["top1_agreement"]),
+                "only_a_correct": c["counts"]["only_a_correct"],
+                "only_b_correct": c["counts"]["only_b_correct"],
+                "test": doc["test"], "p_value": r(c["p_value"]),
+                "significant": bool(c["p_value"] < ALPHA),
+            }
+            # Display strings format the recorded values, not the rounded ones.
+            row["display"] = {"top1_delta": points(c["top1_delta"]),
+                              "top1_agreement": accuracy_percent(c["top1_agreement"]),
+                              "p_value": pvalue(c["p_value"]),
+                              "verdict": verdict(c["p_value"])}
+            rows.append((row, c))
+    return rows
+
+
+def accuracy_summaries(comparisons: list[tuple[dict[str, Any], dict[str, Any]]]
+                       ) -> list[dict[str, Any]]:
+    """Each comparison over the image models (folded files: the published cells).
+    ``comparisons``: (site row, recorded comparison) pairs."""
+    out = []
+    for kind, norm in ACCURACY_COMPARISONS:
+        if norm == "external":
+            continue
+        group = [(row, c) for row, c in comparisons
+                 if row["comparison"] == kind and row["normalization"] == norm]
+        deltas = [c["top1_delta"] for _, c in group]
+        ps = [c["p_value"] for _, c in group]
+        out.append({
+            "comparison": kind, "normalization": norm,
+            "models": [row["model"] for row, _ in group],
+            "top1_delta_min": r(min(deltas)), "top1_delta_max": r(max(deltas)),
+            "p_value_min": r(min(ps)), "p_value_max": r(max(ps)),
+            "significant_count": sum(row["significant"] for row, _ in group),
+            "display": {"top1_delta": points_span(deltas), "p_value": span(ps, pvalue)},
+        })
+    return out
+
+
+def evaluation_sets(accuracy_dir: Path) -> list[dict[str, Any]]:
+    """The datasets the accuracy rows were evaluated on, with their sample counts."""
+    image = read_json(accuracy_dir / "comparisons.json")["dataset"]
+    anomaly = read_json(accuracy_dir / "anomaly" / "comparisons.json")["dataset"]
+    return [
+        {"task": "classification", "name": image["name"], "split": image["split"],
+         "samples": image["image_count"], "unit": "images",
+         "display": f"{count(image['image_count'])} images"},
+        {"task": "anomaly_detection", "name": anomaly["name"], "split": "test",
+         "samples": anomaly["test_windows"], "unit": "windows",
+         "display": f"{count(anomaly['test_windows'])} windows"},
+    ]
+
+
+def build_accuracy(acc: list[dict[str, Any]], accuracy_dir: Path) -> dict[str, Any]:
+    comparisons = accuracy_comparisons(accuracy_dir)
+    return {"rows": acc,
+            "evaluation": evaluation_sets(accuracy_dir),
+            "comparisons": [row for row, _ in comparisons],
+            "summaries": accuracy_summaries(comparisons),
+            "significance_level": ALPHA,
+            "notes": [{"model": "conv1d_autoencoder", "cells": ["cpu_int8", "npu_int8"],
+                       "text": AE_INT8_NOTE}]}
 
 
 def build_accuracy_vs_speed(df: pd.DataFrame, acc: list[dict[str, Any]]) -> dict[str, Any]:
@@ -473,10 +624,15 @@ def build_accuracy_vs_speed(df: pd.DataFrame, acc: list[dict[str, Any]]) -> dict
         if a["normalization"] == "external" or (a["model"], a["cell"]) not in head:
             continue
         h = head[(a["model"], a["cell"])]
-        metric, value = (("top1", a["top1"]) if a["task"] == "classification"
-                         else ("roc_auc", a["detection"]["roc_auc"]))
+        if a["task"] == "classification":
+            metric, value, ci = "top1", a["top1"], a["top1_ci95"]
+            display = {"value": a["display"]["top1"], "value_ci95": a["display"]["top1_ci95"]}
+        else:
+            metric, value, ci = "roc_auc", a["detection"]["roc_auc"], None
+            display = {"value": a["display"]["roc_auc"], "value_ci95": None}
         rows.append({"model": a["model"], "cell": a["cell"], "variant": h["variant"],
-                     "p50_ms": h["p50_ms"]["median"], "metric": metric, "value": value})
+                     "p50_ms": h["p50_ms"]["median"], "metric": metric, "value": value,
+                     "value_ci95": ci, "display": display})
     return {"rows": rows}
 
 
@@ -523,7 +679,9 @@ def build_spikes(df: pd.DataFrame) -> dict[str, Any]:
     for key, g in groups(df, ["model", "cell", "batch", "configuration"]):
         flagged, clean = g[g["spikes_high"]], g[~g["spikes_high"]]
         rows.append({
-            **key, "set": g["set"].iloc[0], "attempts": int(len(g)),
+            **key, "set": g["set"].iloc[0],
+            "main": bool(len(primary(g)) == len(g)),
+            "attempts": int(len(g)),
             "attempts_flagged": int(len(flagged)),
             "spike_rate": spread(g["spike_rate"]),
             "mean_shift_ratio": spread(g["spike_mean_shift_ratio"]),
@@ -646,7 +804,7 @@ def build_all(latency_dir: Path = LATENCY_DIR,
         "batch": lambda: build_batch(df),
         "finalization": lambda: build_finalization(df),
         "init": lambda: build_init(df),
-        "accuracy": lambda: build_accuracy(acc),
+        "accuracy": lambda: build_accuracy(acc, accuracy_dir),
         "accuracy_vs_speed": lambda: build_accuracy_vs_speed(df, acc),
         "variants": lambda: build_variants(df, acc),
         "sustained": lambda: build_sustained(manifests),

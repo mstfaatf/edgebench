@@ -1,6 +1,509 @@
 {
+ "comparisons": [
+  {
+   "a": "mobilenetv2_int8_folded_npu",
+   "b": "mobilenetv2_int8_folded_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.367",
+    "top1_agreement": "95.38%",
+    "top1_delta": "+0.14 points",
+    "verdict": "not significant (McNemar p = 0.367)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: NPU INT8 folded vs CPU INT8 folded",
+   "normalization": "folded",
+   "only_a_correct": 111,
+   "only_b_correct": 97,
+   "p_value": 0.3674,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9538,
+   "top1_delta": 0.0014
+  },
+  {
+   "a": "mobilenetv2_int8_npu",
+   "b": "mobilenetv2_int8_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.777",
+    "top1_agreement": "95.22%",
+    "top1_delta": "-0.05 points",
+    "verdict": "not significant (McNemar p = 0.777)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: NPU INT8 vs CPU INT8",
+   "normalization": "external",
+   "only_a_correct": 97,
+   "only_b_correct": 102,
+   "p_value": 0.7768,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (external normalization)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9522,
+   "top1_delta": -0.0005
+  },
+  {
+   "a": "mobilenetv2_int8_folded_cpu",
+   "b": "mobilenetv2_fp32_folded_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.055",
+    "top1_agreement": "92.12%",
+    "top1_delta": "-0.37 points",
+    "verdict": "not significant (McNemar p = 0.055)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: CPU INT8 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 157,
+   "only_b_correct": 194,
+   "p_value": 0.0545,
+   "question": "What does INT8 quantization cost (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9212,
+   "top1_delta": -0.0037
+  },
+  {
+   "a": "mobilenetv2_int8_cpu",
+   "b": "mobilenetv2_fp32_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.042",
+    "top1_agreement": "92.24%",
+    "top1_delta": "-0.38 points",
+    "verdict": "significant (McNemar p = 0.042)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: CPU INT8 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 147,
+   "only_b_correct": 185,
+   "p_value": 0.0421,
+   "question": "What does INT8 quantization cost (external normalization)?",
+   "significant": true,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9224,
+   "top1_delta": -0.0038
+  },
+  {
+   "a": "mobilenetv2_fp32_folded_npu_fp16",
+   "b": "mobilenetv2_fp32_folded_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.065",
+    "top1_agreement": "99.68%",
+    "top1_delta": "-0.07 points",
+    "verdict": "not significant (McNemar p = 0.065)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: NPU FP16 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 2,
+   "only_b_correct": 9,
+   "p_value": 0.0654,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file, normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9968,
+   "top1_delta": -0.0007
+  },
+  {
+   "a": "mobilenetv2_fp32_npu_fp16",
+   "b": "mobilenetv2_fp32_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.180",
+    "top1_agreement": "99.65%",
+    "top1_delta": "-0.06 points",
+    "verdict": "not significant (McNemar p = 0.180)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: NPU FP16 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 4,
+   "only_b_correct": 10,
+   "p_value": 0.1796,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9965,
+   "top1_delta": -0.0006
+  },
+  {
+   "a": "mobilenetv2_int8_folded_cpu",
+   "b": "mobilenetv2_int8_cpu",
+   "comparison": "int8_folded_vs_external",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "94.34%",
+    "top1_delta": "+0.01 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: CPU INT8 folded vs CPU INT8",
+   "normalization": null,
+   "only_a_correct": 118,
+   "only_b_correct": 117,
+   "p_value": 1.0,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9434,
+   "top1_delta": 0.0001
+  },
+  {
+   "a": "resnet18_int8_folded_npu",
+   "b": "resnet18_int8_folded_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.225",
+    "top1_agreement": "96.15%",
+    "top1_delta": "+0.15 points",
+    "verdict": "not significant (McNemar p = 0.225)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: NPU INT8 folded vs CPU INT8 folded",
+   "normalization": "folded",
+   "only_a_correct": 74,
+   "only_b_correct": 59,
+   "p_value": 0.2246,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9615,
+   "top1_delta": 0.0015
+  },
+  {
+   "a": "resnet18_int8_npu",
+   "b": "resnet18_int8_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.279",
+    "top1_agreement": "96.26%",
+    "top1_delta": "+0.13 points",
+    "verdict": "not significant (McNemar p = 0.279)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: NPU INT8 vs CPU INT8",
+   "normalization": "external",
+   "only_a_correct": 68,
+   "only_b_correct": 55,
+   "p_value": 0.2792,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (external normalization)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9626,
+   "top1_delta": 0.0013
+  },
+  {
+   "a": "resnet18_int8_folded_cpu",
+   "b": "resnet18_fp32_folded_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.291",
+    "top1_agreement": "94.66%",
+    "top1_delta": "-0.16 points",
+    "verdict": "not significant (McNemar p = 0.291)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: CPU INT8 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 93,
+   "only_b_correct": 109,
+   "p_value": 0.2912,
+   "question": "What does INT8 quantization cost (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9466,
+   "top1_delta": -0.0016
+  },
+  {
+   "a": "resnet18_int8_cpu",
+   "b": "resnet18_fp32_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.163",
+    "top1_agreement": "95.05%",
+    "top1_delta": "-0.20 points",
+    "verdict": "not significant (McNemar p = 0.163)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: CPU INT8 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 83,
+   "only_b_correct": 103,
+   "p_value": 0.1634,
+   "question": "What does INT8 quantization cost (external normalization)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9505,
+   "top1_delta": -0.002
+  },
+  {
+   "a": "resnet18_fp32_folded_npu_fp16",
+   "b": "resnet18_fp32_folded_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "99.82%",
+    "top1_delta": "+0.00 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: NPU FP16 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 3,
+   "only_b_correct": 3,
+   "p_value": 1.0,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file, normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9982,
+   "top1_delta": 0.0
+  },
+  {
+   "a": "resnet18_fp32_npu_fp16",
+   "b": "resnet18_fp32_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "99.89%",
+    "top1_delta": "+0.01 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: NPU FP16 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 3,
+   "only_b_correct": 2,
+   "p_value": 1.0,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9989,
+   "top1_delta": 0.0001
+  },
+  {
+   "a": "resnet18_int8_folded_cpu",
+   "b": "resnet18_int8_cpu",
+   "comparison": "int8_folded_vs_external",
+   "display": {
+    "p_value": "0.825",
+    "top1_agreement": "95.04%",
+    "top1_delta": "+0.04 points",
+    "verdict": "not significant (McNemar p = 0.825)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: CPU INT8 folded vs CPU INT8",
+   "normalization": null,
+   "only_a_correct": 94,
+   "only_b_correct": 90,
+   "p_value": 0.825,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9504,
+   "top1_delta": 0.0004
+  },
+  {
+   "a": "efficientnet_lite0_int8_folded_npu",
+   "b": "efficientnet_lite0_int8_folded_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.287",
+    "top1_agreement": "97.18%",
+    "top1_delta": "+0.13 points",
+    "verdict": "not significant (McNemar p = 0.287)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: NPU INT8 folded vs CPU INT8 folded",
+   "normalization": "folded",
+   "only_a_correct": 70,
+   "only_b_correct": 57,
+   "p_value": 0.2869,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9718,
+   "top1_delta": 0.0013
+  },
+  {
+   "a": "efficientnet_lite0_int8_npu",
+   "b": "efficientnet_lite0_int8_cpu",
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "97.09%",
+    "top1_delta": "+0.01 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: NPU INT8 vs CPU INT8",
+   "normalization": "external",
+   "only_a_correct": 58,
+   "only_b_correct": 57,
+   "p_value": 1.0,
+   "question": "Does the NPU get the same accuracy as the CPU on the same INT8 file (external normalization)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9709,
+   "top1_delta": 0.0001
+  },
+  {
+   "a": "efficientnet_lite0_int8_folded_cpu",
+   "b": "efficientnet_lite0_fp32_folded_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.803",
+    "top1_agreement": "93.95%",
+    "top1_delta": "-0.05 points",
+    "verdict": "not significant (McNemar p = 0.803)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: CPU INT8 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 126,
+   "only_b_correct": 131,
+   "p_value": 0.803,
+   "question": "What does INT8 quantization cost (normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9395,
+   "top1_delta": -0.0005
+  },
+  {
+   "a": "efficientnet_lite0_int8_cpu",
+   "b": "efficientnet_lite0_fp32_cpu",
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.260",
+    "top1_agreement": "94.74%",
+    "top1_delta": "-0.18 points",
+    "verdict": "not significant (McNemar p = 0.260)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: CPU INT8 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 105,
+   "only_b_correct": 123,
+   "p_value": 0.2602,
+   "question": "What does INT8 quantization cost (external normalization)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9474,
+   "top1_delta": -0.0018
+  },
+  {
+   "a": "efficientnet_lite0_fp32_folded_npu_fp16",
+   "b": "efficientnet_lite0_fp32_folded_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "99.80%",
+    "top1_delta": "-0.01 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: NPU FP16 folded vs CPU FP32 folded",
+   "normalization": "folded",
+   "only_a_correct": 5,
+   "only_b_correct": 6,
+   "p_value": 1.0,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file, normalization folded)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.998,
+   "top1_delta": -0.0001
+  },
+  {
+   "a": "efficientnet_lite0_fp32_npu_fp16",
+   "b": "efficientnet_lite0_fp32_cpu",
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "99.74%",
+    "top1_delta": "+0.01 points",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: NPU FP16 vs CPU FP32",
+   "normalization": "external",
+   "only_a_correct": 7,
+   "only_b_correct": 6,
+   "p_value": 1.0,
+   "question": "What does FP16 compute on the NPU cost against FP32 on the CPU (same FP32 file)?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9974,
+   "top1_delta": 0.0001
+  },
+  {
+   "a": "efficientnet_lite0_int8_folded_cpu",
+   "b": "efficientnet_lite0_int8_cpu",
+   "comparison": "int8_folded_vs_external",
+   "display": {
+    "p_value": "0.356",
+    "top1_agreement": "95.95%",
+    "top1_delta": "+0.13 points",
+    "verdict": "not significant (McNemar p = 0.356)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: CPU INT8 folded vs CPU INT8",
+   "normalization": null,
+   "only_a_correct": 91,
+   "only_b_correct": 78,
+   "p_value": 0.356,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9595,
+   "top1_delta": 0.0013
+  }
+ ],
  "dataset": "accuracy",
  "description": "Top-1/top-5 (ImageNetV2) and anomaly detection (NAB) per model and cell.",
+ "evaluation": [
+  {
+   "display": "10,000 images",
+   "name": "ImageNetV2 matched-frequency",
+   "samples": 10000,
+   "split": "eval-full",
+   "task": "classification",
+   "unit": "images"
+  },
+  {
+   "display": "11,230 windows",
+   "name": "NAB machine_temperature_system_failure",
+   "samples": 11230,
+   "split": "test",
+   "task": "anomaly_detection",
+   "unit": "windows"
+  }
+ ],
  "notes": [
   {
    "cells": [
@@ -17,6 +520,13 @@
    "cell": "cpu_fp32",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.56%",
+    "top1_ci95": "58.59–60.52%",
+    "top1_delta_vs_cpu_fp32": null,
+    "top5": "81.89%",
+    "top5_ci95": "81.12–82.63%"
+   },
    "file": "mobilenetv2/mobilenetv2_fp32_folded_b8.onnx",
    "model": "mobilenetv2",
    "normalization": "folded",
@@ -26,6 +536,7 @@
     0.5859,
     0.6052
    ],
+   "top1_delta_vs_cpu_fp32": null,
    "top5": 0.8189,
    "top5_ci95": [
     0.8112,
@@ -37,6 +548,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.19%",
+    "top1_ci95": "58.22–60.15%",
+    "top1_delta_vs_cpu_fp32": "-0.37 points",
+    "top5": "81.83%",
+    "top5_ci95": "81.06–82.57%"
+   },
    "file": "mobilenetv2/mobilenetv2_int8_folded_b8.onnx",
    "model": "mobilenetv2",
    "normalization": "folded",
@@ -46,6 +564,7 @@
     0.5822,
     0.6015
    ],
+   "top1_delta_vs_cpu_fp32": -0.0037,
    "top5": 0.8183,
    "top5_ci95": [
     0.8106,
@@ -57,6 +576,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.33%",
+    "top1_ci95": "58.36–60.29%",
+    "top1_delta_vs_cpu_fp32": "-0.23 points",
+    "top5": "81.72%",
+    "top5_ci95": "80.95–82.47%"
+   },
    "file": "mobilenetv2/mobilenetv2_int8_folded_b4.onnx",
    "model": "mobilenetv2",
    "normalization": "folded",
@@ -66,6 +592,7 @@
     0.5836,
     0.6029
    ],
+   "top1_delta_vs_cpu_fp32": -0.0023,
    "top5": 0.8172,
    "top5_ci95": [
     0.8095,
@@ -77,6 +604,13 @@
    "cell": "npu_fp16",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.49%",
+    "top1_ci95": "58.52–60.45%",
+    "top1_delta_vs_cpu_fp32": "-0.07 points",
+    "top5": "81.92%",
+    "top5_ci95": "81.15–82.66%"
+   },
    "file": "mobilenetv2/mobilenetv2_fp32_folded_b8.onnx",
    "model": "mobilenetv2",
    "normalization": "folded",
@@ -86,6 +620,7 @@
     0.5852,
     0.6045
    ],
+   "top1_delta_vs_cpu_fp32": -0.0007,
    "top5": 0.8192,
    "top5_ci95": [
     0.8115,
@@ -97,6 +632,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.18%",
+    "top1_ci95": "58.21–60.14%",
+    "top1_delta_vs_cpu_fp32": "-0.38 points",
+    "top5": "81.84%",
+    "top5_ci95": "81.07–82.58%"
+   },
    "file": "mobilenetv2/mobilenetv2_int8_b8.onnx",
    "model": "mobilenetv2",
    "normalization": "external",
@@ -106,6 +648,7 @@
     0.5821,
     0.6014
    ],
+   "top1_delta_vs_cpu_fp32": -0.0038,
    "top5": 0.8184,
    "top5_ci95": [
     0.8107,
@@ -117,6 +660,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "59.13%",
+    "top1_ci95": "58.16–60.09%",
+    "top1_delta_vs_cpu_fp32": "-0.43 points",
+    "top5": "81.80%",
+    "top5_ci95": "81.03–82.54%"
+   },
    "file": "mobilenetv2/mobilenetv2_int8_b4.onnx",
    "model": "mobilenetv2",
    "normalization": "external",
@@ -126,6 +676,7 @@
     0.5816,
     0.6009
    ],
+   "top1_delta_vs_cpu_fp32": -0.0043,
    "top5": 0.818,
    "top5_ci95": [
     0.8103,
@@ -137,6 +688,13 @@
    "cell": "cpu_fp32",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.28%",
+    "top1_ci95": "56.31–58.25%",
+    "top1_delta_vs_cpu_fp32": null,
+    "top5": "79.89%",
+    "top5_ci95": "79.09–80.66%"
+   },
    "file": "resnet18/resnet18_fp32_folded_b8.onnx",
    "model": "resnet18",
    "normalization": "folded",
@@ -146,6 +704,7 @@
     0.5631,
     0.5825
    ],
+   "top1_delta_vs_cpu_fp32": null,
    "top5": 0.7989,
    "top5_ci95": [
     0.7909,
@@ -157,6 +716,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.12%",
+    "top1_ci95": "56.15–58.09%",
+    "top1_delta_vs_cpu_fp32": "-0.16 points",
+    "top5": "79.83%",
+    "top5_ci95": "79.03–80.60%"
+   },
    "file": "resnet18/resnet18_int8_folded_b8.onnx",
    "model": "resnet18",
    "normalization": "folded",
@@ -166,6 +732,7 @@
     0.5615,
     0.5809
    ],
+   "top1_delta_vs_cpu_fp32": -0.0016,
    "top5": 0.7983,
    "top5_ci95": [
     0.7903,
@@ -177,6 +744,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.27%",
+    "top1_ci95": "56.30–58.24%",
+    "top1_delta_vs_cpu_fp32": "-0.01 points",
+    "top5": "79.86%",
+    "top5_ci95": "79.06–80.63%"
+   },
    "file": "resnet18/resnet18_int8_folded_b4.onnx",
    "model": "resnet18",
    "normalization": "folded",
@@ -186,6 +760,7 @@
     0.563,
     0.5824
    ],
+   "top1_delta_vs_cpu_fp32": -0.0001,
    "top5": 0.7986,
    "top5_ci95": [
     0.7906,
@@ -197,6 +772,13 @@
    "cell": "npu_fp16",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.28%",
+    "top1_ci95": "56.31–58.25%",
+    "top1_delta_vs_cpu_fp32": "+0.00 points",
+    "top5": "79.89%",
+    "top5_ci95": "79.09–80.66%"
+   },
    "file": "resnet18/resnet18_fp32_folded_b8.onnx",
    "model": "resnet18",
    "normalization": "folded",
@@ -206,6 +788,7 @@
     0.5631,
     0.5825
    ],
+   "top1_delta_vs_cpu_fp32": 0.0,
    "top5": 0.7989,
    "top5_ci95": [
     0.7909,
@@ -217,6 +800,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.08%",
+    "top1_ci95": "56.11–58.05%",
+    "top1_delta_vs_cpu_fp32": "-0.20 points",
+    "top5": "79.85%",
+    "top5_ci95": "79.05–80.62%"
+   },
    "file": "resnet18/resnet18_int8_b8.onnx",
    "model": "resnet18",
    "normalization": "external",
@@ -226,6 +816,7 @@
     0.5611,
     0.5805
    ],
+   "top1_delta_vs_cpu_fp32": -0.002,
    "top5": 0.7985,
    "top5_ci95": [
     0.7905,
@@ -237,6 +828,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "57.21%",
+    "top1_ci95": "56.24–58.18%",
+    "top1_delta_vs_cpu_fp32": "-0.07 points",
+    "top5": "79.81%",
+    "top5_ci95": "79.01–80.59%"
+   },
    "file": "resnet18/resnet18_int8_b4.onnx",
    "model": "resnet18",
    "normalization": "external",
@@ -246,6 +844,7 @@
     0.5624,
     0.5818
    ],
+   "top1_delta_vs_cpu_fp32": -0.0007,
    "top5": 0.7981,
    "top5_ci95": [
     0.7901,
@@ -257,6 +856,13 @@
    "cell": "cpu_fp32",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.77%",
+    "top1_ci95": "61.82–63.71%",
+    "top1_delta_vs_cpu_fp32": null,
+    "top5": "84.02%",
+    "top5_ci95": "83.29–84.73%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_fp32_folded_b8.onnx",
    "model": "efficientnet_lite0",
    "normalization": "folded",
@@ -266,6 +872,7 @@
     0.6182,
     0.6371
    ],
+   "top1_delta_vs_cpu_fp32": null,
    "top5": 0.8402,
    "top5_ci95": [
     0.8329,
@@ -277,6 +884,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.72%",
+    "top1_ci95": "61.77–63.66%",
+    "top1_delta_vs_cpu_fp32": "-0.05 points",
+    "top5": "84.14%",
+    "top5_ci95": "83.41–84.84%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_int8_folded_b8.onnx",
    "model": "efficientnet_lite0",
    "normalization": "folded",
@@ -286,6 +900,7 @@
     0.6177,
     0.6366
    ],
+   "top1_delta_vs_cpu_fp32": -0.0005,
    "top5": 0.8414,
    "top5_ci95": [
     0.8341,
@@ -297,6 +912,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.85%",
+    "top1_ci95": "61.90–63.79%",
+    "top1_delta_vs_cpu_fp32": "+0.08 points",
+    "top5": "84.08%",
+    "top5_ci95": "83.35–84.78%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_int8_folded_b4.onnx",
    "model": "efficientnet_lite0",
    "normalization": "folded",
@@ -306,6 +928,7 @@
     0.619,
     0.6379
    ],
+   "top1_delta_vs_cpu_fp32": 0.0008,
    "top5": 0.8408,
    "top5_ci95": [
     0.8335,
@@ -317,6 +940,13 @@
    "cell": "npu_fp16",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.76%",
+    "top1_ci95": "61.81–63.70%",
+    "top1_delta_vs_cpu_fp32": "-0.01 points",
+    "top5": "84.05%",
+    "top5_ci95": "83.32–84.75%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_fp32_folded_b8.onnx",
    "model": "efficientnet_lite0",
    "normalization": "folded",
@@ -326,6 +956,7 @@
     0.6181,
     0.637
    ],
+   "top1_delta_vs_cpu_fp32": -0.0001,
    "top5": 0.8405,
    "top5_ci95": [
     0.8332,
@@ -337,6 +968,13 @@
    "cell": "cpu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.59%",
+    "top1_ci95": "61.64–63.53%",
+    "top1_delta_vs_cpu_fp32": "-0.18 points",
+    "top5": "84.17%",
+    "top5_ci95": "83.44–84.87%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_int8_b8.onnx",
    "model": "efficientnet_lite0",
    "normalization": "external",
@@ -346,6 +984,7 @@
     0.6164,
     0.6353
    ],
+   "top1_delta_vs_cpu_fp32": -0.0018,
    "top5": 0.8417,
    "top5_ci95": [
     0.8344,
@@ -357,6 +996,13 @@
    "cell": "npu_int8",
    "dataset": "ImageNetV2 matched-frequency (eval-full, 10000 images)",
    "detection": null,
+   "display": {
+    "top1": "62.60%",
+    "top1_ci95": "61.65–63.54%",
+    "top1_delta_vs_cpu_fp32": "-0.17 points",
+    "top5": "84.12%",
+    "top5_ci95": "83.39–84.82%"
+   },
    "file": "efficientnet_lite0/efficientnet_lite0_int8_b4.onnx",
    "model": "efficientnet_lite0",
    "normalization": "external",
@@ -366,6 +1012,7 @@
     0.6165,
     0.6354
    ],
+   "top1_delta_vs_cpu_fp32": -0.0017,
    "top5": 0.8412,
    "top5_ci95": [
     0.8339,
@@ -386,12 +1033,21 @@
     "roc_auc": 0.7088,
     "threshold_rule": "max_validation_score"
    },
+   "display": {
+    "events": "2 of 4",
+    "f1": "0.111",
+    "pr_auc": "0.427",
+    "precision": "0.923",
+    "recall": "0.059",
+    "roc_auc": "0.709"
+   },
    "file": "conv1d_autoencoder/conv1d_autoencoder_fp32_b8.onnx",
    "model": "conv1d_autoencoder",
    "normalization": "single",
    "task": "anomaly_detection",
    "top1": null,
    "top1_ci95": null,
+   "top1_delta_vs_cpu_fp32": null,
    "top5": null,
    "top5_ci95": null
   },
@@ -409,12 +1065,21 @@
     "roc_auc": 0.8129,
     "threshold_rule": "max_validation_score"
    },
+   "display": {
+    "events": "4 of 4",
+    "f1": "0.635",
+    "pr_auc": "0.714",
+    "precision": "0.796",
+    "recall": "0.528",
+    "roc_auc": "0.813"
+   },
    "file": "conv1d_autoencoder/conv1d_autoencoder_int8_b8.onnx",
    "model": "conv1d_autoencoder",
    "normalization": "single",
    "task": "anomaly_detection",
    "top1": null,
    "top1_ci95": null,
+   "top1_delta_vs_cpu_fp32": null,
    "top5": null,
    "top5_ci95": null
   },
@@ -432,12 +1097,21 @@
     "roc_auc": 0.805,
     "threshold_rule": "max_validation_score"
    },
+   "display": {
+    "events": "4 of 4",
+    "f1": "0.637",
+    "pr_auc": "0.706",
+    "precision": "0.796",
+    "recall": "0.531",
+    "roc_auc": "0.805"
+   },
    "file": "conv1d_autoencoder/conv1d_autoencoder_int8_b8.onnx",
    "model": "conv1d_autoencoder",
    "normalization": "single",
    "task": "anomaly_detection",
    "top1": null,
    "top1_ci95": null,
+   "top1_delta_vs_cpu_fp32": null,
    "top5": null,
    "top5_ci95": null
   },
@@ -455,19 +1129,103 @@
     "roc_auc": 0.7132,
     "threshold_rule": "max_validation_score"
    },
+   "display": {
+    "events": "2 of 4",
+    "f1": "0.110",
+    "pr_auc": "0.432",
+    "precision": "0.928",
+    "recall": "0.059",
+    "roc_auc": "0.713"
+   },
    "file": "conv1d_autoencoder/conv1d_autoencoder_fp32_b8.onnx",
    "model": "conv1d_autoencoder",
    "normalization": "single",
    "task": "anomaly_detection",
    "top1": null,
    "top1_ci95": null,
+   "top1_delta_vs_cpu_fp32": null,
    "top5": null,
    "top5_ci95": null
   }
  ],
- "site_data_version": "1.0.0",
+ "significance_level": 0.05,
+ "site_data_version": "1.1.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
- }
+ },
+ "summaries": [
+  {
+   "comparison": "npu_int8_vs_cpu_int8",
+   "display": {
+    "p_value": "0.225–0.367",
+    "top1_delta": "+0.13 to +0.15 points"
+   },
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "normalization": "folded",
+   "p_value_max": 0.3674,
+   "p_value_min": 0.2246,
+   "significant_count": 0,
+   "top1_delta_max": 0.0015,
+   "top1_delta_min": 0.0013
+  },
+  {
+   "comparison": "cpu_int8_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.055–0.803",
+    "top1_delta": "-0.37 to -0.05 points"
+   },
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "normalization": "folded",
+   "p_value_max": 0.803,
+   "p_value_min": 0.0545,
+   "significant_count": 0,
+   "top1_delta_max": -0.0005,
+   "top1_delta_min": -0.0037
+  },
+  {
+   "comparison": "npu_fp16_vs_cpu_fp32",
+   "display": {
+    "p_value": "0.065–1.000",
+    "top1_delta": "-0.07 to +0.00 points"
+   },
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "normalization": "folded",
+   "p_value_max": 1.0,
+   "p_value_min": 0.0654,
+   "significant_count": 0,
+   "top1_delta_max": 0.0,
+   "top1_delta_min": -0.0007
+  },
+  {
+   "comparison": "int8_folded_vs_external",
+   "display": {
+    "p_value": "0.356–1.000",
+    "top1_delta": "+0.01 to +0.13 points"
+   },
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "normalization": null,
+   "p_value_max": 1.0,
+   "p_value_min": 0.356,
+   "significant_count": 0,
+   "top1_delta_max": 0.0013,
+   "top1_delta_min": 0.0001
+  }
+ ]
 }

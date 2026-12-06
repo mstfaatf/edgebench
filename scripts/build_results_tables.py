@@ -97,8 +97,7 @@ def acc(value: float) -> str:
     return f"{value * 100:.2f}"
 
 
-def pvalue(p: float) -> str:
-    return "<0.001" if p < 0.001 else f"{p:.3f}"
+pvalue = bsd.pvalue
 
 
 def count(value: float) -> str:
@@ -115,13 +114,7 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
-def span(values: list[float], fmt: Callable[[float], str]) -> str:
-    """'a-b' over the values, formatted (one value when they agree)."""
-    lo, hi = fmt(min(values)), fmt(max(values))
-    if lo == hi:
-        return lo
-    signed = lo[0] in "+-" or hi[0] in "+-"
-    return f"{lo} to {hi}" if signed else f"{lo}–{hi}"
+span = bsd.span
 
 
 # ---------------------------------------------------------------- data
@@ -268,7 +261,7 @@ def t_batch_throughput(d: Data) -> str:
             by = {r["batch"]: r for r in d.batch if r["model"] == model and r["cell"] == cell}
             cells = []
             for b in (1, 4, 8):
-                text = count(by[b]["throughput_samples_per_s"])
+                text = by[b]["display"]["throughput_samples_per_s"]
                 if by[b]["batch_not_equivalent"]:
                     text += " (a)"
                 elif by[b]["batch_rounding_only"]:
@@ -600,6 +593,10 @@ def throughput_gain(d: Data, model: str, cell: str, batch: int) -> float:
     return by[batch]["throughput_samples_per_s"] / by[1]["throughput_samples_per_s"] - 1
 
 
+def accuracy_summary(d: Data, comparison: str) -> dict[str, Any]:
+    return one(d.accuracy["summaries"], comparison=comparison, normalization="folded")
+
+
 def comparison_values(d: Data, key: str, field: str) -> list[float]:
     return [d.comparisons[f"{m}: {key}"][field] for m in IMAGE_MODELS]
 
@@ -703,14 +700,12 @@ VALUES: dict[str, Callable[[Data], str]] = {
     "fold_effect_default": lambda d: span([fold_effect(d, m)[0] - 1 for m in IMAGE_MODELS], pct),
     "fold_effect_mode1": lambda d: span([fold_effect(d, m)[1] - 1 for m in IMAGE_MODELS], pct),
     # accuracy
-    "npu_vs_cpu_int8_delta": lambda d: span(comparison_values(
-        d, "NPU INT8 folded vs CPU INT8 folded", "top1_delta"),
-        lambda v: f"{v * 100:+.2f}") + " points",
-    "npu_vs_cpu_int8_p": lambda d: span(comparison_values(
-        d, "NPU INT8 folded vs CPU INT8 folded", "p_value"), pvalue),
-    "int8_vs_fp32_delta": lambda d: span(comparison_values(
-        d, "CPU INT8 folded vs CPU FP32 folded", "top1_delta"),
-        lambda v: f"{v * 100:+.2f}") + " points",
+    "npu_vs_cpu_int8_delta": lambda d: accuracy_summary(
+        d, "npu_int8_vs_cpu_int8")["display"]["top1_delta"],
+    "npu_vs_cpu_int8_p": lambda d: accuracy_summary(
+        d, "npu_int8_vs_cpu_int8")["display"]["p_value"],
+    "int8_vs_fp32_delta": lambda d: accuracy_summary(
+        d, "cpu_int8_vs_cpu_fp32")["display"]["top1_delta"],
     "int8_vs_fp32_p_min": lambda d: pvalue(min(comparison_values(
         d, "CPU INT8 folded vs CPU FP32 folded", "p_value"))),
     "ae_npu_cpu_spearman": lambda d: "{:.3f}".format(

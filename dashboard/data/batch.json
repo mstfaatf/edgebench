@@ -8,6 +8,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "270"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 3.7058,
@@ -24,6 +27,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": true,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "329"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 12.1887,
@@ -40,6 +46,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": true,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "318"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 25.2629,
@@ -56,6 +65,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "736"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 1.3923,
@@ -72,6 +84,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "826"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 5.1063,
@@ -88,6 +103,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "860"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 9.5409,
@@ -104,6 +122,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "3,836"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 0.2608,
@@ -120,6 +141,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,690"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 0.8636,
@@ -136,6 +160,9 @@
    "batch_not_equivalent": true,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,540"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 1.7858,
@@ -152,6 +179,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,882"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 0.5323,
@@ -168,6 +198,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,974"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 2.0316,
@@ -184,6 +217,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "2,075"
+   },
    "model": "mobilenetv2",
    "p50_ms": {
     "max": 3.858,
@@ -200,6 +236,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "79.6"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 12.6333,
@@ -216,6 +255,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "79.8"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 51.0384,
@@ -232,6 +274,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "80.5"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 100.6911,
@@ -248,6 +293,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "309"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 3.2411,
@@ -264,6 +312,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "342"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 11.7115,
@@ -280,6 +331,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "344"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 23.2899,
@@ -296,6 +350,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "3,188"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 0.3153,
@@ -312,6 +369,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,147"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 0.9658,
@@ -328,6 +388,9 @@
    "batch_not_equivalent": true,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,250"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 1.893,
@@ -344,6 +407,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,015"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 0.9859,
@@ -360,6 +426,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,204"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 3.3267,
@@ -376,6 +445,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,192"
+   },
    "model": "resnet18",
    "p50_ms": {
     "max": 6.7151,
@@ -392,6 +464,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "171"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 5.8778,
@@ -408,6 +483,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": true,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "196"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 20.4376,
@@ -424,6 +502,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": true,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "191"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 41.8437,
@@ -440,6 +521,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "604"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 1.675,
@@ -456,6 +540,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "668"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 6.0052,
@@ -472,6 +559,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "689"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 11.6562,
@@ -488,6 +578,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "3,409"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 0.2952,
@@ -504,6 +597,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,293"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 0.9514,
@@ -520,6 +616,9 @@
    "batch_not_equivalent": true,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "4,249"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 1.8865,
@@ -536,6 +635,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,553"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 0.6444,
@@ -552,6 +654,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,620"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 2.4787,
@@ -568,6 +673,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "1,608"
+   },
    "model": "efficientnet_lite0",
    "p50_ms": {
     "max": 5.0027,
@@ -584,6 +692,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "26,738"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0382,
@@ -600,6 +711,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "39,409"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.1016,
@@ -616,6 +730,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_fp32",
+   "display": {
+    "throughput_samples_per_s": "45,070"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.1779,
@@ -632,6 +749,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "20,450"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0501,
@@ -648,6 +768,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "29,412"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.1374,
@@ -664,6 +787,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "cpu_int8",
+   "display": {
+    "throughput_samples_per_s": "32,116"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.2491,
@@ -680,6 +806,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "19,960"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0502,
@@ -696,6 +825,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "70,423"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0573,
@@ -712,6 +844,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_int8",
+   "display": {
+    "throughput_samples_per_s": "103,226"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0775,
@@ -728,6 +863,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "19,455"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0515,
@@ -744,6 +882,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "57,720"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.0697,
@@ -760,6 +901,9 @@
    "batch_not_equivalent": false,
    "batch_rounding_only": false,
    "cell": "npu_fp16",
+   "display": {
+    "throughput_samples_per_s": "75,472"
+   },
    "model": "conv1d_autoencoder",
    "p50_ms": {
     "max": 0.1066,
@@ -771,7 +915,7 @@
    "variant": "fp32"
   }
  ],
- "site_data_version": "1.0.0",
+ "site_data_version": "1.1.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"

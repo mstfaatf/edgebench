@@ -161,7 +161,7 @@ median p50 of each batch size):
 | MobileNetV2 | CPU INT8 | 736 | 826 | 860 | +16.9% |
 | MobileNetV2 | NPU INT8 | 3,836 | 4,690 | 4,540 (a) | +18.4% |
 | MobileNetV2 | NPU FP16 | 1,882 | 1,974 | 2,075 | +10.3% |
-| ResNet-18 | CPU FP32 | 80 | 80 | 81 | +1.2% |
+| ResNet-18 | CPU FP32 | 79.6 | 79.8 | 80.5 | +1.2% |
 | ResNet-18 | CPU INT8 | 309 | 342 | 344 | +11.3% |
 | ResNet-18 | NPU INT8 | 3,188 | 4,147 | 4,250 (a) | +33.3% |
 | ResNet-18 | NPU FP16 | 1,015 | 1,204 | 1,192 | +17.4% |

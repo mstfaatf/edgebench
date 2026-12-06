@@ -418,3 +418,102 @@ def test_headline_cells_are_the_published_model_files():
             assert r["variant"].endswith("_folded")
         assert r["attempts"] == 3
         assert (r["accelerator_ms"]["median"] is not None) == r["cell"].startswith("npu")
+
+
+def test_throughput_is_displayed_whole_with_separators_and_one_decimal_below_100():
+    assert bsd.throughput(103225.8065) == "103,226"
+    assert bsd.throughput(4000.0) == "4,000"
+    assert bsd.throughput(100.4) == "100"
+    assert bsd.throughput(79.5779) == "79.6"
+    rows = three(batch=8, cell="npu_int8", p50s=(2.0, 2.0, 2.0))
+    row = bsd.build_batch(frame(rows))["rows"][0]
+    assert row["throughput_samples_per_s"] == 4000.0
+    assert row["display"] == {"throughput_samples_per_s": "4,000"}
+
+
+def test_spikes_mark_the_main_configurations():
+    rows = (three(configuration="m_b1_cpu_fp32_folded")
+            + three(configuration="m_b8_npu_int8_folded", batch=8, cell="npu_int8")
+            + three(configuration="m_b1_cpu_fp32_folded_init", set="init")
+            + three(configuration="m_b1_cpu_int8", cell="cpu_int8", variant="int8",
+                    normalization="external")
+            + three(configuration="m_b8_npu_int8_folded_finalization1", batch=8,
+                    cell="npu_int8", finalization="1"))
+    main = {r["configuration"]: r["main"] for r in bsd.build_spikes(frame(rows))["rows"]}
+    assert main == {"m_b1_cpu_fp32_folded": True, "m_b8_npu_int8_folded": True,
+                    "m_b1_cpu_fp32_folded_init": False, "m_b1_cpu_int8": False,
+                    "m_b8_npu_int8_folded_finalization1": False}
+
+
+def test_accuracy_formatting():
+    assert bsd.accuracy_percent(0.5956) == "59.56%"
+    assert bsd.interval_percent(0.5859, 0.6052) == "58.59–60.52%"
+    assert bsd.points(-0.0037) == "-0.37 points"
+    assert bsd.points(0.0) == "+0.00 points"
+    assert bsd.points_span([0.0013, 0.0015, 0.0014]) == "+0.13 to +0.15 points"
+    assert (bsd.pvalue(0.05452), bsd.pvalue(1.0), bsd.pvalue(2e-117)) == ("0.055", "1.000", "<0.001")
+    assert bsd.verdict(0.0421) == "significant (McNemar p = 0.042)"
+    assert bsd.verdict(0.367) == "not significant (McNemar p = 0.367)"
+    assert bsd.verdict(1e-9) == "significant (McNemar p < 0.001)"
+
+
+def published_accuracy():
+    return bsd.build_accuracy(bsd.accuracy_rows(bsd.ACCURACY_DIR), bsd.ACCURACY_DIR)
+
+
+def test_accuracy_deltas_are_against_the_models_cpu_fp32_row():
+    acc = published_accuracy()
+    rows = [r for r in acc["rows"] if r["task"] == "classification"]
+    base = {r["model"]: r for r in rows if r["cell"] == "cpu_fp32"}
+    for r in rows:
+        if r["cell"] == "cpu_fp32":
+            assert r["top1_delta_vs_cpu_fp32"] is None
+            assert r["display"]["top1_delta_vs_cpu_fp32"] is None
+        else:
+            assert r["top1_delta_vs_cpu_fp32"] == bsd.r(r["top1"] - base[r["model"]]["top1"])
+    mnv2_int8 = next(r for r in rows if r["model"] == "mobilenetv2" and r["cell"] == "cpu_int8"
+                     and r["normalization"] == "folded")
+    assert mnv2_int8["display"] == {"top1": "59.19%", "top1_ci95": "58.22–60.15%",
+                                    "top5": "81.83%", "top5_ci95": "81.06–82.57%",
+                                    "top1_delta_vs_cpu_fp32": "-0.37 points"}
+    ae = [r for r in acc["rows"] if r["task"] == "anomaly_detection"]
+    assert {r["display"]["events"] for r in ae} == {"2 of 4", "4 of 4"}
+    assert all(r["top1_delta_vs_cpu_fp32"] is None for r in ae)
+    assert [e["display"] for e in acc["evaluation"]] == ["10,000 images", "11,230 windows"]
+
+
+def test_accuracy_comparisons_and_summaries_follow_the_published_comparisons():
+    acc = published_accuracy()
+    recorded = {c["name"]: c for c in bsd.read_json(bsd.ACCURACY_DIR / "comparisons.json")
+                ["comparisons"]}
+    assert len(acc["comparisons"]) == 3 * len(bsd.ACCURACY_COMPARISONS)
+    for c in acc["comparisons"]:
+        src = recorded[c["name"]]
+        assert c["p_value"] == bsd.r(src["p_value"])
+        assert c["significant"] == (src["p_value"] < acc["significance_level"])
+        assert c["images"] == 10000
+    by = {(c["model"], c["comparison"], c["normalization"]): c for c in acc["comparisons"]}
+    # The one significant difference: MobileNetV2, INT8 against FP32, external files.
+    assert [k for k, c in by.items() if c["significant"]] == [
+        ("mobilenetv2", "cpu_int8_vs_cpu_fp32", "external")]
+    assert by[("mobilenetv2", "cpu_int8_vs_cpu_fp32", "folded")]["display"]["p_value"] == "0.055"
+    summary = {(s["comparison"], s["normalization"]): s for s in acc["summaries"]}
+    npu = summary[("npu_int8_vs_cpu_int8", "folded")]
+    assert npu["significant_count"] == 0
+    assert npu["display"] == {"top1_delta": "+0.13 to +0.15 points", "p_value": "0.225–0.367"}
+    assert ("npu_int8_vs_cpu_int8", "external") not in summary
+
+
+def test_accuracy_vs_speed_points_carry_the_accuracy_display_strings():
+    data = json.loads((bsd.DEFAULT_OUTPUT / "accuracy_vs_speed.json").read_text(encoding="utf-8"))
+    acc = json.loads((bsd.DEFAULT_OUTPUT / "accuracy.json").read_text(encoding="utf-8"))
+    by = {(r["model"], r["cell"]): r for r in acc["rows"] if r["normalization"] != "external"}
+    assert len(data["rows"]) == 16
+    for p in data["rows"]:
+        a = by[(p["model"], p["cell"])]
+        if p["metric"] == "top1":
+            assert p["display"] == {"value": a["display"]["top1"],
+                                    "value_ci95": a["display"]["top1_ci95"]}
+            assert p["value_ci95"] == a["top1_ci95"]
+        else:
+            assert p["display"] == {"value": a["display"]["roc_auc"], "value_ci95": None}

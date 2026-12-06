@@ -76,3 +76,10 @@ jobs:
               grep -qF "$name" "out/models/$id/index.html" || { echo "$name not on out/models/$id/index.html"; exit 1; }
               echo "ok   out/models/$id/index.html ($name)"
             done
+          # The accuracy page names every model in the data.
+          test -f out/accuracy/index.html
+          node -e 'for (const m of require("./data/meta.json").models) console.log(m.display_name)' |
+            while IFS= read -r name; do
+              grep -qF "$name" out/accuracy/index.html || { echo "$name not on out/accuracy/index.html"; exit 1; }
+              echo "ok   out/accuracy/index.html ($name)"
+            done
