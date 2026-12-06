@@ -963,6 +963,174 @@ const ENTRIES = [
       "verified cool when it started. Only publishable runs appear on this site.",
     related: ["thermal-recovery", "repetition"],
   },
+  {
+    id: "pre-flight-gate",
+    term: "Pre-flight gate",
+    group: "variants",
+    short: "The checks a benchmark suite must pass before its first run: power, sleep, idle machine, health and thermal state.",
+    long:
+      "The gate checks that the laptop is on AC power in its best-performance mode, will not go to sleep during the " +
+      "suite, has no other program using the NPU and is idle, that the benchmark's own health check passes, and " +
+      "that a short thermal probe gives a baseline. If a check fails, the suite stops before measuring anything. " +
+      "Every check and what it measured is recorded in the suite's manifest.",
+    related: ["publishable", "thermal-probe", "thermal-recovery"],
+  },
+  {
+    id: "balanced-latin-square",
+    term: "Balanced Latin square",
+    group: "measurements",
+    short: "A run order in which every configuration goes first equally often and follows every other equally often.",
+    long:
+      "If configurations always ran in the same order, the same one would always pay for a cold start and the same " +
+      "one would always follow the same neighbour. In a balanced Latin square each round uses a different order, so " +
+      "over a full cycle of rounds no configuration is favoured by its position. The order depends only on the " +
+      "configuration list, not on a random seed, so it can be repeated exactly.",
+    related: ["repetition", "trial"],
+  },
+  {
+    id: "provenance",
+    term: "Provenance",
+    group: "measurements",
+    short: "The record of where each published result came from: which run, which attempt, and a fingerprint of every file.",
+    long:
+      "For every published configuration, the provenance file lists the three attempts that were published, the " +
+      "suite and run each came from, where the original files were, and the SHA-256 of each file. A reader can " +
+      "check any published file against that record.",
+    related: ["sha-256", "publishable"],
+  },
+  {
+    id: "sha-256",
+    term: "SHA-256",
+    aliases: ["SHA256", "checksum"],
+    group: "measurements",
+    short: "A fingerprint of a file's contents: if even one byte changes, the fingerprint changes.",
+    long:
+      "EdgeBench records the SHA-256 of every model file, result file and latency file it uses, so a file can be " +
+      "checked against the record and a changed file is noticed. It is also used to name things that must not " +
+      "depend on a name, such as a run's identity.",
+    related: ["provenance"],
+  },
+  {
+    id: "bit-identical",
+    term: "Bit-identical",
+    group: "models",
+    short: "Two outputs that match in every byte, not merely close to each other.",
+    long:
+      "The C++ benchmark and the Python reference run the same model file with the same ONNX Runtime version and " +
+      "settings, and their outputs are compared byte for byte, with no tolerance. This shows the benchmark computes " +
+      "exactly what the reference computes, so accuracy measured in Python holds for it too.",
+    related: ["onnx-runtime", "batch-equivalence"],
+  },
+  {
+    id: "strict-mode",
+    term: "Strict mode",
+    group: "hardware",
+    short: "An NPU setting that makes session creation fail instead of silently running part of the model on the CPU.",
+    long:
+      "Without it, a model that has an operation the NPU cannot run would still work, with that part quietly on the " +
+      "CPU, and the timing would mix the two devices. In strict mode such a model is refused, so every NPU number " +
+      "is a measurement of the NPU alone.",
+    related: ["npu", "execution-provider", "qnn"],
+  },
+  {
+    id: "iobinding",
+    term: "IoBinding",
+    group: "measurements",
+    short: "An ONNX Runtime feature that sets up input and output buffers once, so the timed call does not allocate them.",
+    long:
+      "The benchmark's default timed call uses buffers bound before the first iteration. The measured time then " +
+      "covers running the model, not creating tensors for every call. Plain calls are available and give the same " +
+      "outputs.",
+    related: ["onnx-runtime", "per-call-overhead"],
+  },
+  {
+    id: "pytorch",
+    term: "PyTorch",
+    aliases: ["torch", "torchvision", "timm"],
+    group: "hardware",
+    short: "A Python machine-learning library; here it loads the pretrained image models and exports them to ONNX.",
+    long:
+      "The three image models come as PyTorch models (from torchvision and timm). EdgeBench loads their published " +
+      "weights, checks the weight files by SHA-256, exports each model to ONNX with fixed input shapes and compares " +
+      "the exported model's outputs with PyTorch's.",
+    related: ["onnx", "model"],
+  },
+  {
+    id: "tensorflow-keras",
+    term: "TensorFlow and Keras",
+    aliases: ["TensorFlow", "Keras", "tf2onnx"],
+    group: "hardware",
+    short: "A machine-learning library and its model-building interface; here they train the autoencoder, in Google Colab.",
+    long:
+      "TensorFlow has no native build for Windows on Arm, so the autoencoder is trained in a notebook in Google " +
+      "Colab and exported to ONNX there with a converter called tf2onnx. Only the exported files come back to this " +
+      "repository; TensorFlow is never installed on the benchmark machine.",
+    related: ["conv1d-autoencoder", "onnx"],
+  },
+  {
+    id: "numpy",
+    term: "NumPy",
+    group: "hardware",
+    short: "A Python library for fast arithmetic on arrays; here it prepares inputs, calibration data and reference outputs.",
+    long:
+      "Image preprocessing, the time-series windows, the INT8 calibration data and the saved reference outputs are " +
+      "all NumPy arrays. The reference outputs are what the C++ benchmark's results are compared with, byte for byte.",
+    related: ["bit-identical", "calibration"],
+  },
+  {
+    id: "pandas",
+    term: "pandas",
+    group: "hardware",
+    short: "A Python library for tables of data; here it combines the published results into the website's data files.",
+    long:
+      "One script reads the published result files, groups them by configuration, takes medians over the repeated " +
+      "runs and writes the data files the website shows. The website does not calculate anything itself.",
+    related: ["json-schema", "repetition"],
+  },
+  {
+    id: "cmake",
+    term: "CMake",
+    group: "hardware",
+    short: "A build tool that describes the C++ project once and generates the files a compiler needs.",
+    long:
+      "The benchmark engine is a C++ program. CMake builds it for Windows on Arm, and for ordinary 64-bit Windows " +
+      "as a CPU-only build so the tests can also run on standard hosted machines.",
+    related: ["continuous-integration"],
+  },
+  {
+    id: "continuous-integration",
+    term: "Continuous integration (CI)",
+    aliases: ["CI", "GitHub Actions"],
+    group: "hardware",
+    short: "Automatic checks that run on every change pushed to the repository, here with GitHub Actions.",
+    long:
+      "Each push builds the engine, runs its tests, validates the published results against their schemas and " +
+      "rebuilds the website's data and the results tables to confirm they match what is committed. A change that " +
+      "breaks any of this shows up as a failed run.",
+    related: ["json-schema", "cmake"],
+  },
+  {
+    id: "json-schema",
+    term: "JSON schema",
+    aliases: ["results schema", "schema"],
+    group: "hardware",
+    short: "A machine-readable description of what a JSON file must contain, used to reject files with a missing or wrong field.",
+    long:
+      "Every result file, suite manifest and site data file is checked against a schema with a version number. " +
+      "Once a version is frozen it is never changed; a change in shape means a new version, and older files still " +
+      "validate against the version they were written for.",
+    related: ["provenance", "continuous-integration"],
+  },
+  {
+    id: "static-export",
+    term: "Static export",
+    group: "hardware",
+    short: "A website built ahead of time into plain HTML, CSS and JavaScript files, with no server computing pages.",
+    long:
+      "The website is generated once from the data files and can be served by any static file host. Because the " +
+      "data is fixed at build time, a page can only show what the data files contain.",
+    related: ["json-schema"],
+  },
 ] as const satisfies readonly EntryShape[];
 
 export type GlossaryId = (typeof ENTRIES)[number]["id"];

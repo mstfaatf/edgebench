@@ -19,7 +19,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
       className={
         vertical
           ? "flex flex-col text-base"
-          : "flex flex-wrap gap-x-4 gap-y-1 text-sm xl:gap-x-5"
+          : "flex flex-wrap gap-x-3 gap-y-1 text-sm xl:gap-x-5"
       }
     >
       {items.map((item) => {

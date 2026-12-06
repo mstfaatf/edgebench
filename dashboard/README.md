@@ -34,8 +34,10 @@ Code layout:
 | `lib/site.ts` | Repository link, dataset tag, navigation. |
 | `lib/glossary.ts` | The glossary: one plain-language definition per term (`id`, `term`, `aliases`, `group`, `short`, `long`, optional `analogy` and `related` ids). Definitions follow the docs and hold no measurements. An unknown `related` id is a type error; duplicate ids or terms fail the build and `npm run check-glossary`. |
 | `components/` | Shared components: the grouped bar chart used for latency and throughput, the per-window latency lines of the sustained-load page (`SustainedChart.tsx`), a paired bar chart (`PairedBarChart.tsx`: two values per category in one configuration's color, outlined against solid, on a linear axis), the accuracy-against-latency scatter plot, the "In plain English" summary box, the "CPU or NPU? When each one wins" verdict (`Verdict.tsx`, shown on the home page and the Start here page; every number is a display string from the data), the main navigation (`SiteNav.tsx`: an inline list from 768 px up, below that a menu button whose panel takes focus and closes on Escape, a click outside, focus leaving it or a page change), and `<Term id="...">`, which underlines a glossary term in running text and opens its short definition (click, tap, Enter or Space; Escape or a click outside closes it) with a link to the glossary. `id` must be a glossary id, so an unknown term is a type error. |
-| `app/` | Pages and the shared layout: the home page (`page.tsx`), the Start here walkthrough (`start/page.tsx`), the models index (`models/page.tsx`), one page per model (`models/[id]/page.tsx`), accuracy against speed (`accuracy/page.tsx`), graph variants (`variants/page.tsx`: folded against external normalization and graph finalization mode 1), sustained load (`sustained/page.tsx`) and the glossary (`glossary/page.tsx`, one anchor per entry, e.g. `/glossary#int8`). |
+| `app/` | Pages and the shared layout: the home page (`page.tsx`), the Start here walkthrough (`start/page.tsx`), the models index (`models/page.tsx`), one page per model (`models/[id]/page.tsx`), accuracy against speed (`accuracy/page.tsx`), graph variants (`variants/page.tsx`: folded against external normalization and graph finalization mode 1), sustained load (`sustained/page.tsx`) the methodology (`methodology/page.tsx`), how it is built (`how-its-built/page.tsx`: the pipeline diagram and the tools with their source files) and the glossary (`glossary/page.tsx`, one anchor per entry, e.g. `/glossary#int8`). |
 | `scripts/validate-data.mjs` | Checks every file in `data/` against its schema. |
+| `lib/source-links.ts` | Every repository file and documentation page (with anchor) the site links to, by key. Pages refer to keys, never to written paths. |
+| `scripts/check-source-links.mjs` | Fails if a linked file or directory does not exist, a documentation anchor is not a heading of its page, or a key is unused. Needs Node 22.18 or later. |
 | `scripts/check-glossary.mjs` | Checks the glossary (unique ids and terms, every `related` id exists, no empty group) and prints the entries per group. Needs Node 22.18 or later, which runs `lib/glossary.ts` directly. |
 
 ## Running locally
@@ -54,6 +56,7 @@ Checks (CI runs all of them, see `.github/workflows/dashboard.yml`):
 ```powershell
 npm run validate-data     # data/ against schemas/site-data/
 npm run check-glossary    # lib/glossary.ts
+npm run check-source-links  # lib/source-links.ts against the repository
 npm run lint              # ESLint with Next.js's rules
 npm run typecheck         # tsc --noEmit
 npm run build

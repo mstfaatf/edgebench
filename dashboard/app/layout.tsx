@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 function Header() {
   return (
     <header className="relative border-b border-hairline bg-surface">
-      <div className="mx-auto flex max-w-6xl items-center gap-x-6 gap-y-2 px-4 py-4 lg:gap-x-8">
+      <div className="mx-auto flex max-w-6xl items-center gap-x-6 gap-y-2 px-4 py-4 lg:gap-x-6 xl:gap-x-8">
         <Link href="/" className="shrink-0 text-lg font-semibold tracking-tight">
           EdgeBench
         </Link>
@@ -47,6 +47,14 @@ function Footer() {
           <a href={DATASET_TAG_URL} className="font-mono text-accent underline-offset-2 hover:underline">
             {DATASET_TAG}
           </a>{" "}
+          ·{" "}
+          <Link href="/methodology/" className="text-accent underline-offset-2 hover:underline">
+            Methodology
+          </Link>{" "}
+          ·{" "}
+          <Link href="/how-its-built/" className="text-accent underline-offset-2 hover:underline">
+            How it’s built
+          </Link>{" "}
           · Source code and data on{" "}
           <a href={REPO_URL} className="text-accent underline-offset-2 hover:underline">
             GitHub

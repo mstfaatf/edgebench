@@ -27,7 +27,8 @@ export const NAV: NavItem[] = [
   { label: "Accuracy vs Speed", href: "/accuracy" },
   { label: "Graph Variants", href: "/variants" },
   { label: "Sustained Load", href: "/sustained" },
-  { label: "Methodology", href: null },
+  { label: "Methodology", href: "/methodology" },
+  { label: "How it’s built", href: "/how-its-built" },
   { label: "Downloads", href: null },
   { label: "Glossary", href: "/glossary" },
 ];

@@ -56,6 +56,9 @@ jobs:
       - name: Glossary ids are unique and every related id exists
         run: npm run check-glossary
 
+      - name: Linked repository files and documentation anchors exist
+        run: npm run check-source-links
+
       - name: Lint
         run: npm run lint
 
@@ -123,3 +126,15 @@ jobs:
             echo "pages above still say the Sustained Load page is coming soon"; exit 1
           fi
           echo "ok   no page says the Sustained Load page is coming soon"
+          # The methodology and how-it's-built pages exist; the second names the tools of the pipeline, and no page
+          # still calls the methodology page coming soon.
+          test -f out/methodology/index.html
+          test -f out/how-its-built/index.html
+          for tool in PyTorch TensorFlow NumPy pandas "ONNX Runtime" QNN; do
+            grep -qF "$tool" out/how-its-built/index.html || { echo "$tool not on out/how-its-built/index.html"; exit 1; }
+            echo "ok   out/how-its-built/index.html ($tool)"
+          done
+          if grep -rlF "Methodology page (coming soon)" out; then
+            echo "pages above still say the Methodology page is coming soon"; exit 1
+          fi
+          echo "ok   no page says the Methodology page is coming soon"

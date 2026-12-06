@@ -345,7 +345,13 @@ export default function StartHere() {
           </li>
           <li>Starting a session (loading and preparing the model) is measured separately from running it.</li>
         </ul>
-        <p className="text-sm text-ink-secondary">Methodology page (coming soon).</p>
+        <p className="text-sm text-ink-secondary">
+          Full method, checks and limitations:{" "}
+          <Link href="/methodology/#timed" className="text-accent hover:underline">
+            Methodology page
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section id="results" step={6} title="Results at a glance">

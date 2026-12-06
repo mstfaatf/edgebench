@@ -258,7 +258,13 @@ export default function SustainedPage() {
             </li>
           )}
         </ul>
-        <p className="text-sm text-ink-secondary">Methodology page (coming soon).</p>
+        <p className="text-sm text-ink-secondary">
+          More on the thermal checks:{" "}
+          <Link href="/methodology/#heat" className="text-accent hover:underline">
+            Methodology page
+          </Link>
+          .
+        </p>
       </Section>
 
       <Section id="meaning" title="What it means">
