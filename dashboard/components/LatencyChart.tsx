@@ -64,7 +64,7 @@ function labelLines(label: string): string[] {
   });
 }
 
-function CategoryTick({ x, y, payload }: { x?: number | string; y?: number | string; payload?: { value?: string } }) {
+export function CategoryTick({ x, y, payload }: { x?: number | string; y?: number | string; payload?: { value?: string } }) {
   const lines = labelLines(String(payload?.value ?? ""));
   return (
     <text x={Number(x)} y={Number(y)} textAnchor="middle" fill="var(--ink-secondary)" fontSize={12}>

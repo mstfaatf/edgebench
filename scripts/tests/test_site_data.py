@@ -578,3 +578,98 @@ def test_accuracy_vs_speed_points_carry_the_accuracy_display_strings():
             assert p["value_ci95"] == a["top1_ci95"]
         else:
             assert p["display"] == {"value": a["display"]["roc_auc"], "value_ci95": None}
+
+
+def external_run(model, mode1, p50, accelerator):
+    return {"model_file": f"{model}_int8_b8.onnx", "model_sha256": "a" * 64,
+            "ep_options": ({"htp_performance_mode": "burst",
+                            "htp_graph_finalization_optimization_mode": "1"} if mode1
+                           else {"htp_performance_mode": "burst"}),
+            "p50_ms": p50, "accelerator_ms": accelerator, "trials": 3, "measured_iterations": 100,
+            "timestamp_utc": "2026-11-27T00:00:00.000Z", "sha256": "b" * 64}
+
+
+def test_external_finalization_gives_the_folded_against_external_2x2(tmp_path):
+    rows = (three(model="resnet18", batch=8, cell="npu_int8", variant="int8_folded",
+                  p50s=(1.8, 1.8, 1.8), accelerator_ms=1.6)
+            + three(model="resnet18", batch=8, cell="npu_int8", variant="int8_folded",
+                    finalization="1", p50s=(2.7, 2.7, 2.7), accelerator_ms=2.5))
+    findings = tmp_path / "findings.json"
+    findings.write_text(json.dumps({"description": "earlier runs", "results": [
+        external_run("resnet18", False, 2.0, 2.0), external_run("resnet18", True, 2.5, 2.5)]}),
+        encoding="utf-8")
+    data = bsd.with_external_finalization(bsd.build_finalization(frame(rows)), findings)
+    assert data["cost_range"]["display"] == "+50.0%"
+    ext = data["external"]
+    assert ext["published"] is False and ext["source_sha256"] == bsd.sha256_file(findings)
+    assert ext["rows"][0]["display"] == {"cost_ratio": "+25.0%",
+                                         "accelerator_cost_ratio": "+25.0%"}
+    effect = ext["fold_effect"][0]
+    # Folding speeds up the default graph (-20% accelerator), not the mode-1 graph (0%).
+    assert effect["display"] == {"default_p50": "-10.0%", "default_accelerator": "-20.0%",
+                                 "mode_1_p50": "+8.0%", "mode_1_accelerator": "0.0%"}
+    assert ext["fold_effect_ranges"]["display"]["default_accelerator"] == "-20.0%"
+    findings.write_text(json.dumps({"description": "", "results": [
+        external_run("resnet18", False, 2.0, 2.0)]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="one default and one mode-1"):
+        bsd.with_external_finalization(bsd.build_finalization(frame(rows)), findings)
+
+
+def test_published_fold_effect_matches_the_results_write_up():
+    data = json.loads((bsd.DEFAULT_OUTPUT / "finalization.json").read_text(encoding="utf-8"))
+    ranges = data["external"]["fold_effect_ranges"]["display"]
+    assert ranges["default_accelerator"] == "-12.6% to -8.5%"
+    assert ranges["mode_1_accelerator"] == "-2.6% to +7.0%"
+    assert [r["model"] for r in data["external"]["rows"]] == list(bsd.IMAGE_CLASSIFICATION_MODELS)
+
+
+def test_variants_display_the_folded_against_external_change():
+    rows = []
+    for cell, ext, fold in (("cpu_int8", 1.0, 1.02), ("npu_int8", 0.30, 0.26)):
+        for norm, variant, p50 in (("external", "int8", ext), ("folded", "int8_folded", fold)):
+            rows += three(cell=cell, normalization=norm, variant=variant, p50s=(p50,) * 3,
+                          accelerator_ms=None if cell == "cpu_int8" else p50 - 0.03)
+    data = bsd.build_variants(frame(rows), [], bsd.ACCURACY_DIR)
+    by = {r["cell"]: r for r in data["rows"]}
+    assert by["cpu_int8"]["display"]["p50_change"] == "+2.0%"
+    assert by["cpu_int8"]["display"]["accelerator_change"] is None
+    assert by["npu_int8"]["display"]["p50_change"] == "-13.3%"
+    summary = {s["cell"]: s for s in data["summaries"]}
+    assert summary["npu_int8"]["display"] == {"p50_change": "-13.3%", "p50_reduction": "13.3%"}
+    assert summary["cpu_int8"]["display"]["p50_reduction"] is None
+
+
+def test_variant_accuracy_shows_fp32_files_agree_on_every_image():
+    data = json.loads((bsd.DEFAULT_OUTPUT / "variants.json").read_text(encoding="utf-8"))
+    summary = {s["cell"]: s for s in data["accuracy_summaries"]}
+    assert summary["cpu_fp32"]["identical_top1"] is True
+    assert summary["cpu_fp32"]["display"]["top1_agreement"] == "100.00%"
+    assert summary["cpu_int8"]["significant_count"] == 0
+    assert len(data["accuracy"]) == 3 * len(bsd.VARIANT_COMPARISONS)
+
+
+def test_device_display_names_the_processor_and_the_laptop():
+    device = {"manufacturer": "Microsoft Corporation",
+              "model": "Microsoft Surface Laptop, 7th Edition"}
+    out = bsd.device_display(device, "Snapdragon(R) X 10-core X1P64100 @ 3.40 GHz")
+    assert out == {"processor": "Snapdragon X Plus (X1P64100)",
+                   "device": "Microsoft Surface Laptop, 7th Edition",
+                   "summary": "Microsoft Surface Laptop, 7th Edition with a "
+                              "Snapdragon X Plus (X1P64100)"}
+    assert bsd.device_display(device, "Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) "
+                              "CPU")["processor"] == "Snapdragon X Elite (X1E78100)"
+    with pytest.raises(ValueError, match="no display name"):
+        bsd.device_display(device, "Intel(R) Core(TM) i7-1185G7")
+
+
+def test_batch_8_accuracy_is_compared_with_batch_4_on_the_published_files():
+    data = json.loads((bsd.DEFAULT_OUTPUT / "batch.json").read_text(encoding="utf-8"))
+    recorded = {c["name"]: c for c in bsd.read_json(bsd.ACCURACY_DIR / "comparisons.json")
+                ["comparisons"]}
+    assert [r["model"] for r in data["accuracy"]] == list(bsd.IMAGE_CLASSIFICATION_MODELS)
+    for row in data["accuracy"]:
+        assert "folded" in row["name"]
+        assert row["p_value"] == bsd.r(recorded[row["name"]]["p_value"])
+    summary = data["accuracy_summary"]
+    assert summary["significant_count"] == 0
+    assert summary["display"]["top1_delta"] == "-0.05 to +0.00 points"

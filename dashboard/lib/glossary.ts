@@ -759,6 +759,65 @@ const ENTRIES = [
 
   // ------------------------------------------------------------ graph variants and conditions
   {
+    id: "computation-graph",
+    term: "Computation graph",
+    aliases: ["graph"],
+    group: "variants",
+    short: "A model written as a network of operations (nodes) that pass tensors to each other, plus the weights.",
+    long:
+      "An ONNX file stores a model as a graph: each node is one operation, such as a convolution or an addition, " +
+      "and the edges carry the tensors between them. Runtimes and NPU compilers rearrange and fuse these nodes " +
+      "before running them, so two graphs that compute the same function can run at different speeds.",
+    analogy: "Like a compiler's intermediate representation: the same program, expressed as operations a backend can reorder and fuse.",
+    related: ["graph-variant", "onnx", "finalization-mode"],
+  },
+  {
+    id: "graph-variant",
+    term: "Graph variant",
+    aliases: ["model variant"],
+    group: "variants",
+    short: "One of several computation graphs of the same model that give the same answers but are built differently.",
+    long:
+      "The same trained model can be exported in slightly different forms, for example with the input " +
+      "normalization inside or outside the model, or compiled for the NPU with different settings. The answers " +
+      "stay the same (or, after quantization, equally accurate), but the speed can differ.",
+    related: ["computation-graph", "folded-normalization", "finalization-mode"],
+  },
+  {
+    id: "convolution",
+    term: "Convolution",
+    aliases: ["conv", "convolutional layer"],
+    group: "variants",
+    short: "A layer that slides small weight filters over an image and sums the products at every position.",
+    long:
+      "Convolutions are the main building block of the image models. The first convolution reads the input pixels " +
+      "directly, which is why the input normalization can be merged into its weights.",
+    related: ["padding", "folded-normalization"],
+  },
+  {
+    id: "padding",
+    term: "Padding",
+    group: "variants",
+    short: "Extra values added around the edges of an image so a convolution's filters can also cover the border.",
+    long:
+      "A convolution normally pads its input with zeros. When normalization is folded into the first convolution, " +
+      "the padding has to hold the per-channel mean instead, so that the border pixels come out exactly as in the " +
+      "original model.",
+    related: ["convolution", "folded-normalization"],
+  },
+  {
+    id: "profiling",
+    term: "Profiling",
+    aliases: ["QNN profiling"],
+    group: "measurements",
+    short: "A separate, instrumented run in which the NPU backend reports how long its operations took.",
+    long:
+      "The QNN backend can report the accelerator time of each inference and, in detailed mode, cycle counts per " +
+      "operation. Profiling slows the run down, so EdgeBench only does it in a separate pass and never uses that " +
+      "pass for the published latency.",
+    related: ["accelerator-time", "qnn"],
+  },
+  {
     id: "normalization",
     term: "Normalization",
     group: "variants",

@@ -115,9 +115,9 @@ def test_a_changed_site_value_makes_the_check_fail(tmp_path):
 def test_finalization_findings_name_the_current_external_files():
     manifest = json.loads((ROOT / "models" / "manifest.json").read_text(encoding="utf-8"))
     shas = {Path(f["file"]).name: f["sha256"] for f in manifest["files"]}
-    d = brt.Data()
+    findings = json.loads(brt.bsd.FINALIZATION_EXTERNAL.read_text(encoding="utf-8"))
     for model in brt.IMAGE_MODELS:
-        default, mode1 = brt.external_finalization(d, model)
+        default, mode1 = brt.bsd.external_finalization_runs(findings, model)
         for run in (default, mode1):
             assert shas[run["model_file"]] == run["model_sha256"]
             assert run["batch"] == 8 and run["compute_precision"] == "int8"

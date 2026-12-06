@@ -20,6 +20,7 @@ import initJson from "@/data/init.json";
 import metaJson from "@/data/meta.json";
 import spikesJson from "@/data/spikes.json";
 import sustainedJson from "@/data/sustained.json";
+import variantsJson from "@/data/variants.json";
 
 // ---------------------------------------------------------------- shared
 
@@ -87,7 +88,7 @@ export interface HeadlineData extends DatasetHeader<"headline", "1.1.0"> {
   speedup_ranges: SpeedupRange[];
 }
 
-// ---------------------------------------------------------------- batch (schema 1.2.0)
+// ---------------------------------------------------------------- batch (schema 1.3.0)
 
 export interface BatchRow {
   model: Model;
@@ -129,13 +130,46 @@ export interface BatchGainRange {
   display: { throughput_ratio: string };
 }
 
-export interface BatchData extends DatasetHeader<"batch", "1.2.0"> {
+/** NPU INT8 accuracy at batch 8 against batch 4 (which computes exactly the batch-1 outputs). */
+export interface BatchAccuracy {
+  model: Model;
+  cell: Cell;
+  batch: number;
+  against_batch: number;
+  name: string;
+  images: number;
+  top1: number;
+  top1_against: number;
+  top1_delta: number;
+  top1_agreement: number;
+  test: string;
+  p_value: number;
+  significant: boolean;
+  display: { top1_delta: string; top1_agreement: string; p_value: string; verdict: string };
+}
+
+export interface BatchAccuracySummary {
+  cell: Cell;
+  batch: number;
+  against_batch: number;
+  models: Model[];
+  top1_delta_min: number;
+  top1_delta_max: number;
+  p_value_min: number;
+  p_value_max: number;
+  significant_count: number;
+  display: { top1_delta: string; p_value: string; p_value_min: string };
+}
+
+export interface BatchData extends DatasetHeader<"batch", "1.3.0"> {
   rows: BatchRow[];
   gains: BatchGain[];
   gain_ranges: BatchGainRange[];
+  accuracy: BatchAccuracy[];
+  accuracy_summary: BatchAccuracySummary;
 }
 
-// ---------------------------------------------------------------- finalization (schema 1.1.0)
+// ---------------------------------------------------------------- finalization (schema 1.2.0)
 
 export interface LatencySummary {
   attempts: number;
@@ -157,8 +191,133 @@ export interface FinalizationRow {
   display: { cost_ratio: string | null; accelerator_cost_ratio: string | null };
 }
 
-export interface FinalizationData extends DatasetHeader<"finalization", "1.1.0"> {
+/** One engine run of an external-normalization file (not an aggregate over repetitions). */
+export interface ExternalRun {
+  p50_ms: number;
+  accelerator_ms: number;
+  trials: number;
+  measured_iterations: number;
+  timestamp_utc: string;
+  result_sha256: string;
+}
+
+export interface ExternalFinalizationRow {
+  model: Model;
+  batch: number;
+  cell: Cell;
+  variant: string;
+  model_file: string;
+  model_sha256: string;
+  default: ExternalRun;
+  mode_1: ExternalRun;
+  cost_ratio: number;
+  accelerator_cost_ratio: number;
+  display: { cost_ratio: string; accelerator_cost_ratio: string };
+}
+
+type FoldEffectKey = "default_p50" | "default_accelerator" | "mode_1_p50" | "mode_1_accelerator";
+
+/** Folded (published) against external (single run), per finalization mode: ratio - 1. */
+export type FoldEffect = { model: Model; display: Record<FoldEffectKey, string> } & Record<
+  `${FoldEffectKey}_ratio`,
+  number
+>;
+
+export interface ExternalFinalization {
+  description: string;
+  source: string;
+  source_sha256: string;
+  published: false;
+  rows: ExternalFinalizationRow[];
+  fold_effect: FoldEffect[];
+  fold_effect_ranges: { models: Model[]; display: Record<FoldEffectKey, string> } & Record<
+    `${FoldEffectKey}_${"min" | "max"}`,
+    number
+  >;
+}
+
+export interface FinalizationData extends DatasetHeader<"finalization", "1.2.0"> {
   rows: FinalizationRow[];
+  cost_range: { models: Model[]; min: number; max: number; display: string };
+  external: ExternalFinalization;
+}
+
+// ---------------------------------------------------------------- variants (schema 1.1.0)
+
+export interface VariantSide extends LatencySummary {
+  variant: string;
+  top1: number | null;
+}
+
+export interface VariantRow {
+  model: Model;
+  cell: Cell;
+  batch: number;
+  folded: VariantSide;
+  external: VariantSide;
+  folded_vs_external_p50_ratio: number;
+  folded_vs_external_accelerator_ratio: number | null;
+  display: {
+    p50_change: string;
+    accelerator_change: string | null;
+    folded_top1: string | null;
+    external_top1: string | null;
+  };
+}
+
+export interface VariantSummary {
+  cell: Cell;
+  models: Model[];
+  p50_change_min: number;
+  p50_change_max: number;
+  folded_faster_everywhere: boolean;
+  display: { p50_change: string; p50_reduction: string | null };
+}
+
+export interface VariantAccuracy {
+  model: Model;
+  cell: Cell;
+  name: string;
+  question: string;
+  images: number;
+  top1_folded: number;
+  top1_external: number;
+  top1_delta: number;
+  top1_agreement: number;
+  only_folded_correct: number;
+  only_external_correct: number;
+  test: string;
+  p_value: number;
+  significant: boolean;
+  display: {
+    top1_folded: string;
+    top1_external: string;
+    top1_delta: string;
+    top1_agreement: string;
+    p_value: string;
+    verdict: string;
+  };
+}
+
+export interface VariantAccuracySummary {
+  cell: Cell;
+  models: Model[];
+  top1_agreement_min: number;
+  top1_agreement_max: number;
+  identical_top1: boolean;
+  top1_delta_min: number;
+  top1_delta_max: number;
+  p_value_min: number;
+  p_value_max: number;
+  significant_count: number;
+  display: { top1_agreement: string; top1_delta: string; p_value: string };
+}
+
+export interface VariantsData extends DatasetHeader<"variants", "1.1.0"> {
+  rows: VariantRow[];
+  summaries: VariantSummary[];
+  accuracy: VariantAccuracy[];
+  accuracy_summaries: VariantAccuracySummary[];
 }
 
 // ---------------------------------------------------------------- init (schema 1.2.0)
@@ -421,7 +580,7 @@ export interface AccuracyVsSpeedData extends DatasetHeader<"accuracy_vs_speed", 
   rows: AccuracySpeedPoint[];
 }
 
-// ---------------------------------------------------------------- meta (schema 1.1.0)
+// ---------------------------------------------------------------- meta (schema 1.2.0)
 
 export interface SetSettings {
   binding: string;
@@ -460,9 +619,11 @@ export interface ModelInfo {
   outputs: TensorInfo[];
 }
 
-export interface MetaData extends DatasetHeader<"meta", "1.1.0"> {
+export interface MetaData extends DatasetHeader<"meta", "1.2.0"> {
   device: { manufacturer: string; model: string };
   cpu: string;
+  /** Readable names: "Snapdragon X Plus (X1P64100)", the laptop model, and both in one phrase. */
+  display: { processor: string; device: string; summary: string };
   soc: { htp_arch: string | null; qnn_soc_model: string | null; note: string };
   memory_total_bytes: number;
   os: { name: string; version: string; build: string; architecture: string };
@@ -503,11 +664,11 @@ export function getHeadline(): HeadlineData {
 }
 
 export function getMeta(): MetaData {
-  return checked<MetaData>(metaJson, "meta", "1.1.0");
+  return checked<MetaData>(metaJson, "meta", "1.2.0");
 }
 
 export function getBatch(): BatchData {
-  return checked<BatchData>(batchJson, "batch", "1.2.0");
+  return checked<BatchData>(batchJson, "batch", "1.3.0");
 }
 
 export function getAccuracy(): AccuracyData {
@@ -519,7 +680,7 @@ export function getAccuracyVsSpeed(): AccuracyVsSpeedData {
 }
 
 export function getFinalization(): FinalizationData {
-  return checked<FinalizationData>(finalizationJson, "finalization", "1.1.0");
+  return checked<FinalizationData>(finalizationJson, "finalization", "1.2.0");
 }
 
 export function getInit(): InitData {
@@ -528,6 +689,10 @@ export function getInit(): InitData {
 
 export function getSustained(): SustainedData {
   return checked<SustainedData>(sustainedJson, "sustained", "1.1.0");
+}
+
+export function getVariants(): VariantsData {
+  return checked<VariantsData>(variantsJson, "variants", "1.1.0");
 }
 
 export function getSpikes(): SpikesData {
@@ -600,6 +765,18 @@ export function spikeRows(spikes: SpikesData, model: Model): SpikeRow[] {
 
 export function finalizationRow(finalization: FinalizationData, model: Model): FinalizationRow | undefined {
   return finalization.rows.find((r) => r.model === model);
+}
+
+export function variantRow(variants: VariantsData, model: Model, cell: Cell): VariantRow | undefined {
+  return variants.rows.find((r) => r.model === model && r.cell === cell);
+}
+
+export function variantSummary(variants: VariantsData, cell: Cell): VariantSummary | undefined {
+  return variants.summaries.find((s) => s.cell === cell);
+}
+
+export function variantAccuracySummary(variants: VariantsData, cell: Cell): VariantAccuracySummary | undefined {
+  return variants.accuracy_summaries.find((s) => s.cell === cell);
 }
 
 /** A tensor shape for display ("1 × 3 × 224 × 224"). */

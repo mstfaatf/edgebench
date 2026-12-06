@@ -46,7 +46,6 @@ SITE_DATA_DIR = REPO_ROOT / "dashboard" / "data"
 COMPARISONS = bsd.ACCURACY_DIR / "comparisons.json"
 ANOMALY_COMPARISONS = bsd.ACCURACY_DIR / "anomaly" / "comparisons.json"
 BATCH_FINDINGS = REPO_ROOT / "docs" / "findings" / "npu_int8_batch_size.json"
-FINALIZATION_EXTERNAL = REPO_ROOT / "docs" / "findings" / "npu_finalization_external.json"
 
 RESULTS_DOC = "docs/results.md"
 TARGETS = (RESULTS_DOC, "README.md", "docs/npu.md")
@@ -194,8 +193,8 @@ class Data:
         return bsd.read_json(BATCH_FINDINGS)
 
     @cached_property
-    def finalization_external(self) -> list[dict[str, Any]]:
-        return bsd.read_json(FINALIZATION_EXTERNAL)["results"]
+    def finalization_external(self) -> dict[str, Any]:
+        return self.site("finalization")["external"]
 
     @cached_property
     def provenance(self) -> dict[str, Any]:
@@ -289,18 +288,9 @@ def t_finalization(d: Data) -> str:
                   "Default accelerator ms", "Mode 1 accelerator ms", "Cost (accelerator)"], rows)
 
 
-def external_finalization(d: Data, model: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def external_finalization(d: Data, model: str) -> dict[str, Any]:
     """The external-file engine runs (default, mode 1) of ``model`` at batch 8."""
-    file = f"{model}_int8_b8.onnx"
-    runs = [r for r in d.finalization_external if r["model_file"] == file]
-    default = [r for r in runs
-               if "htp_graph_finalization_optimization_mode" not in r["ep_options"]]
-    mode1 = [r for r in runs
-             if r["ep_options"].get("htp_graph_finalization_optimization_mode") == "1"]
-    if len(default) != 1 or len(mode1) != 1:
-        raise RenderError(f"{FINALIZATION_EXTERNAL.name}: expected one default and one mode-1 "
-                          f"run of {file}")
-    return default[0], mode1[0]
+    return one(d.finalization_external["rows"], model=model)
 
 
 def investigation_cost(d: Data, model: str) -> tuple[float, float]:
@@ -312,15 +302,16 @@ def t_finalization_reconciliation(d: Data) -> str:
     rows = []
     for model in IMAGE_MODELS:
         inv_d, inv_1 = investigation_cost(d, model)
-        ext_d, ext_1 = external_finalization(d, model)
+        ext = external_finalization(d, model)
+        ext_d, ext_1 = ext["default"], ext["mode_1"]
         pub = one(d.finalization, model=model)
         rows += [
             [d.names[model], "external", "Python `session.run`, Balanced", ms(inv_d), ms(inv_1),
              pct(inv_1 / inv_d - 1), "", "", ""],
             ["", "external", "edgebench, Best performance", ms(ext_d["p50_ms"]),
-             ms(ext_1["p50_ms"]), pct(ext_1["p50_ms"] / ext_d["p50_ms"] - 1),
+             ms(ext_1["p50_ms"]), ext["display"]["cost_ratio"],
              ms(ext_d["accelerator_ms"]), ms(ext_1["accelerator_ms"]),
-             pct(ext_1["accelerator_ms"] / ext_d["accelerator_ms"] - 1)],
+             ext["display"]["accelerator_cost_ratio"]],
             ["", "folded (published)", "edgebench, Best performance",
              ms(pub["default"]["p50_ms"]["median"]), ms(pub["mode_1"]["p50_ms"]["median"]),
              pub["display"]["cost_ratio"], ms(pub["default"]["accelerator_ms"]["median"]),
@@ -331,19 +322,11 @@ def t_finalization_reconciliation(d: Data) -> str:
                   "Cost (accelerator)"], rows)
 
 
-def fold_effect(d: Data, model: str) -> tuple[float, float]:
-    """Folded/external accelerator-time ratio at b8: default, mode 1."""
-    ext_d, ext_1 = external_finalization(d, model)
-    pub = one(d.finalization, model=model)
-    return (pub["default"]["accelerator_ms"]["median"] / ext_d["accelerator_ms"],
-            pub["mode_1"]["accelerator_ms"]["median"] / ext_1["accelerator_ms"])
-
-
 def t_finalization_fold_effect(d: Data) -> str:
     rows = []
     for model in IMAGE_MODELS:
-        default, mode1 = fold_effect(d, model)
-        rows.append([d.names[model], pct(default - 1), pct(mode1 - 1)])
+        effect = one(d.finalization_external["fold_effect"], model=model)["display"]
+        rows.append([d.names[model], effect["default_accelerator"], effect["mode_1_accelerator"]])
     return table(["Model", "Folded vs external, default (accelerator)",
                   "Folded vs external, mode 1 (accelerator)"], rows)
 
@@ -431,11 +414,15 @@ def t_variants(d: Data) -> str:
             ea = r["external"]["accelerator_ms"]["median"]
             fa = r["folded"]["accelerator_ms"]["median"]
             rows.append([d.names[cell], d.names[model], spread(r["external"]["p50_ms"]),
-                         spread(r["folded"]["p50_ms"]), pct(r["folded_vs_external_p50_ratio"] - 1),
-                         ms(ea), ms(fa), "" if ea is None else pct(fa / ea - 1)])
+                         spread(r["folded"]["p50_ms"]), r["display"]["p50_change"],
+                         ms(ea), ms(fa), r["display"]["accelerator_change"] or ""])
     return table(["Cell", "Model", "External p50 ms", "Folded p50 ms", "Folded vs external (p50)",
                   "External accelerator ms", "Folded accelerator ms",
                   "Folded vs external (accelerator)"], rows)
+
+
+def variant_summary(d: Data, cell: str) -> dict[str, Any]:
+    return one(d.site("variants")["summaries"], cell=cell)
 
 
 def t_sustained(d: Data) -> str:
@@ -682,23 +669,21 @@ VALUES: dict[str, Callable[[Data], str]] = {
         batch_gain(d, ("npu_int8", "npu_fp16"), IMAGE_MODELS), p),
     "ae_npu_int8_b8_gain": lambda d: pct(throughput_gain(d, AE, "npu_int8", 8)),
     "ae_cpu_fp32_b8_gain": lambda d: pct(throughput_gain(d, AE, "cpu_fp32", 8)),
-    "b8_top1_delta": lambda d: span(comparison_values(
-        d, "NPU INT8 folded b8 vs NPU INT8 folded b4", "top1_delta"),
-        lambda v: f"{v * 100:+.2f}") + " points",
-    "b8_top1_p_min": lambda d: pvalue(min(comparison_values(
-        d, "NPU INT8 folded b8 vs NPU INT8 folded b4", "p_value"))),
+    "b8_top1_delta": lambda d: d.site("batch")["accuracy_summary"]["display"]["top1_delta"],
+    "b8_top1_p_min": lambda d: d.site("batch")["accuracy_summary"]["display"]["p_value_min"],
     "finalization_cost": lambda d: ", ".join(
         one(d.finalization, model=m)["display"]["cost_ratio"] for m in IMAGE_MODELS),
     # finalization reconciliation
     "investigation_cost": lambda d: ", ".join(
         pct(b / a - 1) for a, b in (investigation_cost(d, m) for m in IMAGE_MODELS)),
     "external_accel_cost": lambda d: ", ".join(
-        pct(x[1]["accelerator_ms"] / x[0]["accelerator_ms"] - 1)
-        for x in (external_finalization(d, m) for m in IMAGE_MODELS)),
+        external_finalization(d, m)["display"]["accelerator_cost_ratio"] for m in IMAGE_MODELS),
     "published_accel_cost": lambda d: ", ".join(
         one(d.finalization, model=m)["display"]["accelerator_cost_ratio"] for m in IMAGE_MODELS),
-    "fold_effect_default": lambda d: span([fold_effect(d, m)[0] - 1 for m in IMAGE_MODELS], pct),
-    "fold_effect_mode1": lambda d: span([fold_effect(d, m)[1] - 1 for m in IMAGE_MODELS], pct),
+    "fold_effect_default": lambda d: (d.finalization_external["fold_effect_ranges"]["display"]
+                                      ["default_accelerator"]),
+    "fold_effect_mode1": lambda d: (d.finalization_external["fold_effect_ranges"]["display"]
+                                    ["mode_1_accelerator"]),
     # accuracy
     "npu_vs_cpu_int8_delta": lambda d: accuracy_summary(
         d, "npu_int8_vs_cpu_int8")["display"]["top1_delta"],
@@ -716,12 +701,8 @@ VALUES: dict[str, Callable[[Data], str]] = {
     "ae_npu_only_flags": lambda d: str(d.anomaly_comparisons["NPU INT8 vs CPU INT8"]
                                        ["flagged_only_a"]),
     # folded vs external
-    "fold_npu_faster": lambda d: span([1 - one(d.variants, model=m, cell="npu_int8")
-                                       ["folded_vs_external_p50_ratio"] for m in IMAGE_MODELS],
-                                      p),
-    "fold_cpu_p50": lambda d: span([one(d.variants, model=m, cell="cpu_int8")
-                                    ["folded_vs_external_p50_ratio"] - 1 for m in IMAGE_MODELS],
-                                   pct),
+    "fold_npu_faster": lambda d: variant_summary(d, "npu_int8")["display"]["p50_reduction"],
+    "fold_cpu_p50": lambda d: variant_summary(d, "cpu_int8")["display"]["p50_change"],
     # sustained
     "sustained_cpu_drift": lambda d: sustained_drift(d, "cpu"),
     "sustained_npu_drift": lambda d: sustained_drift(d, "npu"),

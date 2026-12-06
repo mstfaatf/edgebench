@@ -6,7 +6,11 @@ Inputs (nothing else is read):
   latency CSVs, provenance.json and the two suite manifests
   (scripts/publish_suites.py);
 - benchmarks/results/published/accuracy/: the ImageNetV2 accuracy results and
-  the autoencoder's anomaly-detection results.
+  the autoencoder's anomaly-detection results;
+- docs/findings/npu_finalization_external.json: the engine runs of the
+  external-normalization INT8 files at batch 8 with and without graph
+  finalization mode 1 (an earlier run set, not part of the published results),
+  shown next to the published folded runs in the finalization dataset.
 
 Output: one JSON file per dataset in dashboard/data/ (``--output``), each
 checked against its schema in schemas/site-data/. The output is deterministic:
@@ -35,6 +39,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -53,20 +58,21 @@ LATENCY_DIR = PUBLISHED / "latency"
 ACCURACY_DIR = PUBLISHED / "accuracy"
 DEFAULT_OUTPUT = REPO_ROOT / "dashboard" / "data"
 SCHEMA_DIR = REPO_ROOT / "schemas" / "site-data"
+FINALIZATION_EXTERNAL = REPO_ROOT / "docs" / "findings" / "npu_finalization_external.json"
 
 # Schema version of each dataset (schemas/site-data/<dataset>.v<version>.schema.json).
 # A dataset's version changes only when its own shape changes.
 DATASET_VERSIONS = {
     "headline": "1.1.0",
-    "batch": "1.2.0",
-    "finalization": "1.1.0",
+    "batch": "1.3.0",
+    "finalization": "1.2.0",
     "init": "1.2.0",
     "accuracy": "1.1.0",
     "accuracy_vs_speed": "1.1.0",
-    "variants": "1.0.0",
+    "variants": "1.1.0",
     "sustained": "1.1.0",
     "spikes": "1.2.0",
-    "meta": "1.1.0",
+    "meta": "1.2.0",
 }
 # Version of the measurement method the published numbers follow
 # (docs/methodology.md). Bumped when a change makes new numbers incomparable
@@ -393,6 +399,39 @@ def build_batch(df: pd.DataFrame) -> dict[str, Any]:
     return {"rows": rows, **batch_gains(rows)}
 
 
+def batch_accuracy(accuracy_dir: Path) -> dict[str, Any]:
+    """NPU INT8 accuracy at batch 8 against batch 4 (which computes exactly the batch-1
+    outputs) for the published (folded) image-model files: the paired ImageNetV2
+    comparisons, and their range over the models."""
+    doc = read_json(accuracy_dir / "comparisons.json")
+    by_name = {c["name"]: c for c in doc["comparisons"]}
+    rows, recorded = [], []
+    for model in sorted(MODELS, key=model_key):
+        c = by_name[f"{model}: NPU INT8 folded b8 vs NPU INT8 folded b4"]
+        recorded.append(c)
+        rows.append({
+            "model": model, "cell": "npu_int8", "batch": 8, "against_batch": 4,
+            "name": c["name"], "images": sum(c["counts"].values()),
+            "top1": r(c["top1_a"]), "top1_against": r(c["top1_b"]),
+            "top1_delta": r(c["top1_delta"]), "top1_agreement": r(c["top1_agreement"]),
+            "test": doc["test"], "p_value": r(c["p_value"]),
+            "significant": bool(c["p_value"] < ALPHA),
+            "display": {"top1_delta": points(c["top1_delta"]),
+                        "top1_agreement": accuracy_percent(c["top1_agreement"]),
+                        "p_value": pvalue(c["p_value"]), "verdict": verdict(c["p_value"])},
+        })
+    deltas = [c["top1_delta"] for c in recorded]
+    ps = [c["p_value"] for c in recorded]
+    return {"accuracy": rows, "accuracy_summary": {
+        "cell": "npu_int8", "batch": 8, "against_batch": 4, "models": [x["model"] for x in rows],
+        "top1_delta_min": r(min(deltas)), "top1_delta_max": r(max(deltas)),
+        "p_value_min": r(min(ps)), "p_value_max": r(max(ps)),
+        "significant_count": sum(p < ALPHA for p in ps),
+        "display": {"top1_delta": points_span(deltas), "p_value": span(ps, pvalue),
+                    "p_value_min": pvalue(min(ps))},
+    }}
+
+
 def batch_gains(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Throughput at each model's largest batch size over its batch-1 throughput, per
     configuration, and the range of that gain over the image classification models."""
@@ -423,6 +462,69 @@ def batch_gains(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {"gains": gains, "gain_ranges": ranges}
 
 
+def external_finalization_runs(doc: dict[str, Any], model: str
+                               ) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The external-file engine runs (default, mode 1) of ``model`` at batch 8."""
+    file = f"{model}_int8_b8.onnx"
+    runs = [x for x in doc["results"] if x["model_file"] == file]
+    default = [x for x in runs if "htp_graph_finalization_optimization_mode" not in x["ep_options"]]
+    mode1 = [x for x in runs
+             if x["ep_options"].get("htp_graph_finalization_optimization_mode") == "1"]
+    if len(default) != 1 or len(mode1) != 1:
+        raise ValueError(f"{FINALIZATION_EXTERNAL.name}: expected one default and one mode-1 "
+                         f"run of {file}")
+    return default[0], mode1[0]
+
+
+def change(numerator: float, denominator: float) -> float:
+    """numerator / denominator - 1, rounded."""
+    return r(numerator / denominator - 1)
+
+
+def build_finalization_external(rows: list[dict[str, Any]], doc: dict[str, Any],
+                                sha256: str) -> dict[str, Any]:
+    """The external-file runs next to the published folded rows: the 2x2 of
+    normalization (external, folded) x finalization (default, mode 1)."""
+    ext_rows, effects, raw_effects = [], [], []
+    for row in rows:
+        model = row["model"]
+        d, m1 = external_finalization_runs(doc, model)
+        ext = {
+            "model": model, "batch": 8, "cell": "npu_int8", "variant": "int8",
+            "model_file": d["model_file"], "model_sha256": d["model_sha256"],
+            **{name: {"p50_ms": r(x["p50_ms"]), "accelerator_ms": r(x["accelerator_ms"]),
+                      "trials": x["trials"], "measured_iterations": x["measured_iterations"],
+                      "timestamp_utc": x["timestamp_utc"], "result_sha256": x["sha256"]}
+               for name, x in (("default", d), ("mode_1", m1))},
+            "cost_ratio": change(m1["p50_ms"], d["p50_ms"]),
+            "accelerator_cost_ratio": change(m1["accelerator_ms"], d["accelerator_ms"]),
+        }
+        ext["display"] = {k: percent(m1[f] / d[f] - 1) for k, f in
+                          (("cost_ratio", "p50_ms"), ("accelerator_cost_ratio", "accelerator_ms"))}
+        ext_rows.append(ext)
+        # Folded (published median) / external (single run) - 1, per finalization mode.
+        raw = {f"{mode}_{kind}": row[mode][f"{kind}_ms"]["median"] / x[f"{kind}_ms"] - 1
+               for mode, x in (("default", d), ("mode_1", m1)) for kind in ("p50", "accelerator")}
+        raw_effects.append(raw)
+        effects.append({"model": model, **{f"{k}_ratio": r(v) for k, v in raw.items()},
+                        "display": {k: percent(v) for k, v in raw.items()}})
+    keys = list(raw_effects[0])
+    return {
+        "description": doc["description"],
+        "source": "docs/findings/npu_finalization_external.json",
+        "source_sha256": sha256,
+        "published": False,
+        "rows": ext_rows,
+        "fold_effect": effects,
+        "fold_effect_ranges": {
+            "models": [e["model"] for e in effects],
+            **{f"{k}_min": r(min(x[k] for x in raw_effects)) for k in keys},
+            **{f"{k}_max": r(max(x[k] for x in raw_effects)) for k in keys},
+            "display": {k: span([x[k] for x in raw_effects], percent) for k in keys},
+        },
+    }
+
+
 def build_finalization(df: pd.DataFrame) -> dict[str, Any]:
     sel = df[(df["set"] == "latency") & (df["cell"] == "npu_int8") & (df["batch"] == 8)
              & (df["normalization"] == "folded")]
@@ -446,7 +548,17 @@ def build_finalization(df: pd.DataFrame) -> dict[str, Any]:
         row = rows[-1]
         row["display"] = {k: None if row[k] is None else percent(row[k])
                           for k in ("cost_ratio", "accelerator_cost_ratio")}
-    return {"rows": rows}
+    costs = [x["cost_ratio"] for x in rows]
+    return {"rows": rows,
+            "cost_range": {"models": [x["model"] for x in rows], "min": min(costs),
+                           "max": max(costs), "display": span(costs, percent)}}
+
+
+def with_external_finalization(data: dict[str, Any],
+                               external: Path = FINALIZATION_EXTERNAL) -> dict[str, Any]:
+    """The finalization dataset with the external-file runs added."""
+    return {**data, "external": build_finalization_external(data["rows"], read_json(external),
+                                                            sha256_file(external))}
 
 
 def init_summary(g: pd.DataFrame, kind: str) -> dict[str, Any] | None:
@@ -716,7 +828,59 @@ def build_accuracy_vs_speed(df: pd.DataFrame, acc: list[dict[str, Any]]) -> dict
     return {"rows": rows}
 
 
-def build_variants(df: pd.DataFrame, acc: list[dict[str, Any]]) -> dict[str, Any]:
+# Paired accuracy comparisons of a folded file with its external-normalization
+# counterpart (same cell): comparison -> the name after "<model>: " in the published
+# comparisons file.
+VARIANT_COMPARISONS = {
+    "cpu_fp32": "CPU FP32 folded vs CPU FP32",
+    "cpu_int8": "CPU INT8 folded vs CPU INT8",
+}
+
+
+def variant_accuracy(accuracy_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Folded against external accuracy per image model and cell (paired, same images),
+    and per cell the range over the models."""
+    doc = read_json(accuracy_dir / "comparisons.json")
+    by_name = {c["name"]: c for c in doc["comparisons"]}
+    rows, summaries = [], []
+    for cell, name in VARIANT_COMPARISONS.items():
+        group = []
+        for model in sorted(MODELS, key=model_key):
+            c = by_name[f"{model}: {name}"]
+            group.append(c)
+            rows.append({
+                "model": model, "cell": cell, "name": c["name"], "question": c["question"],
+                "images": sum(c["counts"].values()),
+                "top1_folded": r(c["top1_a"]), "top1_external": r(c["top1_b"]),
+                "top1_delta": r(c["top1_delta"]), "top1_agreement": r(c["top1_agreement"]),
+                "only_folded_correct": c["counts"]["only_a_correct"],
+                "only_external_correct": c["counts"]["only_b_correct"],
+                "test": doc["test"], "p_value": r(c["p_value"]),
+                "significant": bool(c["p_value"] < ALPHA),
+                "display": {"top1_folded": accuracy_percent(c["top1_a"]),
+                            "top1_external": accuracy_percent(c["top1_b"]),
+                            "top1_delta": points(c["top1_delta"]),
+                            "top1_agreement": accuracy_percent(c["top1_agreement"]),
+                            "p_value": pvalue(c["p_value"]), "verdict": verdict(c["p_value"])},
+            })
+        agreements = [c["top1_agreement"] for c in group]
+        deltas = [c["top1_delta"] for c in group]
+        ps = [c["p_value"] for c in group]
+        summaries.append({
+            "cell": cell, "models": sorted(MODELS, key=model_key),
+            "top1_agreement_min": r(min(agreements)), "top1_agreement_max": r(max(agreements)),
+            "identical_top1": all(a == 1 for a in agreements),
+            "top1_delta_min": r(min(deltas)), "top1_delta_max": r(max(deltas)),
+            "p_value_min": r(min(ps)), "p_value_max": r(max(ps)),
+            "significant_count": sum(p < ALPHA for p in ps),
+            "display": {"top1_agreement": span(agreements, accuracy_percent),
+                        "top1_delta": points_span(deltas), "p_value": span(ps, pvalue)},
+        })
+    return rows, summaries
+
+
+def build_variants(df: pd.DataFrame, acc: list[dict[str, Any]], accuracy_dir: Path
+                   ) -> dict[str, Any]:
     sel = df[(df["set"] == "latency") & (df["batch"] == 1) & (df["finalization"] == "default")
              & (df["cell"].isin(["cpu_int8", "npu_int8"])) & (df["normalization"] != "single")]
     top1 = {(a["model"], a["cell"], a["normalization"]): a["top1"] for a in acc}
@@ -727,10 +891,37 @@ def build_variants(df: pd.DataFrame, acc: list[dict[str, Any]]) -> dict[str, Any
             s = latency_summary(g[g["normalization"] == norm])
             parts[norm] = {"variant": g[g["normalization"] == norm]["variant"].iloc[0], **s,
                            "top1": top1.get((key["model"], key["cell"], norm))}
+        p50 = ratio(parts["folded"]["p50_ms"]["median"], parts["external"]["p50_ms"]["median"])
+        acc_ratio = ratio(parts["folded"]["accelerator_ms"]["median"],
+                          parts["external"]["accelerator_ms"]["median"])
         rows.append({**key, "batch": 1, **parts,
-                     "folded_vs_external_p50_ratio": ratio(parts["folded"]["p50_ms"]["median"],
-                                                           parts["external"]["p50_ms"]["median"])})
-    return {"rows": rows}
+                     "folded_vs_external_p50_ratio": p50,
+                     "folded_vs_external_accelerator_ratio": acc_ratio,
+                     "display": {
+                         "p50_change": percent(p50 - 1),
+                         "accelerator_change": None if acc_ratio is None else percent(acc_ratio - 1),
+                         "folded_top1": None if parts["folded"]["top1"] is None
+                         else accuracy_percent(parts["folded"]["top1"]),
+                         "external_top1": None if parts["external"]["top1"] is None
+                         else accuracy_percent(parts["external"]["top1"]),
+                     }})
+    summaries = []
+    for cell in ("cpu_int8", "npu_int8"):
+        group = [x for x in rows if x["cell"] == cell]
+        changes = [x["folded_vs_external_p50_ratio"] - 1 for x in group]
+        summaries.append({
+            "cell": cell, "models": [x["model"] for x in group],
+            "p50_change_min": r(min(changes)), "p50_change_max": r(max(changes)),
+            "folded_faster_everywhere": all(c < 0 for c in changes),
+            "display": {"p50_change": span(changes, percent),
+                        # How much faster folded is, when it is faster on every model.
+                        "p50_reduction": (span([-c for c in changes],
+                                               lambda v: percent(v, signed=False))
+                                          if all(c < 0 for c in changes) else None)},
+        })
+    comparisons, comparison_summaries = variant_accuracy(accuracy_dir)
+    return {"rows": rows, "summaries": summaries, "accuracy": comparisons,
+            "accuracy_summaries": comparison_summaries}
 
 
 def build_sustained(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -812,6 +1003,23 @@ def model_tensors(df: pd.DataFrame, docs: list[dict[str, Any]], model: str,
     return unique(found, f"{model} {kind}")
 
 
+# Snapdragon X part-number prefixes and the product names they belong to.
+SNAPDRAGON_X_FAMILIES = {"X1P": "Snapdragon X Plus", "X1E": "Snapdragon X Elite"}
+
+
+def device_display(device: dict[str, str], cpu: str) -> dict[str, str]:
+    """Readable names for the measured device, from what Windows reports: the processor's
+    product name and part number from the CPU string ("Snapdragon(R) X 10-core X1P64100
+    @ 3.40 GHz" -> "Snapdragon X Plus (X1P64100)") and the laptop's model name."""
+    match = re.search(r"\b((X1[A-Z])\d{5})\b", cpu)
+    if not cpu.startswith("Snapdragon") or not match or match.group(2) not in SNAPDRAGON_X_FAMILIES:
+        raise ValueError(f"no display name for the CPU {cpu!r}: add its family to "
+                         "SNAPDRAGON_X_FAMILIES")
+    processor = f"{SNAPDRAGON_X_FAMILIES[match.group(2)]} ({match.group(1)})"
+    laptop = device["model"]
+    return {"processor": processor, "device": laptop, "summary": f"{laptop} with a {processor}"}
+
+
 def build_meta(df: pd.DataFrame, provenance: dict[str, Any], docs: list[dict[str, Any]],
                manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
     system = [d["system"] for d in docs]
@@ -837,6 +1045,8 @@ def build_meta(df: pd.DataFrame, provenance: dict[str, Any], docs: list[dict[str
     return {
         "device": unique([s["device"] for s in system], "device"),
         "cpu": unique([s["cpu"]["name"] for s in system], "CPU"),
+        "display": device_display(unique([s["device"] for s in system], "device"),
+                                  unique([s["cpu"]["name"] for s in system], "CPU")),
         "soc": {
             "htp_arch": unique([d["runtime"]["qnn"]["htp_arch"] for d in npu
                                 if d["runtime"]["qnn"]["htp_arch"]], "HTP arch"),
@@ -900,12 +1110,12 @@ def build_all(latency_dir: Path = LATENCY_DIR,
     acc = accuracy_rows(accuracy_dir)
     builders: dict[str, Callable[[], dict[str, Any]]] = {
         "headline": lambda: build_headline(df),
-        "batch": lambda: build_batch(df),
-        "finalization": lambda: build_finalization(df),
+        "batch": lambda: {**build_batch(df), **batch_accuracy(accuracy_dir)},
+        "finalization": lambda: with_external_finalization(build_finalization(df)),
         "init": lambda: build_init(df),
         "accuracy": lambda: build_accuracy(acc, accuracy_dir),
         "accuracy_vs_speed": lambda: build_accuracy_vs_speed(df, acc),
-        "variants": lambda: build_variants(df, acc),
+        "variants": lambda: build_variants(df, acc, accuracy_dir),
         "sustained": lambda: build_sustained(manifests),
         "spikes": lambda: build_spikes(df),
         "meta": lambda: build_meta(df, provenance, docs, manifests),

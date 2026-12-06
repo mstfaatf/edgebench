@@ -1,10 +1,206 @@
 {
+ "accuracy": [
+  {
+   "cell": "cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "100.00%",
+    "top1_delta": "+0.00 points",
+    "top1_external": "59.56%",
+    "top1_folded": "59.56%",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: CPU FP32 folded vs CPU FP32",
+   "only_external_correct": 0,
+   "only_folded_correct": 0,
+   "p_value": 1.0,
+   "question": "Does folding the normalization change FP32 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 1.0,
+   "top1_delta": 0.0,
+   "top1_external": 0.5956,
+   "top1_folded": 0.5956
+  },
+  {
+   "cell": "cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "100.00%",
+    "top1_delta": "+0.00 points",
+    "top1_external": "57.28%",
+    "top1_folded": "57.28%",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: CPU FP32 folded vs CPU FP32",
+   "only_external_correct": 0,
+   "only_folded_correct": 0,
+   "p_value": 1.0,
+   "question": "Does folding the normalization change FP32 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 1.0,
+   "top1_delta": 0.0,
+   "top1_external": 0.5728,
+   "top1_folded": 0.5728
+  },
+  {
+   "cell": "cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "100.00%",
+    "top1_delta": "+0.00 points",
+    "top1_external": "62.77%",
+    "top1_folded": "62.77%",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: CPU FP32 folded vs CPU FP32",
+   "only_external_correct": 0,
+   "only_folded_correct": 0,
+   "p_value": 1.0,
+   "question": "Does folding the normalization change FP32 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 1.0,
+   "top1_delta": 0.0,
+   "top1_external": 0.6277,
+   "top1_folded": 0.6277
+  },
+  {
+   "cell": "cpu_int8",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "94.34%",
+    "top1_delta": "+0.01 points",
+    "top1_external": "59.18%",
+    "top1_folded": "59.19%",
+    "verdict": "not significant (McNemar p = 1.000)"
+   },
+   "images": 10000,
+   "model": "mobilenetv2",
+   "name": "mobilenetv2: CPU INT8 folded vs CPU INT8",
+   "only_external_correct": 117,
+   "only_folded_correct": 118,
+   "p_value": 1.0,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9434,
+   "top1_delta": 0.0001,
+   "top1_external": 0.5918,
+   "top1_folded": 0.5919
+  },
+  {
+   "cell": "cpu_int8",
+   "display": {
+    "p_value": "0.825",
+    "top1_agreement": "95.04%",
+    "top1_delta": "+0.04 points",
+    "top1_external": "57.08%",
+    "top1_folded": "57.12%",
+    "verdict": "not significant (McNemar p = 0.825)"
+   },
+   "images": 10000,
+   "model": "resnet18",
+   "name": "resnet18: CPU INT8 folded vs CPU INT8",
+   "only_external_correct": 90,
+   "only_folded_correct": 94,
+   "p_value": 0.825,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9504,
+   "top1_delta": 0.0004,
+   "top1_external": 0.5708,
+   "top1_folded": 0.5712
+  },
+  {
+   "cell": "cpu_int8",
+   "display": {
+    "p_value": "0.356",
+    "top1_agreement": "95.95%",
+    "top1_delta": "+0.13 points",
+    "top1_external": "62.59%",
+    "top1_folded": "62.72%",
+    "verdict": "not significant (McNemar p = 0.356)"
+   },
+   "images": 10000,
+   "model": "efficientnet_lite0",
+   "name": "efficientnet_lite0: CPU INT8 folded vs CPU INT8",
+   "only_external_correct": 78,
+   "only_folded_correct": 91,
+   "p_value": 0.356,
+   "question": "Does folding the normalization change INT8 accuracy?",
+   "significant": false,
+   "test": "mcnemar_exact",
+   "top1_agreement": 0.9595,
+   "top1_delta": 0.0013,
+   "top1_external": 0.6259,
+   "top1_folded": 0.6272
+  }
+ ],
+ "accuracy_summaries": [
+  {
+   "cell": "cpu_fp32",
+   "display": {
+    "p_value": "1.000",
+    "top1_agreement": "100.00%",
+    "top1_delta": "+0.00 points"
+   },
+   "identical_top1": true,
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "p_value_max": 1.0,
+   "p_value_min": 1.0,
+   "significant_count": 0,
+   "top1_agreement_max": 1.0,
+   "top1_agreement_min": 1.0,
+   "top1_delta_max": 0.0,
+   "top1_delta_min": 0.0
+  },
+  {
+   "cell": "cpu_int8",
+   "display": {
+    "p_value": "0.356–1.000",
+    "top1_agreement": "94.34%–95.95%",
+    "top1_delta": "+0.01 to +0.13 points"
+   },
+   "identical_top1": false,
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "p_value_max": 1.0,
+   "p_value_min": 0.356,
+   "significant_count": 0,
+   "top1_agreement_max": 0.9595,
+   "top1_agreement_min": 0.9434,
+   "top1_delta_max": 0.0013,
+   "top1_delta_min": 0.0001
+  }
+ ],
  "dataset": "variants",
  "description": "Folded against external normalization, INT8 at batch 1 on the CPU and NPU.",
  "rows": [
   {
    "batch": 1,
    "cell": "cpu_int8",
+   "display": {
+    "accelerator_change": null,
+    "external_top1": "59.18%",
+    "folded_top1": "59.19%",
+    "p50_change": "+2.0%"
+   },
    "external": {
     "accelerator_ms": {
      "max": null,
@@ -55,12 +251,19 @@
     "top1": 0.5919,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": null,
    "folded_vs_external_p50_ratio": 1.0199,
    "model": "mobilenetv2"
   },
   {
    "batch": 1,
    "cell": "npu_int8",
+   "display": {
+    "accelerator_change": "-15.2%",
+    "external_top1": "59.13%",
+    "folded_top1": "59.33%",
+    "p50_change": "-13.6%"
+   },
    "external": {
     "accelerator_ms": {
      "max": 0.269,
@@ -111,12 +314,19 @@
     "top1": 0.5933,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": 0.8476,
    "folded_vs_external_p50_ratio": 0.8638,
    "model": "mobilenetv2"
   },
   {
    "batch": 1,
    "cell": "cpu_int8",
+   "display": {
+    "accelerator_change": null,
+    "external_top1": "57.08%",
+    "folded_top1": "57.12%",
+    "p50_change": "+0.7%"
+   },
    "external": {
     "accelerator_ms": {
      "max": null,
@@ -167,12 +377,19 @@
     "top1": 0.5712,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": null,
    "folded_vs_external_p50_ratio": 1.0068,
    "model": "resnet18"
   },
   {
    "batch": 1,
    "cell": "npu_int8",
+   "display": {
+    "accelerator_change": "-11.6%",
+    "external_top1": "57.21%",
+    "folded_top1": "57.27%",
+    "p50_change": "-10.5%"
+   },
    "external": {
     "accelerator_ms": {
      "max": 0.319,
@@ -223,12 +440,19 @@
     "top1": 0.5727,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": 0.884,
    "folded_vs_external_p50_ratio": 0.895,
    "model": "resnet18"
   },
   {
    "batch": 1,
    "cell": "cpu_int8",
+   "display": {
+    "accelerator_change": null,
+    "external_top1": "62.59%",
+    "folded_top1": "62.72%",
+    "p50_change": "-0.8%"
+   },
    "external": {
     "accelerator_ms": {
      "max": null,
@@ -279,12 +503,19 @@
     "top1": 0.6272,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": null,
    "folded_vs_external_p50_ratio": 0.9924,
    "model": "efficientnet_lite0"
   },
   {
    "batch": 1,
    "cell": "npu_int8",
+   "display": {
+    "accelerator_change": "-11.8%",
+    "external_top1": "62.60%",
+    "folded_top1": "62.85%",
+    "p50_change": "-11.1%"
+   },
    "external": {
     "accelerator_ms": {
      "max": 0.298,
@@ -335,13 +566,46 @@
     "top1": 0.6285,
     "variant": "int8_folded"
    },
+   "folded_vs_external_accelerator_ratio": 0.8822,
    "folded_vs_external_p50_ratio": 0.8891,
    "model": "efficientnet_lite0"
   }
  ],
- "site_data_version": "1.0.0",
+ "site_data_version": "1.1.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
- }
+ },
+ "summaries": [
+  {
+   "cell": "cpu_int8",
+   "display": {
+    "p50_change": "-0.8% to +2.0%",
+    "p50_reduction": null
+   },
+   "folded_faster_everywhere": false,
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "p50_change_max": 0.0199,
+   "p50_change_min": -0.0076
+  },
+  {
+   "cell": "npu_int8",
+   "display": {
+    "p50_change": "-13.6% to -10.5%",
+    "p50_reduction": "10.5%–13.6%"
+   },
+   "folded_faster_everywhere": true,
+   "models": [
+    "mobilenetv2",
+    "resnet18",
+    "efficientnet_lite0"
+   ],
+   "p50_change_max": -0.105,
+   "p50_change_min": -0.1362
+  }
+ ]
 }

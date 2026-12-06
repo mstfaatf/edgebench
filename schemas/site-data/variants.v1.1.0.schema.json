@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/variants.v1.1.0.schema.json",
+  "title": "EdgeBench site data: variants",
+  "description": "Dashboard dataset 'variants' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "accuracy",
+    "accuracy_summaries",
+    "dataset",
+    "description",
+    "rows",
+    "site_data_version",
+    "source",
+    "summaries"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.1.0"
+    },
+    "dataset": {
+      "const": "variants"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch",
+          "cell",
+          "display",
+          "external",
+          "folded",
+          "folded_vs_external_accelerator_ratio",
+          "folded_vs_external_p50_ratio",
+          "model"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cell": {
+            "enum": [
+              "cpu_int8",
+              "npu_int8"
+            ]
+          },
+          "batch": {
+            "const": 1
+          },
+          "folded": {
+            "$ref": "#/$defs/side"
+          },
+          "external": {
+            "$ref": "#/$defs/side"
+          },
+          "folded_vs_external_p50_ratio": {
+            "type": "number"
+          },
+          "folded_vs_external_accelerator_ratio": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "accelerator_change",
+              "external_top1",
+              "folded_top1",
+              "p50_change"
+            ],
+            "properties": {
+              "p50_change": {
+                "type": "string",
+                "minLength": 1
+              },
+              "accelerator_change": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "folded_top1": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "external_top1": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              }
+            },
+            "description": "The p50 and accelerator ratios - 1 as signed percentages, and each side's top-1 accuracy."
+          }
+        }
+      }
+    },
+    "summaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell",
+          "display",
+          "folded_faster_everywhere",
+          "models",
+          "p50_change_max",
+          "p50_change_min"
+        ],
+        "properties": {
+          "cell": {
+            "enum": [
+              "cpu_int8",
+              "npu_int8"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "mobilenetv2",
+                "resnet18",
+                "efficientnet_lite0",
+                "conv1d_autoencoder"
+              ]
+            }
+          },
+          "p50_change_min": {
+            "type": "number"
+          },
+          "p50_change_max": {
+            "type": "number"
+          },
+          "folded_faster_everywhere": {
+            "type": "boolean"
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p50_change",
+              "p50_reduction"
+            ],
+            "properties": {
+              "p50_change": {
+                "type": "string",
+                "minLength": 1
+              },
+              "p50_reduction": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "accuracy": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell",
+          "display",
+          "images",
+          "model",
+          "name",
+          "only_external_correct",
+          "only_folded_correct",
+          "p_value",
+          "question",
+          "significant",
+          "test",
+          "top1_agreement",
+          "top1_delta",
+          "top1_external",
+          "top1_folded"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "images": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "top1_folded": {
+            "type": "number"
+          },
+          "top1_external": {
+            "type": "number"
+          },
+          "top1_delta": {
+            "type": "number"
+          },
+          "top1_agreement": {
+            "type": "number"
+          },
+          "only_folded_correct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "only_external_correct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "test": {
+            "type": "string",
+            "minLength": 1
+          },
+          "p_value": {
+            "type": "number"
+          },
+          "significant": {
+            "type": "boolean"
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p_value",
+              "top1_agreement",
+              "top1_delta",
+              "top1_external",
+              "top1_folded",
+              "verdict"
+            ],
+            "properties": {
+              "top1_folded": {
+                "type": "string",
+                "minLength": 1
+              },
+              "top1_external": {
+                "type": "string",
+                "minLength": 1
+              },
+              "top1_delta": {
+                "type": "string",
+                "minLength": 1
+              },
+              "top1_agreement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "p_value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verdict": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "accuracy_summaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell",
+          "display",
+          "identical_top1",
+          "models",
+          "p_value_max",
+          "p_value_min",
+          "significant_count",
+          "top1_agreement_max",
+          "top1_agreement_min",
+          "top1_delta_max",
+          "top1_delta_min"
+        ],
+        "properties": {
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "mobilenetv2",
+                "resnet18",
+                "efficientnet_lite0",
+                "conv1d_autoencoder"
+              ]
+            }
+          },
+          "top1_agreement_min": {
+            "type": "number"
+          },
+          "top1_agreement_max": {
+            "type": "number"
+          },
+          "identical_top1": {
+            "type": "boolean"
+          },
+          "top1_delta_min": {
+            "type": "number"
+          },
+          "top1_delta_max": {
+            "type": "number"
+          },
+          "p_value_min": {
+            "type": "number"
+          },
+          "p_value_max": {
+            "type": "number"
+          },
+          "significant_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "p_value",
+              "top1_agreement",
+              "top1_delta"
+            ],
+            "properties": {
+              "top1_agreement": {
+                "type": "string",
+                "minLength": 1
+              },
+              "top1_delta": {
+                "type": "string",
+                "minLength": 1
+              },
+              "p_value": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    },
+    "side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms",
+        "top1",
+        "variant"
+      ],
+      "properties": {
+        "variant": {
+          "type": "string"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "top1": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

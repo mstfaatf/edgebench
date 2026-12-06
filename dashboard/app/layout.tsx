@@ -38,7 +38,7 @@ function Footer() {
     <footer className="mt-16 border-t border-hairline bg-surface">
       <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-ink-secondary">
         <p>
-          Measured on a {meta.device.model} ({meta.cpu}), {meta.os.name} {meta.os.version} {meta.os.architecture};
+          Measured on a {meta.display.summary}, {meta.os.name} {meta.os.version} {meta.os.architecture};
           ONNX Runtime {meta.onnxruntime}, QNN execution provider {meta.qnn.ep_version} (QNN SDK{" "}
           {meta.qnn.sdk_version}).
         </p>

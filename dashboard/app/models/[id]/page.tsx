@@ -62,7 +62,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: `${info.display_name}: CPU vs NPU`,
     description:
       `${info.display_name} (${TASK_LABELS[info.task].toLowerCase()}) on the CPU and the Qualcomm NPU of a ` +
-      `${meta.device.model}: latency in four configurations, batch sizes ${sizes}, session startup and latency spikes.`,
+      `${meta.display.summary}: latency in four configurations, batch sizes ${sizes}, session startup and latency spikes.`,
   };
 }
 
@@ -292,8 +292,11 @@ function BatchSweep({
         <p className="text-sm leading-relaxed">
           With <Term id="finalization-mode">graph finalization mode</Term> 1, NPU INT8 at batch {finalization.batch} computes the same outputs as batch 1,
           at a cost of {finalization.display.cost_ratio} in p50 ({exact(finalization.default.p50_ms.median)} ms →{" "}
-          {exact(finalization.mode_1.p50_ms.median)} ms per batch). The Graph Variants page (coming soon) covers it in
-          detail.
+          {exact(finalization.mode_1.p50_ms.median)} ms per batch). The{" "}
+          <Link href="/variants/#finalization" className="text-accent hover:underline">
+            Graph Variants page
+          </Link>{" "}
+          covers it in detail.
         </p>
       )}
     </>

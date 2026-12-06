@@ -25,7 +25,7 @@ export const NAV: NavItem[] = [
   { label: "Start here", href: "/start" },
   { label: "Models", href: "/models" },
   { label: "Accuracy vs Speed", href: "/accuracy" },
-  { label: "Graph Variants", href: null },
+  { label: "Graph Variants", href: "/variants" },
   { label: "Sustained Load", href: null },
   { label: "Methodology", href: null },
   { label: "Downloads", href: null },

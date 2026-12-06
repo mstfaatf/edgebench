@@ -100,3 +100,14 @@ jobs:
           done
           grep -qF 'href="/start/"' out/index.html || { echo "no link to /start/ on out/index.html"; exit 1; }
           echo "ok   out/index.html links to /start/"
+          # The graph variants page names every image model, and no page still announces it as coming soon.
+          test -f out/variants/index.html
+          node -e 'for (const m of require("./data/meta.json").models) if (m.task === "image_classification") console.log(m.display_name)' |
+            while IFS= read -r name; do
+              grep -qF "$name" out/variants/index.html || { echo "$name not on out/variants/index.html"; exit 1; }
+              echo "ok   out/variants/index.html ($name)"
+            done
+          if grep -rlF "Graph Variants page (coming soon)" out; then
+            echo "pages above still say the Graph Variants page is coming soon"; exit 1
+          fi
+          echo "ok   no page says the Graph Variants page is coming soon"

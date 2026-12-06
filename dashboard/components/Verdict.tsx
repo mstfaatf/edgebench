@@ -9,6 +9,8 @@ import {
   batchRow,
   breakEven,
   breakEvenRange,
+  evaluationSet,
+  getAccuracy,
   getBatch,
   getHeadline,
   getInit,
@@ -73,6 +75,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
   const batch = getBatch();
   const init = getInit();
   const sustained = getSustained();
+  const accuracyImages = evaluationSet(getAccuracy(), "classification");
 
   const vsFp32 = headline.speedup_ranges.find((r) => r.speedup === "npu_int8_vs_cpu_fp32");
   const vsInt8 = headline.speedup_ranges.find((r) => r.speedup === "npu_int8_vs_cpu_int8");
@@ -151,7 +154,27 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
                 );
               })}
               . At batch {npuGain.to_batch}, the NPU’s outputs for the image models are not bit-for-bit the same as at
-              batch 1 (see <T skip={skipTerms} id="batch-equivalence">batch equivalence</T>).
+              batch 1 (see <T skip={skipTerms} id="batch-equivalence">batch equivalence</T>), but they are just as
+              accurate:{" "}
+              {batch.accuracy_summary.significant_count === 0 ? (
+                <>
+                  on {accuracyImages ? `${accuracyImages.display} of ${accuracyImages.name}` : "the test images"}, top-1 accuracy at batch {batch.accuracy_summary.batch}{" "}
+                  differs by only {batch.accuracy_summary.display.top1_delta} from batch{" "}
+                  {batch.accuracy_summary.against_batch}{" "}
+                  (which computes exactly the batch-1 outputs), and none of the differences is statistically
+                  significant
+                </>
+              ) : (
+                <>
+                  top-1 accuracy at batch {batch.accuracy_summary.batch} differs from batch{" "}
+                  {batch.accuracy_summary.against_batch} by {batch.accuracy_summary.display.top1_delta}
+                </>
+              )}{" "}
+              (
+              <Link href="/accuracy/" className="text-accent hover:underline">
+                Accuracy vs Speed
+              </Link>
+              ).
             </Point>
           )}
         </Card>
@@ -207,7 +230,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
         NPU. A one-off call, a program that exits after a few calls, or a tiny model → CPU.
       </p>
       <p className="text-xs text-ink-secondary">
-        These results come from one laptop, a {meta.device.model} ({meta.cpu}). Other devices, drivers and models may
+        These results come from one laptop, a {meta.display.summary}. Other devices, drivers and models may
         behave differently.
       </p>
     </section>

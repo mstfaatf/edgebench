@@ -14,7 +14,12 @@ The builder reads only committed files:
   [Published latency results](#published-latency-results) below);
 - `benchmarks/results/published/accuracy/`: the ImageNetV2 accuracy results and
   the autoencoder's anomaly-detection results ([accuracy.md](accuracy.md),
-  [autoencoder.md](autoencoder.md)).
+  [autoencoder.md](autoencoder.md));
+- `docs/findings/npu_finalization_external.json`: one engine run each of the
+  external-normalization INT8 files at batch 8 with the default graph
+  finalization and with mode 1, recorded before the published suites and not
+  part of the published results; the `finalization` dataset shows them next to
+  the published folded runs.
 
 It writes one file per dataset to `dashboard/data/<dataset>.json` and checks
 each against its schema, `schemas/site-data/<dataset>.v<version>.schema.json`.
@@ -172,7 +177,20 @@ gain over the image classification models: `group` (`image_classification`),
 `cell`, `models`, `from_batch`, `to_batch`, `min`, `max` and `display`
 ("1.2–1.3×").
 
-Version 1.1.0 added `display`; 1.2.0 added `gains` and `gain_ranges`.
+`accuracy[]`: per image model, the paired ImageNetV2 comparison of NPU INT8 at
+batch 8 with batch 4 (which computes exactly the batch-1 outputs), on the
+published folded files: `model`, `cell`, `batch` (8), `against_batch` (4),
+`name` (the comparison's name in the published comparisons file), `images`,
+`top1`, `top1_against`, `top1_delta`, `top1_agreement`, `test`, `p_value`,
+`significant`, and `display` (`top1_delta` in points, `top1_agreement`,
+`p_value`, `verdict`, formatted as in `accuracy`). `accuracy_summary`: the range
+over the models: `top1_delta_min`/`max`, `p_value_min`/`max`,
+`significant_count`, and `display` (`top1_delta` "-0.05 to +0.00 points",
+`p_value`, `p_value_min`). Batch 8 computes other outputs; this shows it is not
+less accurate.
+
+Version 1.1.0 added `display`; 1.2.0 added `gains` and `gain_ranges`; 1.3.0
+added `accuracy` and `accuracy_summary`.
 
 ### finalization
 
@@ -181,9 +199,26 @@ per image model. `rows[]`: `model`, `batch` (8), `cell`, `variant`, `default` an
 `mode_1` (each: `attempts`, `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms`,
 `batch_not_equivalent`), `cost_ratio` (p50), `accelerator_cost_ratio`, and
 `display` with both formatted as signed percentages ("+24.5%"). Mode 1 makes
-batch 8 compute the same outputs as batch 1; this is its price.
+batch 8 compute the same outputs as batch 1; this is its price. `cost_range`:
+`models`, `min`, `max` of `cost_ratio` and `display` ("+24.3% to +57.0%").
 
-Version 1.1.0 added `display`.
+`external`: the external-normalization INT8 files at batch 8 (from
+`docs/findings/npu_finalization_external.json`; `source`, `source_sha256`,
+`description`, `published` false). `rows[]`: `model`, `batch`, `cell`, `variant`
+(`int8`), `model_file`, `model_sha256`, `default` and `mode_1` (each one engine
+run: `p50_ms`, `accelerator_ms`, `trials`, `measured_iterations`,
+`timestamp_utc`, `result_sha256`), `cost_ratio`, `accelerator_cost_ratio` and
+`display`. `fold_effect[]`: per model, folded (published median) over external
+(single run) minus 1, for each finalization mode and for p50 and accelerator
+time: `default_p50_ratio`, `default_accelerator_ratio`, `mode_1_p50_ratio`,
+`mode_1_accelerator_ratio`, and `display` with each as a signed percentage
+(below 0: the folded file is faster). `fold_effect_ranges`: the `_min` and
+`_max` of each over the models and `display` ("-12.6% to -8.5%"). Together
+with `rows[]` this is the two-by-two of normalization and finalization mode;
+the external values are single runs from another run set, so compare them
+with care ([results.md](results.md#why-the-finalization-cost-is-larger-than-first-measured)).
+
+Version 1.1.0 added `display`; 1.2.0 added `cost_range` and `external`.
 
 ### init
 
@@ -281,8 +316,28 @@ Version 1.1.0 added `value_ci95` and `display`.
 Folded against external normalization, INT8 at batch 1, on the CPU and the NPU,
 per image model. `rows[]`: `model`, `cell`, `batch`, `folded` and `external`
 (each: `variant`, `attempts`, `p50_ms`, `p90_ms`, `p99_ms`, `accelerator_ms`,
-`top1`), `folded_vs_external_p50_ratio` (below 1: folded is faster). Why folded
+`top1`), `folded_vs_external_p50_ratio` (below 1: folded is faster),
+`folded_vs_external_accelerator_ratio` (NPU only; null on the CPU), and
+`display`: `p50_change` and `accelerator_change` (the ratios minus 1 as signed
+percentages) and `folded_top1` / `external_top1` (as in `accuracy`). Why folded
 INT8 is faster on the NPU: [npu.md](npu.md).
+
+`summaries[]`: per cell, the range of the p50 change over the models:
+`p50_change_min`, `p50_change_max`, `folded_faster_everywhere`, and `display`
+(`p50_change` "-13.6% to -10.5%"; `p50_reduction` "10.5%–13.6%", how much
+faster the folded file is, or null unless it is faster on every model).
+
+`accuracy[]`: per image model, the paired ImageNetV2 comparison of the folded
+file with the external one in the same cell (`cpu_fp32`, `cpu_int8`): `name`,
+`question`, `images`, `top1_folded`, `top1_external`, `top1_delta`,
+`top1_agreement`, `only_folded_correct`, `only_external_correct`, `test`,
+`p_value`, `significant` and `display` (formatted as in `accuracy`).
+`accuracy_summaries[]`: per cell, the ranges over the models, `identical_top1`
+(true when the two files pick the same top-1 class on every image for every
+model: the FP32 files), `significant_count` and `display`.
+
+Version 1.1.0 added `folded_vs_external_accelerator_ratio`, `display`,
+`summaries`, `accuracy` and `accuracy_summaries`.
 
 ### sustained
 
@@ -338,7 +393,14 @@ graph's tensors at batch 1 with `name`, `dtype` and `shape`, as the results reco
 them), `cells[]` (display names), `latency_scope`. The builder fails if the results disagree on a value reported
 here as a single one (device, OS build, power mode, versions, a model's tensors).
 
-Version 1.1.0 added `task`, `inputs` and `outputs` to `models[]`.
+`display`: readable names derived from the recorded device: `processor` (the
+product name and part number, from the part number in the CPU name Windows
+reports: "Snapdragon X Plus (X1P64100)"; the builder fails on a CPU name it has
+no product name for), `device` (the laptop model as recorded) and `summary`
+(both in one phrase).
+
+Version 1.1.0 added `task`, `inputs` and `outputs` to `models[]`; 1.2.0 added
+`display`.
 
 ## The results write-up
 

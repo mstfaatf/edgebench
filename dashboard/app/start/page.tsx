@@ -250,7 +250,7 @@ export default function StartHere() {
           EdgeBench is an open-source benchmark for Windows laptops with a Qualcomm{" "}
           <Term id="snapdragon">Snapdragon</Term> chip. It runs the same machine-learning models on the laptop’s CPU and
           on its NPU, through <Term id="onnx-runtime">ONNX Runtime</Term>, and measures how long each one takes. The
-          measurements here come from a {meta.device.model} ({meta.cpu}).
+          measurements here come from a {meta.display.summary}.
         </p>
         <p className="leading-relaxed">
           Every number on this site is produced the same way, from the same model files, and the code, the models’
@@ -268,7 +268,7 @@ export default function StartHere() {
 
       <Section id="processors" step={3} title="CPU vs NPU">
         <p className="leading-relaxed">
-          The <span className="font-semibold">CPU</span> is the laptop’s general-purpose processor, the {meta.cpu}. It
+          The <span className="font-semibold">CPU</span> is the laptop’s general-purpose processor, the {meta.display.processor}. It
           runs everything: the operating system, the browser, and here the model, using {latency.threads} of its cores (
           <Term id="cpu-threads">CPU threads</Term>). It can compute in full <Term id="fp32">FP32</Term> precision.
         </p>
@@ -382,6 +382,12 @@ export default function StartHere() {
               Accuracy vs Speed
             </Link>
             : what the faster configurations cost in accuracy.
+          </li>
+          <li>
+            <Link href="/variants/" className="font-semibold text-accent hover:underline">
+              Graph Variants
+            </Link>
+            : the same model built two ways, and why the faster build is the one measured.
           </li>
           <li>
             <Link href="/glossary/" className="font-semibold text-accent hover:underline">
