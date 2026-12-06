@@ -24,16 +24,6 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
     >
       {items.map((item) => {
         const itemClass = vertical ? "block rounded-md px-3 py-2.5" : "";
-        if (!item.href) {
-          return (
-            <li key={item.label}>
-              <span aria-disabled="true" className={`${itemClass} cursor-default text-ink-secondary`} title="Coming soon">
-                {item.label}{" "}
-                <span className={vertical ? "text-xs" : "sr-only text-xs xl:not-sr-only"}>(soon)</span>
-              </span>
-            </li>
-          );
-        }
         const current = isCurrent(item.href, pathname);
         return (
           <li key={item.label}>

@@ -431,7 +431,13 @@ export default function MethodologyPage() {
             the published range, so a reader with the same laptop can test whether their machine reproduces the numbers.
           </li>
         </ul>
-        <p className="text-sm text-ink-secondary">Downloads page (coming soon).</p>
+        <p className="text-sm text-ink-secondary">
+          The files and the commands to check them are on the{" "}
+          <Link href="/downloads/#verify" className={LINK}>
+            Downloads page
+          </Link>
+          .
+        </p>
         <ReadMore
           docs={[
             { doc: "resultsReproducing", label: "reproducing the results" },

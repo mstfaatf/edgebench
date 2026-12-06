@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DOC_LINKS, SOURCE_FILES } from "../lib/source-links.ts";
+import { DOC_LINKS, SOURCE_FILES, siteDataSchemaPath } from "../lib/source-links.ts";
 
 const dashboard = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(dashboard, "..");
@@ -24,6 +24,13 @@ for (const [key, path] of Object.entries(SOURCE_FILES)) {
   if (path.endsWith("/") !== isDirectory) {
     problems.push(`SOURCE_FILES.${key}: ${path} is ${isDirectory ? "a directory, so it must end in /" : "a file, so it must not end in /"}`);
   }
+}
+
+// ---- the schema of every site data file (linked from the Downloads page)
+for (const name of readdirSync(join(dashboard, "data")).filter((n) => n.endsWith(".json"))) {
+  const doc = JSON.parse(readFileSync(join(dashboard, "data", name), "utf8"));
+  const path = siteDataSchemaPath(doc.dataset, doc.site_data_version);
+  if (!existsSync(join(root, path))) problems.push(`data/${name}: its schema ${path} does not exist`);
 }
 
 // ---- documentation pages and anchors (GitHub's rules: lower case, punctuation dropped, spaces to hyphens)

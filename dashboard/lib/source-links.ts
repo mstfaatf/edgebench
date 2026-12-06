@@ -88,6 +88,14 @@ export const SOURCE_FILES = {
   buildSiteData: "scripts/build_site_data.py",
   buildResultsTables: "scripts/build_results_tables.py",
   siteDataSchemas: "schemas/site-data/",
+  publishedResults: "benchmarks/results/published/latency/results/",
+  publishedSuites: "benchmarks/results/published/latency/suites/",
+  spotCheckConfig: "benchmarks/configs/spot_check.json",
+  compareWithPublished: "scripts/compare_with_published.py",
+  testSiteData: "scripts/tests/test_site_data.py",
+  requirementsCi: "requirements-ci.txt",
+  license: "LICENSE",
+  thirdPartyNotices: "THIRD_PARTY_NOTICES.md",
   siteData: "dashboard/data/",
   dashboardPackage: "dashboard/package.json",
   dashboardNextConfig: "dashboard/next.config.ts",
@@ -171,6 +179,18 @@ export const DOC_LINKS = {
   architectureProvider: "architecture.md#provider",
   setup: "setup.md",
   setupCi: "setup.md#continuous-integration",
+  setupPython: "setup.md#2-create-the-virtual-environment",
+  setupModels: "setup.md#preparing-data-and-models",
+  setupBuild: "setup.md#building-the-c-tools",
+  siteDataBuild: "site-data.md#inputs-and-output",
 } as const;
 
 export type DocKey = keyof typeof DOC_LINKS;
+
+/**
+ * The repository path of the JSON schema a site data file follows ("headline", "1.1.0"). The check script
+ * verifies it exists for every file in dashboard/data/.
+ */
+export function siteDataSchemaPath(dataset: string, version: string): string {
+  return `schemas/site-data/${dataset}.v${version}.schema.json`;
+}

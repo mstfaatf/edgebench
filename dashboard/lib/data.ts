@@ -876,3 +876,27 @@ export function breakEvenRange(
 export function sustainedSummary(sustained: SustainedData, provider: Provider): SustainedSummary | undefined {
   return sustained.summaries.find((s) => s.provider === provider);
 }
+
+/** One site data file as published at /data/<dataset>.json: its name, schema version and description. */
+export interface DatasetFile {
+  dataset: string;
+  site_data_version: string;
+  description: string;
+}
+
+/** Every data file the site is built from, in a fixed order, read from the files themselves. */
+export function getDatasetFiles(): DatasetFile[] {
+  const files = [
+    headlineJson,
+    batchJson,
+    initJson,
+    finalizationJson,
+    variantsJson,
+    spikesJson,
+    sustainedJson,
+    accuracyJson,
+    accuracyVsSpeedJson,
+    metaJson,
+  ] as DatasetFile[];
+  return files.map(({ dataset, site_data_version, description }) => ({ dataset, site_data_version, description }));
+}

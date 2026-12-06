@@ -4,15 +4,24 @@ import { REPO_URL, docUrl } from "@/lib/site";
 const LINK = "text-accent underline-offset-2 hover:underline";
 
 /** The GitHub address of a repository file or directory named in lib/source-links.ts. */
-export function sourceUrl(key: SourceKey): string {
+export function sourceUrl(key: SourceKey, ref = "main"): string {
   const path = SOURCE_FILES[key];
-  return `${REPO_URL}/${path.endsWith("/") ? "tree" : "blob"}/main/${path.replace(/\/$/, "")}`;
+  return `${REPO_URL}/${path.endsWith("/") ? "tree" : "blob"}/${ref}/${path.replace(/\/$/, "")}`;
 }
 
 /** One repository path as a link; the path itself is the link text. */
 export function SourceFile({ file }: { file: SourceKey }) {
   return (
     <a href={sourceUrl(file)} className={`${LINK} font-mono text-[0.9em] break-words`}>
+      {SOURCE_FILES[file]}
+    </a>
+  );
+}
+
+/** A repository path as a link that opens it at a given tag or branch; the path is the link text. */
+export function SourceFileAt({ file, at }: { file: SourceKey; at: string }) {
+  return (
+    <a href={sourceUrl(file, at)} className={`${LINK} font-mono text-[0.9em] break-words`}>
       {SOURCE_FILES[file]}
     </a>
   );

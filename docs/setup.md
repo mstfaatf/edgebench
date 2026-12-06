@@ -738,7 +738,7 @@ change (pushes to `main`, pull requests, on demand):
 
 | Job | Runner | What it does |
 |---|---|---|
-| `dashboard (data schemas, lint, typecheck, build)` | `ubuntu-latest`, Node from `dashboard/.nvmrc` | `npm ci` (npm cache keyed by `dashboard/package-lock.json`); checks every file in `dashboard/data/` against its schema in `schemas/site-data/` (`npm run validate-data`); checks the glossary (`npm run check-glossary`); checks that every repository file and documentation anchor the site links to exists (`npm run check-source-links`); `npm run lint`, `npm run typecheck`, `npm run build` (static export to `dashboard/out/`); checks the exported home page holds the data and that the models index and one page per model in `meta.json` exist and name their model, that the accuracy page names every model, that the glossary page has its entry anchors, that the home page and the Start here page carry the CPU-or-NPU verdict and the home page links to Start here, that the graph variants page names every image model, that the sustained load page names the models of its runs, that the methodology and how-it's-built pages exist and the second names the pipeline's tools, and that no page still calls the graph variants, sustained load or methodology page coming soon |
+| `dashboard (data schemas, lint, typecheck, build)` | `ubuntu-latest`, Node from `dashboard/.nvmrc` | `npm ci` (npm cache keyed by `dashboard/package-lock.json`); checks every file in `dashboard/data/` against its schema in `schemas/site-data/` (`npm run validate-data`); checks the glossary (`npm run check-glossary`); checks that every repository file and documentation anchor the site links to exists (`npm run check-source-links`); `npm run lint`, `npm run typecheck`, `npm run build` (static export to `dashboard/out/`); checks the exported home page holds the data and that the models index and one page per model in `meta.json` exist and name their model, that the accuracy page names every model, that the glossary page has its entry anchors, that the home page and the Start here page carry the CPU-or-NPU verdict and the home page links to Start here, that the graph variants page names every image model, that the sustained load page names the models of its runs, that the methodology and how-it's-built pages exist and the second names the pipeline's tools, that the downloads page names the dataset tag and links every data file, that the served data files (`npm run check-served-data`) are identical to `dashboard/data/`, and that no exported file says "coming soon" |
 
 `third_party/` is cached per architecture, keyed by the hash of
 `scripts/fetch_deps.ps1` and `cmake/bundle-pins.json`; `build/_downloads/` is cached keyed by the CMake files.
@@ -761,7 +761,7 @@ python scripts/check_links.py
 python scripts/check_hygiene.py
 
 # dashboard workflow (in dashboard/)
-npm ci; npm run validate-data; npm run check-glossary; npm run check-source-links; npm run lint; npm run typecheck; npm run build
+npm ci; npm run validate-data; npm run check-glossary; npm run check-source-links; npm run lint; npm run typecheck; npm run build; npm run check-served-data
 
 # windows-x64 job: see "x64 and Ninja builds" above
 ctest --preset x64-release -L "unit|ort" --output-on-failure

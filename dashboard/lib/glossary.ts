@@ -1011,6 +1011,37 @@ const ENTRIES = [
     related: ["provenance"],
   },
   {
+    id: "git-tag",
+    term: "Git tag",
+    aliases: ["tag", "release tag"],
+    group: "measurements",
+    short: "A permanent name for one exact state of the repository, so the files can be found again unchanged.",
+    long:
+      "The published dataset has a tag. Opening the repository at that tag shows the files exactly as they were " +
+      "when the dataset was frozen, even if the project has moved on since.",
+    related: ["provenance"],
+  },
+  {
+    id: "spot-check",
+    term: "Spot check",
+    group: "measurements",
+    short: "A short rerun of a few published configurations on your own device, compared with the published numbers.",
+    long:
+      "Rather than repeating the whole measurement, a spot check repeats a handful of configurations under the same " +
+      "conditions and reports, for each, whether the new value falls inside the published range or close to its " +
+      "median. It tests whether a machine reproduces the published numbers.",
+    related: ["publishable", "provenance"],
+  },
+  {
+    id: "mit-license",
+    term: "MIT License",
+    group: "measurements",
+    short: "A permissive open-source license: the code may be used, copied, changed and shared, with the notice kept.",
+    long:
+      "EdgeBench's own code and the files in its repository are released under it. It does not cover the third-party " +
+      "components EdgeBench downloads, which each have their own terms.",
+  },
+  {
     id: "bit-identical",
     term: "Bit-identical",
     group: "models",

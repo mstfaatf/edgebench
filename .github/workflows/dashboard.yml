@@ -68,6 +68,9 @@ jobs:
       - name: Build the static site
         run: npm run build
 
+      - name: The export serves the data files unchanged
+        run: npm run check-served-data
+
       - name: The export is a static page with the data in it
         run: |
           test -f out/index.html
@@ -138,3 +141,18 @@ jobs:
             echo "pages above still say the Methodology page is coming soon"; exit 1
           fi
           echo "ok   no page says the Methodology page is coming soon"
+          # The downloads page names the dataset tag and links every data file, and the data files are served.
+          test -f out/downloads/index.html
+          grep -qF "latency-dataset-1.0.0" out/downloads/index.html
+          for f in data/*.json; do
+            name=$(basename "$f")
+            test -f "out/data/$name" || { echo "missing out/data/$name"; exit 1; }
+            cmp -s "$f" "out/data/$name" || { echo "out/data/$name differs from data/$name"; exit 1; }
+            grep -qF "href=\"/data/$name\"" out/downloads/index.html || { echo "out/downloads/index.html does not link /data/$name"; exit 1; }
+            echo "ok   out/data/$name (served unchanged, linked)"
+          done
+          # No exported file (page or script) announces anything as coming soon.
+          if grep -rliE "coming soon|\(soon\)" out; then
+            echo "files above still announce something as coming soon"; exit 1
+          fi
+          echo "ok   no exported file says coming soon"
