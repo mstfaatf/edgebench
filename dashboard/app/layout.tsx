@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SiteNav } from "@/components/SiteNav";
 import { cellColorStyles } from "@/lib/colors";
 import { getMeta } from "@/lib/data";
 import { DATASET_TAG, DATASET_TAG_URL, NAV, REPO_URL, SITE_URL } from "@/lib/site";
@@ -20,30 +21,12 @@ export const metadata: Metadata = {
 
 function Header() {
   return (
-    <header className="border-b border-hairline bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-8 gap-y-2 px-4 py-4">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+    <header className="relative border-b border-hairline bg-surface">
+      <div className="mx-auto flex max-w-6xl items-center gap-x-6 gap-y-2 px-4 py-4 lg:gap-x-8">
+        <Link href="/" className="shrink-0 text-lg font-semibold tracking-tight">
           EdgeBench
         </Link>
-        <nav aria-label="Main">
-          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {NAV.map((item) =>
-              item.href ? (
-                <li key={item.label}>
-                  <Link href={item.href} className="font-medium text-ink hover:text-accent">
-                    {item.label}
-                  </Link>
-                </li>
-              ) : (
-                <li key={item.label}>
-                  <span aria-disabled="true" className="cursor-default text-ink-secondary" title="Coming soon">
-                    {item.label} <span className="text-xs">(soon)</span>
-                  </span>
-                </li>
-              ),
-            )}
-          </ul>
-        </nav>
+        <SiteNav items={NAV} />
       </div>
     </header>
   );

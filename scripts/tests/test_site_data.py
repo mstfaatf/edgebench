@@ -431,6 +431,67 @@ def test_throughput_is_displayed_whole_with_separators_and_one_decimal_below_100
     assert row["display"] == {"throughput_samples_per_s": "4,000"}
 
 
+def test_batch_gain_is_the_largest_batch_throughput_over_batch_1():
+    rows = []
+    for model, b1, b8 in (("mobilenetv2", 0.25, 1.6), ("resnet18", 0.3, 1.8),
+                          ("conv1d_autoencoder", 0.05, 0.08)):
+        rows += (three(model=model, cell="npu_int8", variant="int8_folded", p50s=(b1,) * 3)
+                 + three(model=model, cell="npu_int8", variant="int8_folded", batch=8,
+                         p50s=(b8,) * 3, batch_not_equivalent=model != "conv1d_autoencoder"))
+    out = bsd.build_batch(frame(rows))
+    by = {g["model"]: g for g in out["gains"]}
+    # 8 / 1.6 = 5000 samples/s against 1 / 0.25 = 4000 -> 1.25x
+    assert by["mobilenetv2"] == {"model": "mobilenetv2", "cell": "npu_int8", "from_batch": 1,
+                                 "to_batch": 8, "throughput_ratio": 1.25,
+                                 "to_batch_not_equivalent": True,
+                                 "display": {"throughput_ratio": "1.2×"}}
+    assert by["conv1d_autoencoder"]["display"]["throughput_ratio"] == "5.0×"
+    (gain_range,) = out["gain_ranges"]
+    assert gain_range["models"] == ["mobilenetv2", "resnet18"]  # image models only
+    assert (gain_range["min"], gain_range["max"]) == (1.25, 1.3333)
+    assert gain_range["display"] == {"throughput_ratio": "1.2–1.3×"}
+
+
+def test_init_ranges_cover_the_image_models_and_skip_pairs_that_never_break_even():
+    rows = []
+    for model, cpu32, npu, cold in (("mobilenetv2", 4.0, 0.25, 1800.0),
+                                    ("resnet18", 12.0, 0.3, 2030.0),
+                                    ("conv1d_autoencoder", 0.04, 0.05, 1600.0)):
+        rows += (three(model=model, cell="cpu_fp32", p50s=(cpu32,) * 3)
+                 + three(model=model, cell="npu_int8", variant="int8_folded", p50s=(npu,) * 3)
+                 + init_rows(model, "cpu_fp32", 6.0 if model == "conv1d_autoencoder" else 24.5)
+                 + init_rows(model, "npu_int8", cold, 214.0))
+    out = bsd.build_init(frame(rows))
+    ranges = {(x["cell"], x["start"]): x for x in out["ranges"]}
+    assert ranges[("npu_int8", "cold")]["display"] == "1,800–2,030 ms"
+    assert ranges[("npu_int8", "cold")]["models"] == ["mobilenetv2", "resnet18"]
+    assert ranges[("npu_int8", "cached")]["display"] == "214 ms"
+    assert ranges[("cpu_fp32", "cold")]["display"] == "24.5 ms"
+    pairs = {(x["npu_start"], x["cpu_cell"]): x for x in out["break_even_ranges"]}
+    # (214 - 24.5) / (4 - 0.25) = 50.5 -> 51; (214 - 24.5) / (12 - 0.3) = 16.2 -> 17
+    assert pairs[("cached", "cpu_fp32")]["display"] == "17–51"
+    ae = [r for r in out["rows"] if r["model"] == "conv1d_autoencoder" and r["cell"] == "npu_int8"]
+    assert ae[0]["display"] == {"cold_ms": "1,600 ms", "context_build_ms": "1,600 ms",
+                                "cached_ms": "214 ms"}
+    assert (bsd.millis(1826.9), bsd.millis(99.96), bsd.millis(5.99)) == ("1,827", "100.0", "6.0")
+    assert bsd.count_span([1634, 524]) == "524–1,634"
+
+
+def test_sustained_summaries_give_the_drift_range_per_provider():
+    assert bsd.leg_provider("resnet18_b1_cpu_fp32") == "cpu"
+    assert bsd.leg_provider("resnet18_b1_npu_int8") == "npu"
+    with pytest.raises(ValueError, match="no single provider"):
+        bsd.leg_provider("resnet18_b1_fp32")
+    data = json.loads((bsd.DEFAULT_OUTPUT / "sustained.json").read_text(encoding="utf-8"))
+    for summary in data["summaries"]:
+        legs = [r for r in data["rows"] if r["provider"] == summary["provider"]]
+        assert summary["legs"] == len(legs)
+        assert summary["min"] == min(r["drift_ratio"] for r in legs)
+        assert summary["display"]["drift_ratio"] == bsd.span(
+            [r["drift_ratio"] for r in legs], bsd.percent)
+    assert {s["provider"] for s in data["summaries"]} == {"cpu", "npu"}
+
+
 def test_spikes_mark_the_main_configurations():
     rows = (three(configuration="m_b1_cpu_fp32_folded")
             + three(configuration="m_b8_npu_int8_folded", batch=8, cell="npu_int8")

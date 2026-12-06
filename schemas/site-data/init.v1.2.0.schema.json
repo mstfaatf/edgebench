@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mstfaatf/edgebench/schemas/site-data/init.v1.2.0.schema.json",
+  "title": "EdgeBench site data: init",
+  "description": "Dashboard dataset 'init' (scripts/build_site_data.py, docs/site-data.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "break_even",
+    "break_even_ranges",
+    "dataset",
+    "description",
+    "ranges",
+    "rows",
+    "site_data_version",
+    "source"
+  ],
+  "properties": {
+    "site_data_version": {
+      "const": "1.2.0"
+    },
+    "dataset": {
+      "const": "init"
+    },
+    "description": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accuracy_sha256",
+        "provenance_sha256"
+      ],
+      "properties": {
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accuracy_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attempts",
+          "batch",
+          "cached_ms",
+          "cell",
+          "cold_ms",
+          "context_build_ms",
+          "display",
+          "model",
+          "normalization",
+          "variant"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8",
+              "npu_int8",
+              "npu_fp16"
+            ]
+          },
+          "normalization": {
+            "enum": [
+              "folded",
+              "external",
+              "single"
+            ]
+          },
+          "batch": {
+            "const": 1
+          },
+          "variant": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cold_ms": {
+            "$ref": "#/$defs/init"
+          },
+          "context_build_ms": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/init"
+              }
+            ]
+          },
+          "cached_ms": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/init"
+              }
+            ]
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cached_ms",
+              "cold_ms",
+              "context_build_ms"
+            ],
+            "properties": {
+              "cold_ms": {
+                "type": "string",
+                "minLength": 1
+              },
+              "context_build_ms": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              },
+              "cached_ms": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              }
+            },
+            "description": "Median times for display, with the unit (\"1,827 ms\", \"24.5 ms\")."
+          }
+        }
+      }
+    },
+    "break_even": {
+      "type": "array",
+      "description": "Batch-1 calls after which an NPU INT8 session (creation plus calls) has taken less total time than a CPU session of the same model; calls null (display \"never\") when the NPU is not faster per call.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "calls",
+          "cpu_cell",
+          "display",
+          "model",
+          "npu_cell",
+          "npu_start"
+        ],
+        "properties": {
+          "model": {
+            "enum": [
+              "mobilenetv2",
+              "resnet18",
+              "efficientnet_lite0",
+              "conv1d_autoencoder"
+            ]
+          },
+          "npu_cell": {
+            "const": "npu_int8"
+          },
+          "npu_start": {
+            "enum": [
+              "cold",
+              "cached"
+            ]
+          },
+          "cpu_cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8"
+            ]
+          },
+          "calls": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "display": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "ranges": {
+      "type": "array",
+      "description": "Range over the image classification models of the median session creation time, per cell and start (cold: from the model; cached: from an EP context).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cell",
+          "display",
+          "group",
+          "max",
+          "min",
+          "models",
+          "start"
+        ],
+        "properties": {
+          "group": {
+            "const": "image_classification"
+          },
+          "cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8",
+              "npu_int8",
+              "npu_fp16"
+            ]
+          },
+          "start": {
+            "enum": [
+              "cold",
+              "cached"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "mobilenetv2",
+                "resnet18",
+                "efficientnet_lite0",
+                "conv1d_autoencoder"
+              ]
+            }
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "display": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "break_even_ranges": {
+      "type": "array",
+      "description": "Range over the image classification models of the break-even call counts, for the pairs where every model breaks even.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cpu_cell",
+          "display",
+          "group",
+          "max",
+          "min",
+          "models",
+          "npu_cell",
+          "npu_start"
+        ],
+        "properties": {
+          "group": {
+            "const": "image_classification"
+          },
+          "npu_cell": {
+            "const": "npu_int8"
+          },
+          "npu_start": {
+            "enum": [
+              "cold",
+              "cached"
+            ]
+          },
+          "cpu_cell": {
+            "enum": [
+              "cpu_fp32",
+              "cpu_int8"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "mobilenetv2",
+                "resnet18",
+                "efficientnet_lite0",
+                "conv1d_autoencoder"
+              ]
+            }
+          },
+          "min": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "display": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min"
+      ],
+      "properties": {
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accelerator_ms",
+        "attempts",
+        "p50_ms",
+        "p90_ms",
+        "p99_ms"
+      ],
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "p50_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p90_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "p99_ms": {
+          "$ref": "#/$defs/spread"
+        },
+        "accelerator_ms": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    },
+    "init": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max",
+        "median",
+        "min",
+        "trial_max",
+        "trial_min"
+      ],
+      "properties": {
+        "median": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "trial_min": {
+          "type": "number"
+        },
+        "trial_max": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

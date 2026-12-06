@@ -19,6 +19,7 @@ import headlineJson from "@/data/headline.json";
 import initJson from "@/data/init.json";
 import metaJson from "@/data/meta.json";
 import spikesJson from "@/data/spikes.json";
+import sustainedJson from "@/data/sustained.json";
 
 // ---------------------------------------------------------------- shared
 
@@ -86,7 +87,7 @@ export interface HeadlineData extends DatasetHeader<"headline", "1.1.0"> {
   speedup_ranges: SpeedupRange[];
 }
 
-// ---------------------------------------------------------------- batch (schema 1.1.0)
+// ---------------------------------------------------------------- batch (schema 1.2.0)
 
 export interface BatchRow {
   model: Model;
@@ -105,8 +106,33 @@ export interface BatchRow {
   display: { throughput_samples_per_s: string };
 }
 
-export interface BatchData extends DatasetHeader<"batch", "1.1.0"> {
+/** Throughput at the model's largest batch size over its batch-1 throughput. */
+export interface BatchGain {
+  model: Model;
+  cell: Cell;
+  from_batch: number;
+  to_batch: number;
+  throughput_ratio: number;
+  /** The larger batch computes other predictions than batch 1. */
+  to_batch_not_equivalent: boolean;
+  display: { throughput_ratio: string };
+}
+
+export interface BatchGainRange {
+  group: "image_classification";
+  cell: Cell;
+  models: Model[];
+  from_batch: number;
+  to_batch: number;
+  min: number;
+  max: number;
+  display: { throughput_ratio: string };
+}
+
+export interface BatchData extends DatasetHeader<"batch", "1.2.0"> {
   rows: BatchRow[];
+  gains: BatchGain[];
+  gain_ranges: BatchGainRange[];
 }
 
 // ---------------------------------------------------------------- finalization (schema 1.1.0)
@@ -135,7 +161,7 @@ export interface FinalizationData extends DatasetHeader<"finalization", "1.1.0">
   rows: FinalizationRow[];
 }
 
-// ---------------------------------------------------------------- init (schema 1.1.0)
+// ---------------------------------------------------------------- init (schema 1.2.0)
 
 /** An initialization time across attempts, plus the smallest and largest single trial. */
 export interface InitSpread extends Spread {
@@ -155,6 +181,8 @@ export interface InitRow {
   cold_ms: InitSpread | null;
   context_build_ms: InitSpread | null;
   cached_ms: InitSpread | null;
+  /** The medians with their unit ("1,827 ms"). */
+  display: { cold_ms: string; context_build_ms: string | null; cached_ms: string | null };
 }
 
 export type NpuStart = "cold" | "cached";
@@ -169,9 +197,68 @@ export interface BreakEven {
   display: string;
 }
 
-export interface InitData extends DatasetHeader<"init", "1.1.0"> {
+/** Range over the image classification models of a median session creation time. */
+export interface InitRange {
+  group: "image_classification";
+  cell: Cell;
+  start: NpuStart;
+  models: Model[];
+  min: number;
+  max: number;
+  display: string;
+}
+
+export interface BreakEvenRange {
+  group: "image_classification";
+  npu_cell: "npu_int8";
+  npu_start: NpuStart;
+  cpu_cell: "cpu_fp32" | "cpu_int8";
+  models: Model[];
+  min: number;
+  max: number;
+  display: string;
+}
+
+export interface InitData extends DatasetHeader<"init", "1.2.0"> {
   rows: InitRow[];
   break_even: BreakEven[];
+  ranges: InitRange[];
+  break_even_ranges: BreakEvenRange[];
+}
+
+// ---------------------------------------------------------------- sustained (schema 1.1.0)
+
+export type Provider = "cpu" | "npu";
+
+export interface SustainedRow {
+  suite: string;
+  suite_name: string;
+  started_utc: string;
+  label: string;
+  provider: Provider;
+  duration_s: number;
+  window_s: number;
+  iterations: number;
+  p50_series_ms: number[];
+  first_window_p50_ms: number;
+  last_window_p50_ms: number;
+  /** Last window's p50 over the first's, minus 1. */
+  drift_ratio: number;
+  display: { drift_ratio: string };
+}
+
+export interface SustainedSummary {
+  provider: Provider;
+  labels: string[];
+  legs: number;
+  min: number;
+  max: number;
+  display: { drift_ratio: string };
+}
+
+export interface SustainedData extends DatasetHeader<"sustained", "1.1.0"> {
+  rows: SustainedRow[];
+  summaries: SustainedSummary[];
 }
 
 // ---------------------------------------------------------------- spikes (schema 1.2.0)
@@ -420,7 +507,7 @@ export function getMeta(): MetaData {
 }
 
 export function getBatch(): BatchData {
-  return checked<BatchData>(batchJson, "batch", "1.1.0");
+  return checked<BatchData>(batchJson, "batch", "1.2.0");
 }
 
 export function getAccuracy(): AccuracyData {
@@ -436,7 +523,11 @@ export function getFinalization(): FinalizationData {
 }
 
 export function getInit(): InitData {
-  return checked<InitData>(initJson, "init", "1.1.0");
+  return checked<InitData>(initJson, "init", "1.2.0");
+}
+
+export function getSustained(): SustainedData {
+  return checked<SustainedData>(sustainedJson, "sustained", "1.1.0");
 }
 
 export function getSpikes(): SpikesData {
@@ -552,4 +643,28 @@ export function accuracySummary(accuracy: AccuracyData, comparison: ComparisonNa
 
 export function evaluationSet(accuracy: AccuracyData, task: AccuracyTask): EvaluationSet | undefined {
   return accuracy.evaluation.find((e) => e.task === task);
+}
+
+export function batchGain(batch: BatchData, model: Model, cell: Cell): BatchGain | undefined {
+  return batch.gains.find((g) => g.model === model && g.cell === cell);
+}
+
+export function batchGainRange(batch: BatchData, cell: Cell): BatchGainRange | undefined {
+  return batch.gain_ranges.find((g) => g.cell === cell);
+}
+
+export function initRange(init: InitData, cell: Cell, start: NpuStart): InitRange | undefined {
+  return init.ranges.find((r) => r.cell === cell && r.start === start);
+}
+
+export function breakEvenRange(
+  init: InitData,
+  start: NpuStart,
+  cpuCell: "cpu_fp32" | "cpu_int8",
+): BreakEvenRange | undefined {
+  return init.break_even_ranges.find((r) => r.npu_start === start && r.cpu_cell === cpuCell);
+}
+
+export function sustainedSummary(sustained: SustainedData, provider: Provider): SustainedSummary | undefined {
+  return sustained.summaries.find((s) => s.provider === provider);
 }

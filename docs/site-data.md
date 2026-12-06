@@ -121,8 +121,8 @@ preprocessing is excluded ([methodology.md](methodology.md)).
   secondary configuration at batch 1 ([methodology.md](methodology.md)).
 
 Every file has `site_data_version` (the version of its own schema: 1.2.0 for
-`spikes`; 1.1.0 for `headline`, `batch`, `finalization`, `init`, `accuracy`,
-`accuracy_vs_speed` and `meta`; 1.0.0 for the others),
+`batch`, `init` and `spikes`; 1.1.0 for `headline`, `finalization`, `accuracy`,
+`accuracy_vs_speed`, `sustained` and `meta`; 1.0.0 for `variants`),
 `dataset`, `description` and `source` (the
 SHA256 of `provenance.json` and of the accuracy comparisons file it was built
 from).
@@ -163,7 +163,16 @@ differ from batch 1 in the last bits only, predictions equal), and `display`
 with the throughput formatted: whole samples per second with thousands
 separators ("103,226"), one decimal below 100 ("79.6").
 
-Version 1.1.0 added `display`.
+`gains[]`: per model and cell, the throughput at the model's largest batch size
+over its batch-1 throughput: `model`, `cell`, `from_batch` (1), `to_batch`,
+`throughput_ratio`, `to_batch_not_equivalent` (the larger batch computes other
+predictions than batch 1, as in `rows[]`) and `display` with the ratio formatted
+like a speedup ("1.2×", "5.2×"). `gain_ranges[]`: per cell, the range of that
+gain over the image classification models: `group` (`image_classification`),
+`cell`, `models`, `from_batch`, `to_batch`, `min`, `max` and `display`
+("1.2–1.3×").
+
+Version 1.1.0 added `display`; 1.2.0 added `gains` and `gain_ranges`.
 
 ### finalization
 
@@ -195,7 +204,20 @@ from the medians above and the `headline` p50s. `calls` is null and `display`
 "never" when the NPU is not faster per call; otherwise `display` is the count
 ("1,634").
 
-Version 1.1.0 added `break_even`.
+Each row's `display` has the three medians formatted with the unit: whole
+milliseconds with thousands separators from 100 ms up ("1,827 ms"), one decimal
+below ("24.5 ms"), null where the value is null.
+
+`ranges[]`: per cell and start (`start`: `cold` or `cached`), the range of the
+median creation time over the image classification models: `group`
+(`image_classification`), `cell`, `start`, `models`, `min`, `max`, `display`
+("1,827–2,030 ms"). `break_even_ranges[]`: per NPU start and CPU cell, the range
+of `calls` over the image classification models, for the pairs where every one
+of them breaks even: `group`, `npu_cell`, `npu_start`, `cpu_cell`, `models`,
+`min`, `max`, `display` ("15–55").
+
+Version 1.1.0 added `break_even`; 1.2.0 added `display`, `ranges` and
+`break_even_ranges`.
 
 ### accuracy
 
@@ -268,9 +290,15 @@ The sustained-load legs of each suite's pre-flight gate (latest pre-flight
 attempt). `rows[]`: `suite`, `suite_name`, `started_utc` (of the pre-flight),
 `label` (ResNet-18 FP32 on the CPU, ResNet-18 INT8 on the NPU), `duration_s`,
 `window_s`, `iterations`, `p50_series_ms` (p50 of each window, in order),
-`first_window_p50_ms`, `last_window_p50_ms`, `drift_ratio` (last / first - 1).
+`first_window_p50_ms`, `last_window_p50_ms`, `drift_ratio` (last / first - 1),
+`provider` (`cpu` or `npu`, from the label) and `display` with the drift as a
+signed percentage ("+10.7%"). `summaries[]`: per provider, the range of the
+drift over all its legs: `provider`, `labels`, `legs`, `min`, `max` and
+`display` ("+6.5% to +10.7%").
 Recorded, never gated: it characterizes the device under continuous load and
 says nothing about the burst-latency runs ([methodology.md](methodology.md)).
+
+Version 1.1.0 added `provider`, `display` and `summaries`.
 
 ### spikes
 

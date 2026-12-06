@@ -47,6 +47,42 @@ const ENTRIES = [
     related: ["fp16", "int8", "npu-fp16"],
   },
   {
+    id: "floating-point",
+    term: "Floating point",
+    aliases: ["float"],
+    group: "precision",
+    short: "A number format that stores a sign, an exponent (the scale) and a mantissa (the digits), like 1.5 × 2³.",
+    long:
+      "A floating-point number is the computer's version of scientific notation: one sign bit, an exponent that sets " +
+      "how large the number is, and a mantissa that holds its significant digits. More exponent bits give a wider " +
+      "range; more mantissa bits give more exact digits. FP32 and FP16 are the two floating-point formats used here.",
+    analogy: "Scientific notation in base 2: the exponent moves the binary point, the mantissa holds the digits.",
+    related: ["exponent", "mantissa", "fp32", "fp16"],
+  },
+  {
+    id: "exponent",
+    term: "Exponent",
+    group: "precision",
+    short: "The part of a floating-point number that sets its scale: the power of two it is multiplied by.",
+    long:
+      "The exponent field decides the range of a floating-point format. FP32's 8 exponent bits cover values from about " +
+      "10⁻³⁸ to 10³⁸; FP16's 5 bits cover only about 10⁻⁵ to 65,504, so very small or very large values can underflow " +
+      "or overflow.",
+    related: ["floating-point", "mantissa"],
+  },
+  {
+    id: "mantissa",
+    term: "Mantissa",
+    aliases: ["significand", "fraction"],
+    group: "precision",
+    short: "The part of a floating-point number that holds its significant digits, and so its precision.",
+    long:
+      "The mantissa (also called the significand) decides how exactly a value is stored. FP32 keeps 23 mantissa bits, " +
+      "about seven decimal digits; FP16 keeps 10, about three. Rounding to fewer mantissa bits is where FP16 results " +
+      "start to differ from FP32 ones.",
+    related: ["floating-point", "exponent"],
+  },
+  {
     id: "fp16",
     term: "FP16",
     aliases: ["half precision", "float16"],

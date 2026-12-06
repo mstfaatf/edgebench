@@ -58,13 +58,13 @@ SCHEMA_DIR = REPO_ROOT / "schemas" / "site-data"
 # A dataset's version changes only when its own shape changes.
 DATASET_VERSIONS = {
     "headline": "1.1.0",
-    "batch": "1.1.0",
+    "batch": "1.2.0",
     "finalization": "1.1.0",
-    "init": "1.1.0",
+    "init": "1.2.0",
     "accuracy": "1.1.0",
     "accuracy_vs_speed": "1.1.0",
     "variants": "1.0.0",
-    "sustained": "1.0.0",
+    "sustained": "1.1.0",
     "spikes": "1.2.0",
     "meta": "1.1.0",
 }
@@ -259,6 +259,22 @@ def throughput(value: float) -> str:
     return f"{value:.1f}" if value < 100 else f"{round(value):,}"
 
 
+def millis(value: float) -> str:
+    """A time in milliseconds for display, without the unit: whole milliseconds with
+    thousands separators from 100 up ("1,827"), one decimal below ("24.5")."""
+    return f"{value:.1f}" if value < 100 else f"{round(value):,}"
+
+
+def millis_span(values: list[float]) -> str:
+    """A range of times for display, with the unit ("1,595–2,030 ms", "6.0 ms")."""
+    return span(values, millis) + " ms"
+
+
+def count_span(values: list[int]) -> str:
+    """A range of counts for display ("15–55")."""
+    return span([float(v) for v in values], lambda v: count(int(v)))
+
+
 def accuracy_percent(value: float) -> str:
     """An accuracy ratio as a percentage with two decimals ("59.56%")."""
     return f"{value * 100:.2f}%"
@@ -374,7 +390,37 @@ def build_batch(df: pd.DataFrame) -> dict[str, Any]:
         })
         rows[-1]["display"] = {"throughput_samples_per_s":
                                throughput(rows[-1]["throughput_samples_per_s"])}
-    return {"rows": rows}
+    return {"rows": rows, **batch_gains(rows)}
+
+
+def batch_gains(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Throughput at each model's largest batch size over its batch-1 throughput, per
+    configuration, and the range of that gain over the image classification models."""
+    by = {(row["model"], row["cell"], row["batch"]): row for row in rows}
+    gains = []
+    for model in sorted({row["model"] for row in rows}, key=model_key):
+        for cell in CELLS:
+            sizes = sorted(b for m, c, b in by if m == model and c == cell)
+            if len(sizes) < 2 or sizes[0] != 1:
+                continue
+            small, large = by[(model, cell, sizes[0])], by[(model, cell, sizes[-1])]
+            gain = r(large["throughput_samples_per_s"] / small["throughput_samples_per_s"])
+            gains.append({"model": model, "cell": cell, "from_batch": sizes[0],
+                          "to_batch": sizes[-1], "throughput_ratio": gain,
+                          "to_batch_not_equivalent": large["batch_not_equivalent"],
+                          "display": {"throughput_ratio": times(gain)}})
+    ranges = []
+    for cell in CELLS:
+        group = [g for g in gains if g["cell"] == cell and g["model"] in IMAGE_CLASSIFICATION_MODELS]
+        if not group or len({(g["from_batch"], g["to_batch"]) for g in group}) != 1:
+            continue
+        values = [g["throughput_ratio"] for g in group]
+        ranges.append({"group": "image_classification", "cell": cell,
+                       "models": [g["model"] for g in group],
+                       "from_batch": group[0]["from_batch"], "to_batch": group[0]["to_batch"],
+                       "min": min(values), "max": max(values),
+                       "display": {"throughput_ratio": times_span(values)}})
+    return {"gains": gains, "gain_ranges": ranges}
 
 
 def build_finalization(df: pd.DataFrame) -> dict[str, Any]:
@@ -437,6 +483,9 @@ def build_init(df: pd.DataFrame) -> dict[str, Any]:
             "context_build_ms": init_summary(g, "build"),
             "cached_ms": init_summary(g, "cached"),
         })
+        row = rows[-1]
+        row["display"] = {k: None if row[k] is None else millis(row[k]["median"]) + " ms"
+                          for k in ("cold_ms", "context_build_ms", "cached_ms")}
     call = {(h["model"], h["cell"]): h["p50_ms"]["median"] for h in build_headline(df)["rows"]}
     start = {(row["model"], row["cell"]): row for row in rows
              if row["normalization"] in ("folded", "single")}
@@ -452,7 +501,38 @@ def build_init(df: pd.DataFrame) -> dict[str, Any]:
             break_even.append({"model": model, "npu_cell": "npu_int8", "npu_start": npu_start,
                                "cpu_cell": cpu_cell, "calls": calls,
                                "display": "never" if calls is None else count(calls)})
-    return {"rows": rows, "break_even": break_even}
+    return {"rows": rows, "break_even": break_even, **init_ranges(start, break_even)}
+
+
+def init_ranges(start: dict[tuple[str, str], dict[str, Any]],
+                break_even: list[dict[str, Any]]) -> dict[str, Any]:
+    """Ranges over the image classification models of the median session creation times
+    (cold and cached, per cell) and of the break-even call counts."""
+    ranges = []
+    for cell in CELLS:
+        for kind in ("cold", "cached"):
+            rows = [start[(m, cell)] for m in IMAGE_CLASSIFICATION_MODELS
+                    if (m, cell) in start and start[(m, cell)][f"{kind}_ms"] is not None]
+            if not rows:
+                continue
+            values = [row[f"{kind}_ms"]["median"] for row in rows]
+            ranges.append({"group": "image_classification", "cell": cell, "start": kind,
+                           "models": [row["model"] for row in rows],
+                           "min": min(values), "max": max(values),
+                           "display": millis_span(values)})
+    break_even_ranges = []
+    for npu_start, cpu_cell in BREAK_EVEN:
+        group = [b for b in break_even if b["npu_start"] == npu_start
+                 and b["cpu_cell"] == cpu_cell and b["model"] in IMAGE_CLASSIFICATION_MODELS]
+        if not group or any(b["calls"] is None for b in group):
+            continue
+        values = [b["calls"] for b in group]
+        break_even_ranges.append({"group": "image_classification", "npu_cell": "npu_int8",
+                                  "npu_start": npu_start, "cpu_cell": cpu_cell,
+                                  "models": [b["model"] for b in group],
+                                  "min": min(values), "max": max(values),
+                                  "display": count_span(values)})
+    return {"ranges": ranges, "break_even_ranges": break_even_ranges}
 
 
 ACCURACY_RUNS = {  # (cell, normalization) -> accuracy run id suffix after the model name
@@ -670,8 +750,27 @@ def build_sustained(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
                     "first_window_p50_ms": r(float(leg["first_window_p50_ms"])),
                     "last_window_p50_ms": r(float(leg["last_window_p50_ms"])),
                     "drift_ratio": r(float(leg["drift_ratio"])),
+                    "provider": leg_provider(leg["label"]),
                 })
-    return {"rows": rows}
+                rows[-1]["display"] = {"drift_ratio": percent(rows[-1]["drift_ratio"])}
+    summaries = []
+    for provider in ("cpu", "npu"):
+        legs = [row for row in rows if row["provider"] == provider]
+        if not legs:
+            continue
+        values = [row["drift_ratio"] for row in legs]
+        summaries.append({"provider": provider, "labels": sorted({row["label"] for row in legs}),
+                          "legs": len(legs), "min": min(values), "max": max(values),
+                          "display": {"drift_ratio": span(values, percent)}})
+    return {"rows": rows, "summaries": summaries}
+
+
+def leg_provider(label: str) -> str:
+    """The provider of a sustained-load leg from its label ("resnet18_b1_cpu_fp32")."""
+    providers = [p for p in ("cpu", "npu") if f"_{p}_" in f"_{label}_"]
+    if len(providers) != 1:
+        raise ValueError(f"sustained-load leg {label!r} names no single provider")
+    return providers[0]
 
 
 def build_spikes(df: pd.DataFrame) -> dict[str, Any]:

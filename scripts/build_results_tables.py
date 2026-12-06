@@ -442,7 +442,7 @@ def t_sustained(d: Data) -> str:
     rows = []
     for r in d.sustained:
         rows.append([f"`{r['suite_name']}`", f"`{r['label']}`", f"{r['duration_s']:.0f} s",
-                     ", ".join(ms(v) for v in r["p50_series_ms"]), pct(r["drift_ratio"])])
+                     ", ".join(ms(v) for v in r["p50_series_ms"]), r["display"]["drift_ratio"]])
     return table(["Suite", "Leg", "Length", "p50 ms per 30 s window", "Last vs first window"],
                  rows)
 
@@ -601,8 +601,8 @@ def comparison_values(d: Data, key: str, field: str) -> list[float]:
     return [d.comparisons[f"{m}: {key}"][field] for m in IMAGE_MODELS]
 
 
-def sustained_drift(d: Data, provider: str) -> list[float]:
-    return [r["drift_ratio"] for r in d.sustained if f"_{provider}_" in r["label"]]
+def sustained_drift(d: Data, provider: str) -> str:
+    return one(d.site("sustained")["summaries"], provider=provider)["display"]["drift_ratio"]
 
 
 def flagged_p50_ratio(d: Data) -> list[float]:
@@ -723,8 +723,8 @@ VALUES: dict[str, Callable[[Data], str]] = {
                                     ["folded_vs_external_p50_ratio"] - 1 for m in IMAGE_MODELS],
                                    pct),
     # sustained
-    "sustained_cpu_drift": lambda d: span(sustained_drift(d, "cpu"), pct),
-    "sustained_npu_drift": lambda d: span(sustained_drift(d, "npu"), pct),
+    "sustained_cpu_drift": lambda d: sustained_drift(d, "cpu"),
+    "sustained_npu_drift": lambda d: sustained_drift(d, "npu"),
     "suite_baselines": lambda d: " and ".join(ms(v) for v in suite_baselines(d)) + " ms",
     # spikes and variability
     "spike_configurations": lambda d: str(len(flagged_spikes(d))),

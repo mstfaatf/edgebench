@@ -92,3 +92,11 @@ jobs:
             grep -qF "id=\"$id\"" out/glossary/index.html || { echo "no #$id on out/glossary/index.html"; exit 1; }
             echo "ok   out/glossary/index.html#$id"
           done
+          # The verdict is on the home page and the Start here page, and the home page links to Start here.
+          test -f out/start/index.html
+          for page in out/index.html out/start/index.html; do
+            grep -qF "When each one wins" "$page" || { echo "no verdict on $page"; exit 1; }
+            echo "ok   $page (verdict)"
+          done
+          grep -qF 'href="/start/"' out/index.html || { echo "no link to /start/ on out/index.html"; exit 1; }
+          echo "ok   out/index.html links to /start/"

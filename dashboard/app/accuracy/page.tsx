@@ -497,12 +497,14 @@ export default function AccuracyPage() {
           )}
           {significant === 0 ? (
             <>
-              None of the {accuracy.comparisons.length} image-by-image comparisons on this page is{" "}
+              The page runs {accuracy.comparisons.length} paired statistical comparisons; each one checks two
+              configurations on the same images, image by image. None of them is{" "}
               <Term id="statistical-significance">statistically significant</Term>.
             </>
           ) : (
             <>
-              Only {significant} of the {accuracy.comparisons.length} image-by-image comparisons on this page{" "}
+              The page runs {accuracy.comparisons.length} paired statistical comparisons; each one checks two
+              configurations on the same images, image by image. Only {significant} of them{" "}
               {significant === 1 ? "is" : "are"} <Term id="statistical-significance">statistically significant</Term>.
             </>
           )}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { Term } from "@/components/Term";
+import { Verdict } from "@/components/Verdict";
 import {
   CELLS,
   SPEEDUPS,
@@ -215,6 +216,14 @@ export default function Home() {
       <section className="flex max-w-3xl flex-col gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">CPU vs NPU inference on Windows on Snapdragon</h1>
         <Summary headline={headline} meta={meta} />
+        <p>
+          <Link
+            href="/start/"
+            className="inline-flex items-center gap-1 rounded-md border border-accent px-3 py-1.5 text-sm font-semibold text-accent hover:bg-accent hover:text-page"
+          >
+            New here? Start here <span aria-hidden="true">→</span>
+          </Link>
+        </p>
         <p className="leading-relaxed text-ink-secondary">
           EdgeBench measures how fast machine-learning models run on the CPU and on the Qualcomm NPU of a{" "}
           <Term id="snapdragon">Snapdragon X</Term> laptop, using <Term id="onnx-runtime">ONNX Runtime</Term> with its
@@ -226,6 +235,8 @@ export default function Home() {
       </section>
 
       <SpeedupTiles headline={headline} meta={meta} />
+
+      <Verdict skipTerms={["per-call-overhead"]} />
 
       <section aria-labelledby="table-heading" className="flex flex-col gap-3">
         <h2 id="table-heading" className="text-xl font-semibold tracking-tight">
