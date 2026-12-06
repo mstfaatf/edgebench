@@ -70,7 +70,7 @@ DATASET_VERSIONS = {
     "accuracy": "1.1.0",
     "accuracy_vs_speed": "1.1.0",
     "variants": "1.1.0",
-    "sustained": "1.1.0",
+    "sustained": "1.2.0",
     "spikes": "1.2.0",
     "meta": "1.2.0",
 }
@@ -932,7 +932,8 @@ def build_sustained(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
             if check["name"] != "sustained_load":
                 continue
             for leg in check["details"]["legs"]:
-                rows.append({
+                provider = leg_provider(leg["label"])
+                row = {
                     "suite": suite, "suite_name": m["suite"]["name"],
                     "started_utc": attempt["started_utc"], "label": leg["label"],
                     "duration_s": r(float(leg["duration_s"])),
@@ -941,9 +942,18 @@ def build_sustained(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
                     "first_window_p50_ms": r(float(leg["first_window_p50_ms"])),
                     "last_window_p50_ms": r(float(leg["last_window_p50_ms"])),
                     "drift_ratio": r(float(leg["drift_ratio"])),
-                    "provider": leg_provider(leg["label"]),
-                })
-                rows[-1]["display"] = {"drift_ratio": percent(rows[-1]["drift_ratio"])}
+                    "provider": provider,
+                    **leg_identity(leg["label"]),
+                }
+                row["windows"] = leg_windows(row["p50_series_ms"], row["window_s"])
+                row["display"] = {
+                    "drift_ratio": percent(row["drift_ratio"]),
+                    "duration": minutes(row["duration_s"]),
+                    "window": f"{row['window_s']:g} s",
+                    "first_window_p50_ms": latency_ms(row["first_window_p50_ms"]),
+                    "last_window_p50_ms": latency_ms(row["last_window_p50_ms"]),
+                }
+                rows.append(row)
     summaries = []
     for provider in ("cpu", "npu"):
         legs = [row for row in rows if row["provider"] == provider]
@@ -953,7 +963,59 @@ def build_sustained(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
         summaries.append({"provider": provider, "labels": sorted({row["label"] for row in legs}),
                           "legs": len(legs), "min": min(values), "max": max(values),
                           "display": {"drift_ratio": span(values, percent)}})
-    return {"rows": rows, "summaries": summaries}
+    return {"rows": rows, "summaries": summaries, "thermal": thermal_summary(manifests)}
+
+
+def latency_ms(value: float) -> str:
+    """A latency with four significant digits and its unit ("13.28 ms", "0.3529 ms")."""
+    return f"{value:.4g} ms"
+
+
+def minutes(seconds: float) -> str:
+    value = seconds / 60
+    return f"{value:g} minute{'' if value == 1 else 's'}"
+
+
+def leg_identity(label: str) -> dict[str, str]:
+    """Model and cell of a sustained-load leg from its label ("resnet18_b1_cpu_fp32")."""
+    match = re.fullmatch(r"(.+)_b\d+_(cpu|npu)_(fp32|int8)", label)
+    if not match or match.group(1) not in MODEL_ORDER:
+        raise ValueError(f"sustained-load leg {label!r} names no known model and cell")
+    return {"model": match.group(1), "cell": f"{match.group(2)}_{match.group(3)}"}
+
+
+def leg_windows(series: list[float], window_s: float) -> list[dict[str, Any]]:
+    """The leg's windows in order, each with its time range (of measured time) and p50."""
+    return [{"start_s": r(i * window_s), "end_s": r((i + 1) * window_s), "p50_ms": value,
+             "display": {"time": f"{i * window_s:g}–{(i + 1) * window_s:g} s",
+                         "p50_ms": latency_ms(value)}}
+            for i, value in enumerate(series)]
+
+
+def thermal_summary(manifests: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The thermal probe of each suite: the recovery tolerance, the baseline taken at the
+    start and the last probe, taken after the last run."""
+    suites, tolerances = [], []
+    for suite, m in sorted(manifests.items()):
+        recovery = [c for c in m["preflight"][-1]["checks"] if c["name"] == "thermal_recovery"]
+        tolerances.append(r(float(recovery[0]["details"]["tolerance_ratio"])))
+        final = [p for p in m["thermal_probes"] if p["trigger"] == "final"][-1]
+        baseline = r(float(m["thermal_baseline"]["p50_ms"]))
+        drift = r(float(final["drift_ratio"]))
+        suites.append({"suite": suite, "suite_name": m["suite"]["name"],
+                       "baseline_p50_ms": baseline, "final_p50_ms": r(float(final["p50_ms"])),
+                       "final_drift_ratio": drift,
+                       "display": {"baseline_p50_ms": latency_ms(baseline),
+                                   "final_p50_ms": latency_ms(r(float(final["p50_ms"]))),
+                                   "final_drift_ratio": percent(drift)}})
+    tolerance = unique(tolerances, "thermal tolerance")
+    drifts = [s["final_drift_ratio"] for s in suites]
+    return {"tolerance_ratio": tolerance, "suites": suites,
+            "display": {"tolerance_ratio": f"{tolerance * 100:g}%",
+                        "final_drift_ratio": span(drifts, percent),
+                        "final_faster": (span([-d for d in drifts],
+                                              lambda v: percent(v, signed=False))
+                                         if all(d < 0 for d in drifts) else None)}}
 
 
 def leg_provider(label: str) -> str:
@@ -1007,17 +1069,27 @@ def model_tensors(df: pd.DataFrame, docs: list[dict[str, Any]], model: str,
 SNAPDRAGON_X_FAMILIES = {"X1P": "Snapdragon X Plus", "X1E": "Snapdragon X Elite"}
 
 
+def clean_cpu_name(cpu: str) -> str:
+    """A CPU string without registered/trademark marks and doubled spaces."""
+    return " ".join(re.sub(r"\((?:R|TM)\)|[®™]", "", cpu, flags=re.IGNORECASE).split())
+
+
 def device_display(device: dict[str, str], cpu: str) -> dict[str, str]:
     """Readable names for the measured device, from what Windows reports: the processor's
     product name and part number from the CPU string ("Snapdragon(R) X 10-core X1P64100
-    @ 3.40 GHz" -> "Snapdragon X Plus (X1P64100)") and the laptop's model name."""
+    @ 3.40 GHz" -> "Snapdragon X Plus (X1P64100)") and the laptop's model name. A CPU
+    with no known product name keeps its recorded string, cleaned, with a warning."""
     match = re.search(r"\b((X1[A-Z])\d{5})\b", cpu)
-    if not cpu.startswith("Snapdragon") or not match or match.group(2) not in SNAPDRAGON_X_FAMILIES:
-        raise ValueError(f"no display name for the CPU {cpu!r}: add its family to "
-                         "SNAPDRAGON_X_FAMILIES")
-    processor = f"{SNAPDRAGON_X_FAMILIES[match.group(2)]} ({match.group(1)})"
+    if cpu.startswith("Snapdragon") and match and match.group(2) in SNAPDRAGON_X_FAMILIES:
+        processor = f"{SNAPDRAGON_X_FAMILIES[match.group(2)]} ({match.group(1)})"
+    else:
+        processor = clean_cpu_name(cpu)
+        print(f"warning: no product name for the CPU {cpu!r}; showing {processor!r} "
+              "(add its family to SNAPDRAGON_X_FAMILIES)", file=sys.stderr)
     laptop = device["model"]
-    return {"processor": processor, "device": laptop, "summary": f"{laptop} with a {processor}"}
+    article = "an" if processor[:1].lower() in "aeio" else "a"
+    return {"processor": processor, "device": laptop,
+            "summary": f"{laptop} with {article} {processor}"}
 
 
 def build_meta(df: pd.DataFrame, provenance: dict[str, Any], docs: list[dict[str, Any]],
@@ -1096,7 +1168,8 @@ DATASETS: dict[str, str] = {
     "accuracy": "Top-1/top-5 (ImageNetV2) and anomaly detection (NAB) per model and cell.",
     "accuracy_vs_speed": "One point per model and cell: batch-1 p50 latency and accuracy.",
     "variants": "Folded against external normalization, INT8 at batch 1 on the CPU and NPU.",
-    "sustained": "Windowed p50 latency of the sustained-load legs of each suite's gate.",
+    "sustained": ("Windowed p50 latency of the sustained-load legs of each suite's gate, and "
+                  "each suite's thermal probe at its start and end."),
     "spikes": "Single-iteration latency spikes per configuration, with p50 alongside.",
     "meta": "Device, software versions, edgebench builds, run dates and counts.",
 }

@@ -145,9 +145,10 @@ function FoldingSection({ meta }: { meta: MetaData }) {
         )}
         {int8Accuracy && (
           <>
-            The INT8 files are quantized separately from different inputs (normalized values against plain pixels), so
-            they round differently and agree on {int8Accuracy.display.top1_agreement} of the images, but they are
-            equally accurate: on the CPU, the folded file’s top-1 accuracy differs from the external one’s by{" "}
+            The two INT8 files agree on {int8Accuracy.display.top1_agreement} of the images, most likely because they
+            are quantized separately from different inputs (normalized values against plain pixels) and so round
+            differently; their <DocLink page="npu.md#folded-and-external-int8-latency">input quantization</DocLink>{" "}
+            differs. They are equally accurate: on the CPU, the folded file’s top-1 accuracy differs from the external one’s by{" "}
             {int8Accuracy.display.top1_delta}
             {int8Accuracy.significant_count === 0
               ? `, and none of the differences is statistically significant (McNemar p ${int8Accuracy.display.p_value})`

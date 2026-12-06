@@ -390,6 +390,12 @@ export default function StartHere() {
             : the same model built two ways, and why the faster build is the one measured.
           </li>
           <li>
+            <Link href="/sustained/" className="font-semibold text-accent hover:underline">
+              Sustained Load
+            </Link>
+            : what happens when a model runs continuously for minutes.
+          </li>
+          <li>
             <Link href="/glossary/" className="font-semibold text-accent hover:underline">
               Glossary
             </Link>

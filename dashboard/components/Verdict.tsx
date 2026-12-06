@@ -123,7 +123,11 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
           {cpuDrift && npuDrift && (
             <Point
               title="The work is sustained"
-              evidence={<>Sustained Load page (coming soon)</>}
+              evidence={
+                <Link href="/sustained/" className="text-accent hover:underline">
+                  Sustained Load
+                </Link>
+              }
             >
               Run continuously for minutes (<T skip={skipTerms} id="sustained-load">sustained load</T>, {sustainedModels.join(", ")}
               ), the NPU’s latency changed by only {npuDrift.display.drift_ratio}, while the CPU’s rose by{" "}

@@ -1,10 +1,15 @@
 {
  "dataset": "sustained",
- "description": "Windowed p50 latency of the sustained-load legs of each suite's gate.",
+ "description": "Windowed p50 latency of the sustained-load legs of each suite's gate, and each suite's thermal probe at its start and end.",
  "rows": [
   {
+   "cell": "cpu_fp32",
    "display": {
-    "drift_ratio": "+10.7%"
+    "drift_ratio": "+10.7%",
+    "duration": "3 minutes",
+    "first_window_p50_ms": "13.28 ms",
+    "last_window_p50_ms": "14.7 ms",
+    "window": "30 s"
    },
    "drift_ratio": 0.1067,
    "duration_s": 180.0,
@@ -12,6 +17,7 @@
    "iterations": 12842,
    "label": "resnet18_b1_cpu_fp32",
    "last_window_p50_ms": 14.7008,
+   "model": "resnet18",
    "p50_series_ms": [
     13.2839,
     13.5677,
@@ -23,11 +29,63 @@
    "started_utc": "2026-12-03T04:22:50.446Z",
    "suite": "full_20261203T042250.432Z",
    "suite_name": "full",
-   "window_s": 30.0
+   "window_s": 30.0,
+   "windows": [
+    {
+     "display": {
+      "p50_ms": "13.28 ms",
+      "time": "0–30 s"
+     },
+     "end_s": 30.0,
+     "p50_ms": 13.2839,
+     "start_s": 0.0
+    },
+    {
+     "display": {
+      "p50_ms": "13.57 ms",
+      "time": "30–60 s"
+     },
+     "end_s": 60.0,
+     "p50_ms": 13.5677,
+     "start_s": 30.0
+    },
+    {
+     "display": {
+      "p50_ms": "14.15 ms",
+      "time": "60–90 s"
+     },
+     "end_s": 90.0,
+     "p50_ms": 14.1497,
+     "start_s": 60.0
+    },
+    {
+     "display": {
+      "p50_ms": "14.42 ms",
+      "time": "90–120 s"
+     },
+     "end_s": 120.0,
+     "p50_ms": 14.419,
+     "start_s": 90.0
+    },
+    {
+     "display": {
+      "p50_ms": "14.7 ms",
+      "time": "120–150 s"
+     },
+     "end_s": 150.0,
+     "p50_ms": 14.7008,
+     "start_s": 120.0
+    }
+   ]
   },
   {
+   "cell": "npu_int8",
    "display": {
-    "drift_ratio": "+0.4%"
+    "drift_ratio": "+0.4%",
+    "duration": "2 minutes",
+    "first_window_p50_ms": "0.3529 ms",
+    "last_window_p50_ms": "0.3543 ms",
+    "window": "30 s"
    },
    "drift_ratio": 0.004,
    "duration_s": 120.0,
@@ -35,6 +93,7 @@
    "iterations": 334392,
    "label": "resnet18_b1_npu_int8",
    "last_window_p50_ms": 0.3543,
+   "model": "resnet18",
    "p50_series_ms": [
     0.3529,
     0.3532,
@@ -44,11 +103,45 @@
    "started_utc": "2026-12-03T04:22:50.446Z",
    "suite": "full_20261203T042250.432Z",
    "suite_name": "full",
-   "window_s": 30.0
+   "window_s": 30.0,
+   "windows": [
+    {
+     "display": {
+      "p50_ms": "0.3529 ms",
+      "time": "0–30 s"
+     },
+     "end_s": 30.0,
+     "p50_ms": 0.3529,
+     "start_s": 0.0
+    },
+    {
+     "display": {
+      "p50_ms": "0.3532 ms",
+      "time": "30–60 s"
+     },
+     "end_s": 60.0,
+     "p50_ms": 0.3532,
+     "start_s": 30.0
+    },
+    {
+     "display": {
+      "p50_ms": "0.3543 ms",
+      "time": "60–90 s"
+     },
+     "end_s": 90.0,
+     "p50_ms": 0.3543,
+     "start_s": 60.0
+    }
+   ]
   },
   {
+   "cell": "cpu_fp32",
    "display": {
-    "drift_ratio": "+6.5%"
+    "drift_ratio": "+6.5%",
+    "duration": "3 minutes",
+    "first_window_p50_ms": "13.24 ms",
+    "last_window_p50_ms": "14.09 ms",
+    "window": "30 s"
    },
    "drift_ratio": 0.0645,
    "duration_s": 180.0,
@@ -56,6 +149,7 @@
    "iterations": 13167,
    "label": "resnet18_b1_cpu_fp32",
    "last_window_p50_ms": 14.093,
+   "model": "resnet18",
    "p50_series_ms": [
     13.2396,
     13.3583,
@@ -67,11 +161,63 @@
    "started_utc": "2026-12-03T23:29:00.866Z",
    "suite": "full_topup_20261203T232900.858Z",
    "suite_name": "full_topup",
-   "window_s": 30.0
+   "window_s": 30.0,
+   "windows": [
+    {
+     "display": {
+      "p50_ms": "13.24 ms",
+      "time": "0–30 s"
+     },
+     "end_s": 30.0,
+     "p50_ms": 13.2396,
+     "start_s": 0.0
+    },
+    {
+     "display": {
+      "p50_ms": "13.36 ms",
+      "time": "30–60 s"
+     },
+     "end_s": 60.0,
+     "p50_ms": 13.3583,
+     "start_s": 30.0
+    },
+    {
+     "display": {
+      "p50_ms": "13.55 ms",
+      "time": "60–90 s"
+     },
+     "end_s": 90.0,
+     "p50_ms": 13.5547,
+     "start_s": 60.0
+    },
+    {
+     "display": {
+      "p50_ms": "13.79 ms",
+      "time": "90–120 s"
+     },
+     "end_s": 120.0,
+     "p50_ms": 13.7949,
+     "start_s": 90.0
+    },
+    {
+     "display": {
+      "p50_ms": "14.09 ms",
+      "time": "120–150 s"
+     },
+     "end_s": 150.0,
+     "p50_ms": 14.093,
+     "start_s": 120.0
+    }
+   ]
   },
   {
+   "cell": "npu_int8",
    "display": {
-    "drift_ratio": "+0.1%"
+    "drift_ratio": "+0.1%",
+    "duration": "2 minutes",
+    "first_window_p50_ms": "0.353 ms",
+    "last_window_p50_ms": "0.3533 ms",
+    "window": "30 s"
    },
    "drift_ratio": 0.0008,
    "duration_s": 120.0,
@@ -79,6 +225,7 @@
    "iterations": 333480,
    "label": "resnet18_b1_npu_int8",
    "last_window_p50_ms": 0.3533,
+   "model": "resnet18",
    "p50_series_ms": [
     0.353,
     0.3543,
@@ -88,10 +235,39 @@
    "started_utc": "2026-12-03T23:29:00.866Z",
    "suite": "full_topup_20261203T232900.858Z",
    "suite_name": "full_topup",
-   "window_s": 30.0
+   "window_s": 30.0,
+   "windows": [
+    {
+     "display": {
+      "p50_ms": "0.353 ms",
+      "time": "0–30 s"
+     },
+     "end_s": 30.0,
+     "p50_ms": 0.353,
+     "start_s": 0.0
+    },
+    {
+     "display": {
+      "p50_ms": "0.3543 ms",
+      "time": "30–60 s"
+     },
+     "end_s": 60.0,
+     "p50_ms": 0.3543,
+     "start_s": 30.0
+    },
+    {
+     "display": {
+      "p50_ms": "0.3533 ms",
+      "time": "60–90 s"
+     },
+     "end_s": 90.0,
+     "p50_ms": 0.3533,
+     "start_s": 60.0
+    }
+   ]
   }
  ],
- "site_data_version": "1.1.0",
+ "site_data_version": "1.2.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
@@ -121,5 +297,39 @@
    "min": 0.0008,
    "provider": "npu"
   }
- ]
+ ],
+ "thermal": {
+  "display": {
+   "final_drift_ratio": "-5.9% to -5.2%",
+   "final_faster": "5.2%–5.9%",
+   "tolerance_ratio": "3%"
+  },
+  "suites": [
+   {
+    "baseline_p50_ms": 13.3108,
+    "display": {
+     "baseline_p50_ms": "13.31 ms",
+     "final_drift_ratio": "-5.9%",
+     "final_p50_ms": "12.52 ms"
+    },
+    "final_drift_ratio": -0.0594,
+    "final_p50_ms": 12.5195,
+    "suite": "full_20261203T042250.432Z",
+    "suite_name": "full"
+   },
+   {
+    "baseline_p50_ms": 13.3215,
+    "display": {
+     "baseline_p50_ms": "13.32 ms",
+     "final_drift_ratio": "-5.2%",
+     "final_p50_ms": "12.63 ms"
+    },
+    "final_drift_ratio": -0.0517,
+    "final_p50_ms": 12.6322,
+    "suite": "full_topup_20261203T232900.858Z",
+    "suite_name": "full_topup"
+   }
+  ],
+  "tolerance_ratio": 0.03
+ }
 }

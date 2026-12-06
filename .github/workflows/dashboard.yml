@@ -111,3 +111,15 @@ jobs:
             echo "pages above still say the Graph Variants page is coming soon"; exit 1
           fi
           echo "ok   no page says the Graph Variants page is coming soon"
+          # The sustained load page names the model of every sustained leg, and no page still calls it coming soon.
+          test -f out/sustained/index.html
+          node -e 'const d = require("./data/sustained.json"), m = require("./data/meta.json").models; for (const id of new Set(d.rows.map((r) => r.model))) console.log(m.find((x) => x.model === id).display_name)' |
+            while IFS= read -r name; do
+              grep -qF "$name" out/sustained/index.html || { echo "$name not on out/sustained/index.html"; exit 1; }
+              echo "ok   out/sustained/index.html ($name)"
+            done
+          grep -qF "ResNet-18" out/sustained/index.html
+          if grep -rlF "Sustained Load page (coming soon)" out; then
+            echo "pages above still say the Sustained Load page is coming soon"; exit 1
+          fi
+          echo "ok   no page says the Sustained Load page is coming soon"

@@ -909,6 +909,38 @@ const ENTRIES = [
     related: ["sustained-load", "thermal-recovery"],
   },
   {
+    id: "clock-speed",
+    term: "Clock speed",
+    aliases: ["clock frequency"],
+    group: "hardware",
+    short: "How many cycles per second a processor runs; fewer cycles per second means the same work takes longer.",
+    long:
+      "A processor does its work in clock cycles. Its clock speed is not fixed: the system raises or lowers it with " +
+      "load, temperature and power limits. EdgeBench does not record clock speeds.",
+    related: ["frequency-scaling", "throttling"],
+  },
+  {
+    id: "frequency-scaling",
+    term: "Dynamic frequency scaling",
+    aliases: ["DVFS"],
+    group: "hardware",
+    short: "The system changing a processor's clock speed while it runs, to save power or limit heat.",
+    long:
+      "Instead of running at one speed, a modern processor adjusts its clock (and with it its voltage) many times a " +
+      "second. Throttling is the case where it is held back because of temperature or power limits.",
+    related: ["clock-speed", "throttling"],
+  },
+  {
+    id: "thermal-probe",
+    term: "Thermal probe",
+    group: "variants",
+    short: "A short, fixed benchmark repeated to see whether the machine is as fast as it was when rested.",
+    long:
+      "The probe always runs the same model on the CPU. Its first result, taken before anything heats the machine, " +
+      "is the baseline; later probes are compared with it. It measures speed, not temperature.",
+    related: ["thermal-recovery", "throttling", "publishable"],
+  },
+  {
     id: "thermal-recovery",
     term: "Thermal recovery",
     aliases: ["thermal baseline"],

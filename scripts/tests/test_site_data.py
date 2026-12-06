@@ -658,8 +658,41 @@ def test_device_display_names_the_processor_and_the_laptop():
                               "Snapdragon X Plus (X1P64100)"}
     assert bsd.device_display(device, "Snapdragon(R) X Elite - X1E78100 - Qualcomm(R) Oryon(TM) "
                               "CPU")["processor"] == "Snapdragon X Elite (X1E78100)"
-    with pytest.raises(ValueError, match="no display name"):
-        bsd.device_display(device, "Intel(R) Core(TM) i7-1185G7")
+
+
+def test_device_display_falls_back_to_the_cleaned_cpu_string(capsys):
+    device = {"manufacturer": "Contoso", "model": "Laptop"}
+    out = bsd.device_display(device, "Snapdragon(R) X  8-core X1X26100 @ 2.97 GHz")
+    assert out["processor"] == "Snapdragon X 8-core X1X26100 @ 2.97 GHz"
+    assert out["summary"] == "Laptop with a Snapdragon X 8-core X1X26100 @ 2.97 GHz"
+    assert "warning: no product name" in capsys.readouterr().err
+    out = bsd.device_display(device, "Intel(R) Core(TM) i7-1185G7")
+    assert out["processor"] == "Intel Core i7-1185G7"
+    assert out["summary"] == "Laptop with an Intel Core i7-1185G7"
+    bsd.device_display(device, "Snapdragon(R) X 10-core X1P64100 @ 3.40 GHz")
+    assert "X1P64100" not in capsys.readouterr().err.split("i7-1185G7")[-1]
+
+
+def test_sustained_windows_and_thermal_probes_are_formatted():
+    assert bsd.leg_identity("resnet18_b1_npu_int8") == {"model": "resnet18", "cell": "npu_int8"}
+    with pytest.raises(ValueError, match="no known model"):
+        bsd.leg_identity("other_b1_cpu_fp32")
+    windows = bsd.leg_windows([13.2839, 0.3529], 30.0)
+    assert [w["display"] for w in windows] == [{"time": "0–30 s", "p50_ms": "13.28 ms"},
+                                               {"time": "30–60 s", "p50_ms": "0.3529 ms"}]
+    assert (bsd.minutes(180.0), bsd.minutes(60.0)) == ("3 minutes", "1 minute")
+
+    def manifest(drift):
+        return {"suite": {"name": "s"}, "thermal_baseline": {"p50_ms": 10.0},
+                "preflight": [{"checks": [{"name": "thermal_recovery",
+                                           "details": {"tolerance_ratio": 0.03}}]}],
+                "thermal_probes": [{"trigger": "final", "p50_ms": 10.0 * (1 + drift),
+                                    "drift_ratio": drift}]}
+
+    out = bsd.thermal_summary({"a": manifest(-0.059), "b": manifest(-0.052)})
+    assert out["display"] == {"tolerance_ratio": "3%", "final_drift_ratio": "-5.9% to -5.2%",
+                              "final_faster": "5.2%–5.9%"}
+    assert bsd.thermal_summary({"a": manifest(0.01)})["display"]["final_faster"] is None
 
 
 def test_batch_8_accuracy_is_compared_with_batch_4_on_the_published_files():

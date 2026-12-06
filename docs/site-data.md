@@ -126,8 +126,8 @@ preprocessing is excluded ([methodology.md](methodology.md)).
   secondary configuration at batch 1 ([methodology.md](methodology.md)).
 
 Every file has `site_data_version` (the version of its own schema: 1.2.0 for
-`batch`, `init` and `spikes`; 1.1.0 for `headline`, `finalization`, `accuracy`,
-`accuracy_vs_speed`, `sustained` and `meta`; 1.0.0 for `variants`),
+`batch`, `init`, `spikes` and `sustained`; 1.1.0 for `headline`, `finalization`, `accuracy`,
+`accuracy_vs_speed` and `meta`; 1.0.0 for `variants`),
 `dataset`, `description` and `source` (the
 SHA256 of `provenance.json` and of the accuracy comparisons file it was built
 from).
@@ -350,10 +350,24 @@ attempt). `rows[]`: `suite`, `suite_name`, `started_utc` (of the pre-flight),
 signed percentage ("+10.7%"). `summaries[]`: per provider, the range of the
 drift over all its legs: `provider`, `labels`, `legs`, `min`, `max` and
 `display` ("+6.5% to +10.7%").
+
+Rows also have `model` and `cell` (from the label), `windows[]` (`start_s`,
+`end_s`, `p50_ms` and `display` with `time` "0–30 s" and `p50_ms` "13.28 ms")
+and, in `display`, `duration` ("3 minutes"), `window` ("30 s") and the first and
+last window's p50. Window times are measured time (the sum of the timed calls),
+and an incomplete last window is not recorded.
+
+`thermal`: `tolerance_ratio` (how much slower than the baseline a probe may be)
+and per suite in `suites[]` the thermal baseline (`baseline_p50_ms`), the probe
+after the last run (`final_p50_ms`, `final_drift_ratio`, signed) and their
+display strings. `thermal.display`: `tolerance_ratio` ("3%"),
+`final_drift_ratio` (the range over suites) and `final_faster` (the same as
+unsigned "how much faster", or null unless every last probe was faster).
 Recorded, never gated: it characterizes the device under continuous load and
 says nothing about the burst-latency runs ([methodology.md](methodology.md)).
 
-Version 1.1.0 added `provider`, `display` and `summaries`.
+Version 1.1.0 added `provider`, `display` and `summaries`; 1.2.0 added
+`model`, `cell`, `windows`, the other `display` strings and `thermal`.
 
 ### spikes
 
@@ -395,8 +409,9 @@ here as a single one (device, OS build, power mode, versions, a model's tensors)
 
 `display`: readable names derived from the recorded device: `processor` (the
 product name and part number, from the part number in the CPU name Windows
-reports: "Snapdragon X Plus (X1P64100)"; the builder fails on a CPU name it has
-no product name for), `device` (the laptop model as recorded) and `summary`
+reports: "Snapdragon X Plus (X1P64100)"; for a CPU name it has no
+product name for, the recorded string without "(R)"/"(TM)" marks, and the
+builder prints a warning), `device` (the laptop model as recorded) and `summary`
 (both in one phrase).
 
 Version 1.1.0 added `task`, `inputs` and `outputs` to `models[]`; 1.2.0 added

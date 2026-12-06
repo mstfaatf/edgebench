@@ -385,7 +385,7 @@ export interface InitData extends DatasetHeader<"init", "1.2.0"> {
   break_even_ranges: BreakEvenRange[];
 }
 
-// ---------------------------------------------------------------- sustained (schema 1.1.0)
+// ---------------------------------------------------------------- sustained (schema 1.2.0)
 
 export type Provider = "cpu" | "npu";
 
@@ -403,7 +403,37 @@ export interface SustainedRow {
   last_window_p50_ms: number;
   /** Last window's p50 over the first's, minus 1. */
   drift_ratio: number;
-  display: { drift_ratio: string };
+  model: Model;
+  cell: Cell;
+  windows: SustainedWindow[];
+  display: {
+    drift_ratio: string;
+    duration: string;
+    window: string;
+    first_window_p50_ms: string;
+    last_window_p50_ms: string;
+  };
+}
+
+/** One window of a leg; times are of measured time. */
+export interface SustainedWindow {
+  start_s: number;
+  end_s: number;
+  p50_ms: number;
+  display: { time: string; p50_ms: string };
+}
+
+export interface ThermalProbes {
+  tolerance_ratio: number;
+  suites: {
+    suite: string;
+    suite_name: string;
+    baseline_p50_ms: number;
+    final_p50_ms: number;
+    final_drift_ratio: number;
+    display: { baseline_p50_ms: string; final_p50_ms: string; final_drift_ratio: string };
+  }[];
+  display: { tolerance_ratio: string; final_drift_ratio: string; final_faster: string | null };
 }
 
 export interface SustainedSummary {
@@ -415,9 +445,10 @@ export interface SustainedSummary {
   display: { drift_ratio: string };
 }
 
-export interface SustainedData extends DatasetHeader<"sustained", "1.1.0"> {
+export interface SustainedData extends DatasetHeader<"sustained", "1.2.0"> {
   rows: SustainedRow[];
   summaries: SustainedSummary[];
+  thermal: ThermalProbes;
 }
 
 // ---------------------------------------------------------------- spikes (schema 1.2.0)
@@ -688,7 +719,7 @@ export function getInit(): InitData {
 }
 
 export function getSustained(): SustainedData {
-  return checked<SustainedData>(sustainedJson, "sustained", "1.1.0");
+  return checked<SustainedData>(sustainedJson, "sustained", "1.2.0");
 }
 
 export function getVariants(): VariantsData {
