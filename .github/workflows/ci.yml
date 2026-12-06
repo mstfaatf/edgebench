@@ -62,9 +62,13 @@ jobs:
           scripts/tests/test_site_data.py
           scripts/tests/test_results_tables.py
           scripts/tests/test_compare_with_published.py
+          scripts/tests/test_verify_provenance.py
 
       - name: Validate example and published results
         run: python scripts/validate_results.py --strict docs/examples benchmarks/results/published
+
+      - name: Published latency files match the hashes in their provenance file
+        run: python scripts/verify_provenance.py
 
       - name: Published latency results are the expected configurations
         run: python scripts/check_matrix.py benchmarks/results/published/latency --no-table

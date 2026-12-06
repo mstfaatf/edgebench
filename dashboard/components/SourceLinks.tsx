@@ -1,7 +1,7 @@
 import { DOC_LINKS, SOURCE_FILES, type DocKey, type SourceKey } from "@/lib/source-links";
 import { REPO_URL, docUrl } from "@/lib/site";
 
-const LINK = "text-accent underline-offset-2 hover:underline";
+const LINK = "text-accent hover:text-accent-hover underline-offset-2 hover:underline";
 
 /** The GitHub address of a repository file or directory named in lib/source-links.ts. */
 export function sourceUrl(key: SourceKey, ref = "main"): string {

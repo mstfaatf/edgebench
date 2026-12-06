@@ -118,7 +118,7 @@ export function TermPopover({
             {term}
           </span>
           <span className="mt-1 block text-ink">{short}</span>
-          <Link href={`/glossary/#${id}`} className="mt-2 block font-medium text-accent hover:underline">
+          <Link href={`/glossary/#${id}`} className="mt-2 block font-medium text-accent hover:text-accent-hover hover:underline">
             More in glossary →
           </Link>
         </span>

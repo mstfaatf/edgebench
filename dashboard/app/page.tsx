@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
@@ -20,6 +21,10 @@ import {
   type Model,
 } from "@/lib/data";
 import { SPEEDUP_LABELS } from "@/lib/labels";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 function StatisticLabel({ meta }: { meta: MetaData }) {
   const s = meta.sets.latency;
@@ -129,7 +134,7 @@ function LatencyTable({ headline, meta }: { headline: HeadlineData; meta: MetaDa
             return (
               <tr key={model} className="border-b border-hairline last:border-b-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium">
-                  <Link href={`/models/${model}/`} className="text-accent hover:underline">
+                  <Link href={`/models/${model}/`} className="text-accent hover:text-accent-hover hover:underline">
                     {modelName(meta, model)}
                   </Link>
                 </th>
@@ -219,7 +224,7 @@ export default function Home() {
         <p>
           <Link
             href="/start/"
-            className="inline-flex items-center gap-1 rounded-md border border-accent px-3 py-1.5 text-sm font-semibold text-accent hover:bg-accent hover:text-page"
+            className="inline-flex items-center gap-1 rounded-md border border-accent-fill px-3 py-1.5 text-sm font-semibold text-accent hover:bg-accent-fill hover:text-on-accent"
           >
             New here? Start here <span aria-hidden="true">→</span>
           </Link>

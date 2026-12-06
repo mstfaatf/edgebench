@@ -11,6 +11,7 @@ import type { SourceKey } from "@/lib/source-links";
 
 export function generateMetadata(): Metadata {
   return {
+    alternates: { canonical: "/how-its-built/" },
     title: "How it’s built",
     description:
       "The pipeline behind the benchmark, from pretrained models to this website: which tool does each stage " +
@@ -19,7 +20,7 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const LINK = "text-accent underline-offset-2 hover:underline";
+const LINK = "text-accent hover:text-accent-hover underline-offset-2 hover:underline";
 
 /** One tool in one stage: what it does here and why, and the files that show it. */
 function Tool({

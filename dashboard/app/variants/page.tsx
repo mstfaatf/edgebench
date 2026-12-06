@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PairedBarChart, PairedLegend, type PairedGroup } from "@/components/PairedBarChart";
+import { PageSection as Section } from "@/components/PageSection";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { Term } from "@/components/Term";
 import { cellColor } from "@/lib/colors";
@@ -29,6 +30,7 @@ import { docUrl } from "@/lib/site";
 export function generateMetadata(): Metadata {
   const meta = getMeta();
   return {
+    alternates: { canonical: "/variants/" },
     title: "Graph variants",
     description:
       `Two ways to build the same model on a ${meta.display.processor}: input normalization folded into the first ` +
@@ -42,17 +44,6 @@ const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-2";
 const LATENCY_CELLS: Cell[] = ["cpu_int8", "npu_int8"];
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="flex scroll-mt-20 flex-col gap-3">
-      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function Swatch({ cell }: { cell: Cell }) {
   return (
     <span
@@ -65,7 +56,7 @@ function Swatch({ cell }: { cell: Cell }) {
 
 function ModelLink({ model, meta }: { model: Model; meta: MetaData }) {
   return (
-    <Link href={`/models/${model}/`} className="text-accent hover:underline">
+    <Link href={`/models/${model}/`} className="text-accent hover:text-accent-hover hover:underline">
       {modelName(meta, model)}
     </Link>
   );
@@ -83,7 +74,7 @@ function Median({ spread }: { spread: Spread }) {
 
 function DocLink({ page, children }: { page: string; children: React.ReactNode }) {
   return (
-    <a href={docUrl(page)} className="text-accent hover:underline">
+    <a href={docUrl(page)} className="text-accent hover:text-accent-hover hover:underline">
       {children}
     </a>
   );
@@ -158,7 +149,7 @@ function FoldingSection({ meta }: { meta: MetaData }) {
         )}
         Because they give the same answers, and a folded file’s timing covers the whole computation from pixels to
         scores on the CPU and the NPU alike, the folded files are the ones used everywhere else on this site (
-        <Link href="/start/#method" className="text-accent hover:underline">
+        <Link href="/start/#method" className="text-accent hover:text-accent-hover hover:underline">
           how results are measured
         </Link>
         ).
@@ -510,7 +501,7 @@ function FinalizationSection({ meta }: { meta: MetaData }) {
         published files, median of {meta.repetitions} repetitions. External: one earlier run per cell (recorded{" "}
         {recorded.join(", ")}, {external.rows[0]?.default.trials} trials of {external.rows[0]?.default.measured_iterations}{" "}
         iterations, same tool and settings), which is not part of the published results (
-        <a href={docUrl("results.md#why-the-finalization-cost-is-larger-than-first-measured")} className="text-accent hover:underline">
+        <a href={docUrl("results.md#why-the-finalization-cost-is-larger-than-first-measured")} className="text-accent hover:text-accent-hover hover:underline">
           details
         </a>
         ).
@@ -551,13 +542,13 @@ export default function VariantsPage() {
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-5 leading-relaxed">
           <li>
-            <a href="#folding" className="text-accent hover:underline">
+            <a href="#folding" className="text-accent hover:text-accent-hover hover:underline">
               Folded vs external normalization
             </a>
             : where the input pixels are normalized.
           </li>
           <li>
-            <a href="#finalization" className="text-accent hover:underline">
+            <a href="#finalization" className="text-accent hover:text-accent-hover hover:underline">
               Finalization mode 1
             </a>
             : a setting of the NPU’s graph compilation.

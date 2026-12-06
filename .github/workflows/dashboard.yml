@@ -156,3 +156,26 @@ jobs:
             echo "files above still announce something as coming soon"; exit 1
           fi
           echo "ok   no exported file says coming soon"
+          # Brand: the header logo is on every page, the generated images and icons exist, and the
+          # search-engine files and the 404 page are there.
+          for f in brand/og-image.png brand/icon-32.png brand/icon-192.png brand/icon-512.png brand/apple-touch-icon.png brand/edgebench-logo.svg brand/edgebench-logo-512.png favicon.ico sitemap.xml robots.txt 404.html; do
+            test -s "out/$f" || { echo "missing out/$f"; exit 1; }
+            echo "ok   out/$f"
+          done
+          test "$(head -c 8 out/brand/og-image.png | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" || { echo "out/brand/og-image.png is not a PNG"; exit 1; }
+          for page in $(find out -name index.html) out/404.html; do
+            grep -q 'data-brand-logo' "$page" || { echo "no header logo on $page"; exit 1; }
+            case "$page" in out/404*|out/_not-found*) continue ;; esac
+            grep -qF 'rel="canonical"' "$page" || { echo "no canonical URL on $page"; exit 1; }
+          done
+          echo "ok   header logo on every page, canonical URL on every page but the not-found page"
+          grep -qF 'content="https://edgebench-npu.vercel.app/brand/og-image.png"' out/index.html || { echo "og:image missing on out/index.html"; exit 1; }
+          grep -qF 'name="twitter:card" content="summary_large_image"' out/index.html || { echo "twitter card missing on out/index.html"; exit 1; }
+          grep -qF "https://edgebench-npu.vercel.app/models/resnet18/" out/sitemap.xml || { echo "sitemap.xml does not list the model pages"; exit 1; }
+          grep -qF "Sitemap:" out/robots.txt || { echo "robots.txt has no Sitemap line"; exit 1; }
+          echo "ok   Open Graph and Twitter tags, sitemap, robots.txt"
+          # No page still carries the old summary label.
+          if grep -rlF "In plain English" out; then
+            echo "files above still contain the \"In plain English\" label"; exit 1
+          fi
+          echo "ok   no exported file contains \"In plain English\""

@@ -92,7 +92,7 @@ export const SOURCE_FILES = {
   publishedSuites: "benchmarks/results/published/latency/suites/",
   spotCheckConfig: "benchmarks/configs/spot_check.json",
   compareWithPublished: "scripts/compare_with_published.py",
-  testSiteData: "scripts/tests/test_site_data.py",
+  verifyProvenance: "scripts/verify_provenance.py",
   requirementsCi: "requirements-ci.txt",
   license: "LICENSE",
   thirdPartyNotices: "THIRD_PARTY_NOTICES.md",

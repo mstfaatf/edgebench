@@ -7,6 +7,7 @@ import { exact, getHeadline, getMeta, modelSpeedups, shapeText } from "@/lib/dat
 import { TASK_LABELS } from "@/lib/labels";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/models/" },
   title: "Models",
   description:
     "The models EdgeBench measures on the CPU and the Qualcomm NPU of a Snapdragon X laptop: three image " +
@@ -51,7 +52,7 @@ export default function ModelsIndex() {
             <li key={m.model}>
               <Link
                 href={`/models/${m.model}/`}
-                className="flex h-full flex-col gap-3 rounded-lg border border-hairline bg-surface p-5 transition-colors hover:border-accent"
+                className="flex h-full flex-col gap-3 rounded-lg border border-hairline bg-surface p-5 transition-colors hover:border-accent-fill"
               >
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight">{m.display_name}</h2>

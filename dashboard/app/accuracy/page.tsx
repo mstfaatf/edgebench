@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AccuracyScatter, type ScatterModel } from "@/components/AccuracyScatter";
 import type { ChartSeries } from "@/components/LatencyChart";
+import { PageSection as Section } from "@/components/PageSection";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { Term } from "@/components/Term";
 import { cellColor } from "@/lib/colors";
@@ -36,6 +37,7 @@ export function generateMetadata(): Metadata {
   const accuracy = getAccuracy();
   const images = evaluationSet(accuracy, "classification");
   return {
+    alternates: { canonical: "/accuracy/" },
     title: "Accuracy vs speed",
     description:
       `What INT8 quantization and the Qualcomm NPU cost in accuracy: top-1 on ${images?.name ?? "ImageNetV2"} ` +
@@ -47,17 +49,6 @@ export function generateMetadata(): Metadata {
 const TABLE = "tabular w-full border-collapse text-sm";
 const TH = "px-3 py-2 font-medium";
 const TD = "px-3 py-2";
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3">
-      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 function Swatch({ cell }: { cell: Cell }) {
   return (
@@ -71,7 +62,7 @@ function Swatch({ cell }: { cell: Cell }) {
 
 function ModelLink({ model, meta }: { model: Model; meta: MetaData }) {
   return (
-    <Link href={`/models/${model}/`} className="text-accent hover:underline">
+    <Link href={`/models/${model}/`} className="text-accent hover:text-accent-hover hover:underline">
       {modelName(meta, model)}
     </Link>
   );
@@ -386,7 +377,7 @@ function Autoencoder({
                 </p>
                 <p className="mt-1">
                   {n.text}{" "}
-                  <a href={docUrl("accuracy.md#anomaly-detection")} className="text-accent hover:underline">
+                  <a href={docUrl("accuracy.md#anomaly-detection")} className="text-accent hover:text-accent-hover hover:underline">
                     Details
                   </a>
                   .

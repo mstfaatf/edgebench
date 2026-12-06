@@ -24,6 +24,7 @@ import { MODEL_TERMS, TASK_LABELS, TASK_TERMS } from "@/lib/labels";
 import { REPO_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/start/" },
   title: "Start here",
   description:
     "A plain-English walkthrough of EdgeBench: what it measures, the four models, how a laptop's CPU and NPU differ, " +
@@ -66,8 +67,8 @@ const BAR = 28; // bar height, px
 const WIDEST = 32; // bits in the widest format: every bar is drawn to this scale
 
 const SIGN: Omit<BitField, "bits"> = { name: "sign", fill: "var(--ink)", opacity: 0.85 };
-const EXPONENT: Omit<BitField, "bits"> = { name: "exponent", fill: "var(--accent)", opacity: 1 };
-const MANTISSA: Omit<BitField, "bits"> = { name: "mantissa", fill: "var(--accent)", opacity: 0.4 };
+const EXPONENT: Omit<BitField, "bits"> = { name: "exponent", fill: "var(--accent-fill)", opacity: 1 };
+const MANTISSA: Omit<BitField, "bits"> = { name: "mantissa", fill: "var(--accent-fill)", opacity: 0.4 };
 const INTEGER: Omit<BitField, "bits"> = { name: "integer", fill: "var(--ink-secondary)", opacity: 0.55 };
 
 /** Bit layouts of the three formats (IEEE 754 binary32 and binary16; an 8-bit integer). */
@@ -182,7 +183,7 @@ function Models({ meta }: { meta: MetaData }) {
           const input = m.inputs[0];
           return (
             <li key={m.model} className="rounded-md border border-hairline bg-surface px-4 py-3 leading-relaxed">
-              <Link href={`/models/${m.model}/`} className="font-semibold text-accent hover:underline">
+              <Link href={`/models/${m.model}/`} className="font-semibold text-accent hover:text-accent-hover hover:underline">
                 {m.display_name}
               </Link>{" "}
               <span className="text-sm text-ink-secondary">
@@ -255,7 +256,7 @@ export default function StartHere() {
         <p className="leading-relaxed">
           Every number on this site is produced the same way, from the same model files, and the code, the models’
           recipes and every raw measurement are public on{" "}
-          <a href={REPO_URL} className="text-accent hover:underline">
+          <a href={REPO_URL} className="text-accent hover:text-accent-hover hover:underline">
             GitHub
           </a>
           , so anyone can check or rerun them.
@@ -316,7 +317,7 @@ export default function StartHere() {
               )}
             </>
           )}{" "}
-          <Link href="/accuracy/" className="text-accent hover:underline">
+          <Link href="/accuracy/" className="text-accent hover:text-accent-hover hover:underline">
             See accuracy vs speed
           </Link>
           .
@@ -347,7 +348,7 @@ export default function StartHere() {
         </ul>
         <p className="text-sm text-ink-secondary">
           Full method, checks and limitations:{" "}
-          <Link href="/methodology/#timed" className="text-accent hover:underline">
+          <Link href="/methodology/#timed" className="text-accent hover:text-accent-hover hover:underline">
             Methodology page
           </Link>
           .
@@ -358,7 +359,7 @@ export default function StartHere() {
         <p className="leading-relaxed">
           Lower bars are faster. The axis uses a <Term id="log-scale">log scale</Term>: each gridline is ten times the
           one below it, so a bar one gridline lower is ten times faster. Exact values are in the table on the{" "}
-          <Link href="/" className="text-accent hover:underline">
+          <Link href="/" className="text-accent hover:text-accent-hover hover:underline">
             home page
           </Link>
           .
@@ -378,37 +379,37 @@ export default function StartHere() {
       <Section id="next" step={8} title="Where to go next">
         <ul className="flex flex-col gap-2 leading-relaxed">
           <li>
-            <Link href="/models/" className="font-semibold text-accent hover:underline">
+            <Link href="/models/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Models
             </Link>
             : one page per model, with every configuration, batch size and startup time.
           </li>
           <li>
-            <Link href="/accuracy/" className="font-semibold text-accent hover:underline">
+            <Link href="/accuracy/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Accuracy vs Speed
             </Link>
             : what the faster configurations cost in accuracy.
           </li>
           <li>
-            <Link href="/variants/" className="font-semibold text-accent hover:underline">
+            <Link href="/variants/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Graph Variants
             </Link>
             : the same model built two ways, and why the faster build is the one measured.
           </li>
           <li>
-            <Link href="/sustained/" className="font-semibold text-accent hover:underline">
+            <Link href="/sustained/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Sustained Load
             </Link>
             : what happens when a model runs continuously for minutes.
           </li>
           <li>
-            <Link href="/glossary/" className="font-semibold text-accent hover:underline">
+            <Link href="/glossary/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Glossary
             </Link>
             : every term on this site, in plain words.
           </li>
           <li>
-            <a href={REPO_URL} className="font-semibold text-accent hover:underline">
+            <a href={REPO_URL} className="font-semibold text-accent hover:text-accent-hover hover:underline">
               GitHub
             </a>
             : the code, the model recipes and the raw data, to check or rerun everything.

@@ -11,6 +11,7 @@ import { siteDataSchemaPath } from "@/lib/source-links";
 
 export function generateMetadata(): Metadata {
   return {
+    alternates: { canonical: "/downloads/" },
     title: "Downloads",
     description:
       "Download the published benchmark results and the data files behind this site, and the commands to check them " +
@@ -18,7 +19,7 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const LINK = "text-accent underline-offset-2 hover:underline";
+const LINK = "text-accent hover:text-accent-hover underline-offset-2 hover:underline";
 const LIST = "flex list-disc flex-col gap-2 pl-5 leading-relaxed";
 
 function count(n: number): string {
@@ -30,7 +31,7 @@ function Needs({ device }: { device: boolean }) {
   return (
     <p
       className={`w-fit rounded-md border px-2 py-0.5 text-xs font-medium ${
-        device ? "border-accent text-accent" : "border-hairline text-ink-secondary"
+        device ? "border-accent-fill text-accent" : "border-hairline text-ink-secondary"
       }`}
     >
       {device ? "Needs a Windows on Snapdragon device" : "Runs on any computer"}
@@ -38,7 +39,7 @@ function Needs({ device }: { device: boolean }) {
   );
 }
 
-const CHECK_FILES = `python -m pytest scripts/tests/test_site_data.py::test_provenance_lists_three_attempts_per_configuration_with_matching_hashes
+const CHECK_FILES = `python scripts/verify_provenance.py
 python scripts/validate_results.py --strict benchmarks/results/published
 python scripts/check_matrix.py benchmarks/results/published/latency --no-table`;
 
@@ -184,14 +185,15 @@ export default function DownloadsPage() {
           <h3 className="text-lg font-semibold">1. Check the published files</h3>
           <Needs device={false} />
           <p className="leading-relaxed">
-            The first command compares every published file with the SHA-256 recorded in the provenance file. The second checks
-            every result against the results schema, treating warnings as failures. The third checks that all{" "}
-            {count(meta.results)} results match the configuration that was planned for them.
+            The first command compares every published file with the SHA-256 recorded in the provenance file and prints a pass
+            or fail summary; it needs nothing but Python. The second checks every result against the results schema, treating
+            warnings as failures. The third checks that all {count(meta.results)} results match the configuration that was
+            planned for them.
           </p>
           <CodeBlock label="Commands to check the published files" code={CHECK_FILES} />
           <p className="text-sm text-ink-secondary">
             From{" "}
-            <SourceFile file="testSiteData" />, <DocLink doc="setupCi">setup.md, continuous integration</DocLink> and{" "}
+            <SourceFile file="verifyProvenance" />, <DocLink doc="setupCi">setup.md, continuous integration</DocLink> and{" "}
             <DocLink doc="siteDataPublished">site-data.md</DocLink>.
           </p>
         </div>

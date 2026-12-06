@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LatencyChart, type ChartGroup, type ChartSeries } from "@/components/LatencyChart";
+import { PageSection as Section } from "@/components/PageSection";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { Term } from "@/components/Term";
 import { cellColor } from "@/lib/colors";
@@ -59,6 +60,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!info) return {};
   const sizes = batchSizes(getBatch(), info.model).join(", ");
   return {
+    alternates: { canonical: `/models/${id}/` },
     title: `${info.display_name}: CPU vs NPU`,
     description:
       `${info.display_name} (${TASK_LABELS[info.task].toLowerCase()}) on the CPU and the Qualcomm NPU of a ` +
@@ -73,17 +75,6 @@ const ROUNDING_ONLY = "‡";
 
 function range(s: Spread | InitSpread, unit = "ms"): string {
   return `${exact(s.min)} to ${exact(s.max)} ${unit}`;
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3">
-      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
 }
 
 function Swatch({ cell }: { cell: Cell }) {
@@ -278,7 +269,7 @@ function BatchSweep({
           <p>
             {NOT_EQUIVALENT} <Term id="batch-equivalence">Not equivalent to batch 1</Term>: the NPU compiles this batch size into a different computation,
             so its outputs differ slightly from batch 1 while its accuracy is the same (
-            <a href={docUrl("npu.md#batch-size-and-int8-outputs")} className="text-accent hover:underline">
+            <a href={docUrl("npu.md#batch-size-and-int8-outputs")} className="text-accent hover:text-accent-hover hover:underline">
               why
             </a>
             ).
@@ -293,7 +284,7 @@ function BatchSweep({
           With <Term id="finalization-mode">graph finalization mode</Term> 1, NPU INT8 at batch {finalization.batch} computes the same outputs as batch 1,
           at a cost of {finalization.display.cost_ratio} in p50 ({exact(finalization.default.p50_ms.median)} ms →{" "}
           {exact(finalization.mode_1.p50_ms.median)} ms per batch). The{" "}
-          <Link href="/variants/#finalization" className="text-accent hover:underline">
+          <Link href="/variants/#finalization" className="text-accent hover:text-accent-hover hover:underline">
             Graph Variants page
           </Link>{" "}
           covers it in detail.
@@ -531,7 +522,7 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
       />
       {others.length > 0 && (
         <details className="group flex flex-col gap-3">
-          <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
+          <summary className="cursor-pointer text-sm font-medium text-accent hover:text-accent-hover hover:underline">
             Show all runs ({rows.length})
           </summary>
           <p className="mt-3 mb-3 text-sm text-ink-secondary">
@@ -549,8 +540,8 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
         results. They move the mean and the high percentiles, not the median, which is why p50 is the reported
         statistic. On runs whose median is a few hundredths of a millisecond the rule is very sensitive: one
         iteration of a third of a millisecond is already a spike and a 5% mean shift (
-        <a href={docUrl("results.md#variability-and-spikes")} className="text-accent hover:underline">
-          more
+        <a href={docUrl("results.md#variability-and-spikes")} className="text-accent hover:text-accent-hover hover:underline">
+          variability and spikes in the results write-up
         </a>
         ).
       </p>
@@ -724,7 +715,7 @@ export default async function ModelPage({ params }: { params: Params }) {
     <div className="flex flex-col gap-10">
       <section className="flex max-w-3xl flex-col gap-3">
         <p className="text-sm">
-          <Link href="/models/" className="text-accent hover:underline">
+          <Link href="/models/" className="text-accent hover:text-accent-hover hover:underline">
             Models
           </Link>{" "}
           <span className="text-ink-secondary">/</span>

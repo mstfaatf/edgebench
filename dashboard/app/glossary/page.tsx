@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { GLOSSARY_GROUPS, glossaryEntry, glossaryGroupEntries, type GlossaryEntry } from "@/lib/glossary";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/glossary/" },
   title: "Glossary",
   description:
     "Plain-language definitions of the terms used on EdgeBench: number formats (FP32, FP16, INT8), CPU and NPU, " +
@@ -34,7 +35,7 @@ function Entry({ entry }: { entry: GlossaryEntry }) {
           {entry.related.map((id, i) => (
             <span key={id}>
               {i > 0 && ", "}
-              <a href={`#${id}`} className="text-accent hover:underline">
+              <a href={`#${id}`} className="text-accent hover:text-accent-hover hover:underline">
                 {glossaryEntry(id).term}
               </a>
             </span>
@@ -60,7 +61,7 @@ export default function GlossaryPage() {
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {GLOSSARY_GROUPS.map((g) => (
               <li key={g.id}>
-                <a href={`#group-${g.id}`} className="text-accent hover:underline">
+                <a href={`#group-${g.id}`} className="text-accent hover:text-accent-hover hover:underline">
                   {g.title}
                 </a>
               </li>

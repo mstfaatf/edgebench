@@ -5,6 +5,10 @@ export const REPO_URL = "https://github.com/mstfaatf/edgebench";
 /** Where the site is deployed (base URL for metadata and absolute links). */
 export const SITE_URL = "https://edgebench-npu.vercel.app/";
 
+/** The social preview image (generated at build time from the data; see scripts/generate-brand-images.mjs). */
+export const SOCIAL_IMAGE = "/brand/og-image.png";
+export const SOCIAL_IMAGE_ALT = "EdgeBench: CPU vs NPU ML inference on Windows on Snapdragon";
+
 /** The git tag of the published latency dataset the site shows. */
 export const DATASET_TAG = "latency-dataset-1.0.0";
 export const DATASET_TAG_URL = `${REPO_URL}/tree/${DATASET_TAG}`;

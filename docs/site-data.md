@@ -94,6 +94,19 @@ Every published result passes `scripts/validate_results.py --strict`, and
 `scripts/check_matrix.py benchmarks/results/published/latency` checks all 237
 against their planned configuration (CI runs both).
 
+`scripts/verify_provenance.py` re-hashes every file the provenance file lists
+(result files, CSV files, context-build results and the suite manifests) and
+reports files that are missing, changed or present but not listed. It uses only
+the Python standard library, so it runs on any computer:
+
+```
+python scripts/verify_provenance.py
+PASS: all 1163 files in benchmarks/results/published/latency match the SHA-256 hashes in provenance.json and no unlisted files were found
+```
+
+It exits 0 when everything matches, 1 when a file is missing, changed or not
+listed, and 2 when the provenance file cannot be read.
+
 ## The two measurement sets
 
 | Set | Configurations | Per attempt | Used for |

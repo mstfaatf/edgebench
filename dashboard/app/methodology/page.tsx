@@ -21,6 +21,7 @@ import { DATASET_TAG, DATASET_TAG_URL } from "@/lib/site";
 export function generateMetadata(): Metadata {
   const meta = getMeta();
   return {
+    alternates: { canonical: "/methodology/" },
     title: "Methodology",
     description:
       `How the measurements on this site were made and checked: what is timed, how the ${meta.display.processor} ` +
@@ -28,7 +29,7 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const LINK = "text-accent underline-offset-2 hover:underline";
+const LINK = "text-accent hover:text-accent-hover underline-offset-2 hover:underline";
 const LIST = "flex list-disc flex-col gap-2 pl-5 leading-relaxed";
 
 function count(n: number): string {

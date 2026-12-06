@@ -51,7 +51,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
       <button
         type="button"
         onClick={copy}
-        className="absolute right-2 top-2 min-h-9 min-w-[4.5rem] rounded-md border border-hairline bg-page px-3 text-xs font-medium text-ink hover:border-accent hover:text-accent"
+        className="absolute right-2 top-2 min-h-9 min-w-[4.5rem] rounded-md border border-hairline bg-page px-3 text-xs font-medium text-ink hover:border-accent-fill hover:text-accent-hover"
       >
         {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}
       </button>

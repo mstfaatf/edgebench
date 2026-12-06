@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PageSection as Section } from "@/components/PageSection";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { RunLegend, SustainedChart, type SustainedLine } from "@/components/SustainedChart";
 import { Term } from "@/components/Term";
@@ -23,6 +24,7 @@ export function generateMetadata(): Metadata {
   const sustained = getSustained();
   const models = [...new Set(sustained.rows.map((r) => modelName(meta, r.model)))].join(", ");
   return {
+    alternates: { canonical: "/sustained/" },
     title: "Sustained load",
     description:
       `${models} run continuously on the CPU and the NPU of a ${meta.display.processor}: how latency changes over ` +
@@ -42,20 +44,9 @@ function runName(suiteName: string): string {
   return RUN_NAMES[suiteName] ?? suiteName;
 }
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="flex scroll-mt-20 flex-col gap-3">
-      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 function DocLink({ page, children }: { page: string; children: React.ReactNode }) {
   return (
-    <a href={docUrl(page)} className="text-accent hover:underline">
+    <a href={docUrl(page)} className="text-accent hover:text-accent-hover hover:underline">
       {children}
     </a>
   );
@@ -260,7 +251,7 @@ export default function SustainedPage() {
         </ul>
         <p className="text-sm text-ink-secondary">
           More on the thermal checks:{" "}
-          <Link href="/methodology/#heat" className="text-accent hover:underline">
+          <Link href="/methodology/#heat" className="text-accent hover:text-accent-hover hover:underline">
             Methodology page
           </Link>
           .
@@ -272,7 +263,7 @@ export default function SustainedPage() {
           For continuous work, the NPU’s speed was more predictable: its latency at the end was close to its latency at
           the start, while the CPU’s was not. A CPU workload that runs for minutes can be slower than the burst numbers
           on the model pages. This adds to the “the work is sustained” point in the{" "}
-          <Link href="/start/#verdict-heading" className="text-accent hover:underline">
+          <Link href="/start/#verdict-heading" className="text-accent hover:text-accent-hover hover:underline">
             CPU or NPU verdict
           </Link>
           .

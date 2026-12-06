@@ -19,7 +19,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
       className={
         vertical
           ? "flex flex-col text-base"
-          : "flex flex-wrap gap-x-3 gap-y-1 text-sm xl:gap-x-5"
+          : "flex flex-nowrap gap-x-5 text-sm whitespace-nowrap"
       }
     >
       {items.map((item) => {
@@ -30,7 +30,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
             <Link
               href={item.href === "/" ? "/" : `${item.href}/`}
               aria-current={current ? "page" : undefined}
-              className={`${itemClass} font-medium hover:text-accent ${
+              className={`${itemClass} font-medium hover:text-accent-hover ${
                 current ? "text-accent underline decoration-2 underline-offset-[6px]" : "text-ink"
               } ${vertical && current ? "bg-page" : ""}`}
             >
@@ -44,7 +44,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
 }
 
 /**
- * The main navigation: an inline list from the md breakpoint (768 px) up, and below it a menu
+ * The main navigation: an inline list from the xl breakpoint (1280 px) up, where all ten items fit on one line, and below it a menu
  * button that opens a panel. The panel takes focus when it opens; Escape closes it and returns
  * focus to the button; a click outside, focus leaving the menu or a route change closes it.
  */
@@ -86,10 +86,10 @@ export function SiteNav({ items }: { items: NavItem[] }) {
 
   return (
     <>
-      <nav aria-label="Main" className="hidden md:block">
+      <nav aria-label="Main" className="hidden xl:block">
         <NavList items={items} pathname={pathname} vertical={false} />
       </nav>
-      <div ref={wrapper} className="ml-auto md:hidden">
+      <div ref={wrapper} className="ml-auto xl:hidden">
         <button
           ref={button}
           type="button"

@@ -32,7 +32,7 @@ const DESCRIPTION = `Pipeline in seven stages, in order: ${LABEL}.`;
 const BOX = "fill-surface stroke-hairline";
 const TITLE = "fill-ink text-[14px] font-semibold";
 const TOOL = "fill-ink-secondary text-[12px]";
-const NUMBER = "fill-accent text-[12px] font-semibold";
+const NUMBER = "fill-accent-fill text-[12px] font-semibold";
 const ARROW = "stroke-ink-secondary fill-none";
 
 function Vertical() {

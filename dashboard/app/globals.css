@@ -3,13 +3,18 @@
 /* Page and text colors; light and dark follow the system preference. */
 :root {
   color-scheme: light dark;
-  --page: #f9f9f9;
+  --page: #fdfdfd;
   --surface: #ffffff;
   --ink: #191919;
   --ink-secondary: #5c5c5c;
   --hairline: #e2e2e2;
   --axis: #c2c2c2;
-  --accent: #1b64be;
+  /* Brand color. --accent is for text (links, active nav); --accent-fill for borders, fills,
+     icons and focus rings; --on-accent for text on an accent fill. */
+  --accent: #e80244;
+  --accent-hover: #bf0038;
+  --accent-fill: #e80244;
+  --on-accent: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,7 +25,8 @@
     --ink-secondary: #a3a3a3;
     --hairline: #303030;
     --axis: #474747;
-    --accent: #84b9f3;
+    --accent: #ff4d74;
+    --accent-hover: #ff7a97;
   }
 }
 
@@ -31,6 +37,9 @@
   --color-ink-secondary: var(--ink-secondary);
   --color-hairline: var(--hairline);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fill: var(--accent-fill);
+  --color-on-accent: var(--on-accent);
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -62,11 +71,11 @@ body {
 
 .term-button:hover,
 .term-button[aria-expanded="true"] {
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--accent-fill);
 }
 
 .term-button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-fill);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -97,7 +106,25 @@ body {
 }
 
 .glossary-entry:target {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-fill);
   outline-offset: 4px;
   border-radius: 0.5rem;
+}
+
+/* Links inside running text are underlined, so they do not rely on color alone; button-like links
+   (rounded, bordered) and the cards that are links as a whole are left alone. */
+:where(main p, main li, main dd, main figcaption, main td) a:not([class*="rounded"]) {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* Running text keeps a readable line length; tables, charts and figures use the full width. */
+:where(main p, main ul, main ol) {
+  max-width: 72ch;
+}
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 2px;
 }

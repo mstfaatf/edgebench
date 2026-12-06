@@ -37,7 +37,7 @@ function ModelLinks({ models, section }: { models: Model[]; section: string }) {
       {models.map((model, i) => (
         <span key={model}>
           {i > 0 && (i === models.length - 1 ? " and " : ", ")}
-          <Link href={`/models/${model}/#${section}`} className="text-accent hover:underline">
+          <Link href={`/models/${model}/#${section}`} className="text-accent hover:text-accent-hover hover:underline">
             {modelName(meta, model)}
           </Link>
         </span>
@@ -124,7 +124,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
             <Point
               title="The work is sustained"
               evidence={
-                <Link href="/sustained/" className="text-accent hover:underline">
+                <Link href="/sustained/" className="text-accent hover:text-accent-hover hover:underline">
                   Sustained Load
                 </Link>
               }
@@ -175,7 +175,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
                 </>
               )}{" "}
               (
-              <Link href="/accuracy/" className="text-accent hover:underline">
+              <Link href="/accuracy/" className="text-accent hover:text-accent-hover hover:underline">
                 Accuracy vs Speed
               </Link>
               ).

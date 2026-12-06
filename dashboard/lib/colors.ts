@@ -4,20 +4,20 @@
  * (`cellColor("npu_int8")` -> `var(--cell-npu-int8)`), so light and dark mode
  * switch in one place.
  *
- * The four hues are categorical slots in a fixed order (blue, orange, aqua,
- * yellow), stepped separately for the light and the dark surface. The set was
- * checked for color-vision-deficiency separation and lightness on both
- * surfaces. In light mode three of them are below 3:1 contrast against white,
- * so a chart using them always has a legend and the same values in a table.
+ * The four hues (blue, gold, teal, violet) are stepped separately for the
+ * light and the dark surface so that each is at least 3:1 against the page and
+ * the card background in both modes, and they stay apart under protan, deutan
+ * and tritan simulation (lightness differs where hue alone would not). None is
+ * red, pink or orange, so the brand accent is never mistaken for a configuration.
  */
 
 import { CELLS, type Cell } from "@/lib/data";
 
 export const CELL_COLORS: Record<Cell, { light: string; dark: string }> = {
-  cpu_fp32: { light: "#257de0", dark: "#338ced" },
-  cpu_int8: { light: "#f47230", dark: "#e76624" },
-  npu_int8: { light: "#00b894", dark: "#00a888" },
-  npu_fp16: { light: "#f2a600", dark: "#d28e05" },
+  cpu_fp32: { light: "#16479a", dark: "#3f86ec" },
+  cpu_int8: { light: "#a87800", dark: "#e8b030" },
+  npu_int8: { light: "#00806e", dark: "#20c0a4" },
+  npu_fp16: { light: "#a86ee6", dark: "#c9a3ff" },
 };
 
 function variableName(cell: Cell): string {
