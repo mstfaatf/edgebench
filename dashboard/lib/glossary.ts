@@ -9,6 +9,7 @@
 export const GLOSSARY_GROUPS = [
   { id: "precision", title: "Number formats and quantization" },
   { id: "hardware", title: "Hardware and software" },
+  { id: "tools", title: "Tools" },
   { id: "measurements", title: "Measurements" },
   { id: "startup", title: "Session startup" },
   { id: "models", title: "Models, data and accuracy" },
@@ -23,13 +24,18 @@ interface EntryShape {
   term: string;
   aliases?: readonly string[];
   group: GlossaryGroup;
-  /** One plain sentence (about 20 words at most), shown in the popover. */
+  /**
+   * One plain sentence (about 20 words at most), shown in the popover. For a tool (toolCard) it is also the
+   * "What it is" text of the tool's card on /how-its-built, and may be two short sentences.
+   */
   short: string;
   /** Two to four plain sentences. */
   long: string;
   /** A comparison from computer architecture, only where it genuinely helps. */
   analogy?: string;
   related?: readonly string[];
+  /** A tool with a card on /how-its-built (anchor #tool-<id>), linked from the glossary entry and back. */
+  toolCard?: true;
 }
 
 const ENTRIES = [
@@ -213,30 +219,6 @@ const ENTRIES = [
     related: ["cpu", "npu", "hexagon-htp"],
   },
   {
-    id: "onnx",
-    term: "ONNX",
-    aliases: ["Open Neural Network Exchange"],
-    group: "hardware",
-    short: "An open file format for trained models: a graph of operators plus their weights.",
-    long:
-      "ONNX describes a model as a graph of standard operators (convolution, matrix multiply, and so on) with its " +
-      "weights stored in the same file. The models here were trained in PyTorch or Keras and exported to ONNX, so " +
-      "the CPU and the NPU run exactly the same files.",
-    related: ["onnx-runtime", "model", "qdq"],
-  },
-  {
-    id: "onnx-runtime",
-    term: "ONNX Runtime",
-    aliases: ["ORT"],
-    group: "hardware",
-    short: "Microsoft's open-source engine that loads ONNX models and runs them on a chosen device.",
-    long:
-      "ONNX Runtime reads an ONNX file, optimizes the graph and hands its operators to an execution provider for " +
-      "the target hardware. EdgeBench's benchmark tool is a C++ program built on it, with one pinned version for " +
-      "all results.",
-    related: ["onnx", "execution-provider", "session"],
-  },
-  {
     id: "execution-provider",
     term: "Execution provider",
     aliases: ["EP"],
@@ -248,18 +230,6 @@ const ENTRIES = [
       "cannot take every node of the model, the run fails instead of quietly running part of it on the CPU.",
     analogy: "Like a device driver: the same request, a different backend for each kind of hardware.",
     related: ["onnx-runtime", "qnn", "cpu", "npu"],
-  },
-  {
-    id: "qnn",
-    term: "QNN",
-    aliases: ["Qualcomm AI Engine Direct", "QNN execution provider"],
-    group: "hardware",
-    short: "Qualcomm's neural-network SDK; its ONNX Runtime execution provider runs models on the NPU.",
-    long:
-      "QNN (Qualcomm AI Engine Direct) is the library layer between applications and Qualcomm's accelerators. The " +
-      "QNN execution provider for ONNX Runtime passes the model to QNN's HTP backend, which compiles it for the NPU " +
-      "and runs it.",
-    related: ["execution-provider", "hexagon-htp", "npu"],
   },
 
   // ------------------------------------------------------------ measurements
@@ -1075,72 +1045,6 @@ const ENTRIES = [
     related: ["onnx-runtime", "per-call-overhead"],
   },
   {
-    id: "pytorch",
-    term: "PyTorch",
-    aliases: ["torch", "torchvision", "timm"],
-    group: "hardware",
-    short: "A Python machine-learning library; here it loads the pretrained image models and exports them to ONNX.",
-    long:
-      "The three image models come as PyTorch models (from torchvision and timm). EdgeBench loads their published " +
-      "weights, checks the weight files by SHA-256, exports each model to ONNX with fixed input shapes and compares " +
-      "the exported model's outputs with PyTorch's.",
-    related: ["onnx", "model"],
-  },
-  {
-    id: "tensorflow-keras",
-    term: "TensorFlow and Keras",
-    aliases: ["TensorFlow", "Keras", "tf2onnx"],
-    group: "hardware",
-    short: "A machine-learning library and its model-building interface; here they train the autoencoder, in Google Colab.",
-    long:
-      "TensorFlow has no native build for Windows on Arm, so the autoencoder is trained in a notebook in Google " +
-      "Colab and exported to ONNX there with a converter called tf2onnx. Only the exported files come back to this " +
-      "repository; TensorFlow is never installed on the benchmark machine.",
-    related: ["conv1d-autoencoder", "onnx"],
-  },
-  {
-    id: "numpy",
-    term: "NumPy",
-    group: "hardware",
-    short: "A Python library for fast arithmetic on arrays; here it prepares inputs, calibration data and reference outputs.",
-    long:
-      "Image preprocessing, the time-series windows, the INT8 calibration data and the saved reference outputs are " +
-      "all NumPy arrays. The reference outputs are what the C++ benchmark's results are compared with, byte for byte.",
-    related: ["bit-identical", "calibration"],
-  },
-  {
-    id: "pandas",
-    term: "pandas",
-    group: "hardware",
-    short: "A Python library for tables of data; here it combines the published results into the website's data files.",
-    long:
-      "One script reads the published result files, groups them by configuration, takes medians over the repeated " +
-      "runs and writes the data files the website shows. The website does not calculate anything itself.",
-    related: ["json-schema", "repetition"],
-  },
-  {
-    id: "cmake",
-    term: "CMake",
-    group: "hardware",
-    short: "A build tool that describes the C++ project once and generates the files a compiler needs.",
-    long:
-      "The benchmark engine is a C++ program. CMake builds it for Windows on Arm, and for ordinary 64-bit Windows " +
-      "as a CPU-only build so the tests can also run on standard hosted machines.",
-    related: ["continuous-integration"],
-  },
-  {
-    id: "continuous-integration",
-    term: "Continuous integration (CI)",
-    aliases: ["CI", "GitHub Actions"],
-    group: "hardware",
-    short: "Automatic checks that run on every change pushed to the repository, here with GitHub Actions.",
-    long:
-      "Each push builds the engine, runs its tests, validates the published results against their schemas and " +
-      "rebuilds the website's data and the results tables to confirm they match what is committed. A change that " +
-      "breaks any of this shows up as a failed run.",
-    related: ["json-schema", "cmake"],
-  },
-  {
     id: "json-schema",
     term: "JSON schema",
     aliases: ["results schema", "schema"],
@@ -1161,6 +1065,261 @@ const ENTRIES = [
       "The website is generated once from the data files and can be served by any static file host. Because the " +
       "data is fixed at build time, a page can only show what the data files contain.",
     related: ["json-schema"],
+  },
+  // ------------------------------------------------------------ tools (each has a card on /how-its-built)
+  {
+    id: "python",
+    term: "Python",
+    group: "tools",
+    toolCard: true,
+    short:
+      "A general-purpose programming language that is quick to write and read, and the usual language of " +
+      "machine-learning libraries.",
+    long:
+      "Everything around the timed runs is Python: downloading and checking the data, exporting and quantizing the " +
+      "models, measuring accuracy, validating and publishing the results, and building this website's data. Scripts " +
+      "that run models refuse to start under anything but a native Windows on Arm Python, so nothing is measured " +
+      "under emulation.",
+    related: ["pytorch", "numpy", "pandas", "pytest"],
+  },
+  {
+    id: "cpp",
+    term: "C++",
+    group: "tools",
+    toolCard: true,
+    short:
+      "A compiled programming language: the program is translated ahead of time into the processor's own " +
+      "instructions, so it adds very little overhead of its own.",
+    long:
+      "The benchmark engine, edgebench, is a C++ program. It loads ONNX Runtime, runs each model on the CPU or the " +
+      "NPU, times every call and writes the result files.",
+    related: ["cmake", "googletest", "onnx-runtime"],
+  },
+  {
+    id: "pytorch",
+    term: "PyTorch",
+    aliases: ["torch", "torchvision", "timm"],
+    group: "tools",
+    toolCard: true,
+    short:
+      "A widely used open-source Python library for building and training machine-learning models. torchvision " +
+      "and timm are collections of ready-made models built on it.",
+    long:
+      "The three image models are published as PyTorch models (MobileNetV2 and ResNet-18 in torchvision, " +
+      "EfficientNet-Lite0 in timm). EdgeBench loads their pretrained weights, checks each weight file by SHA-256 and " +
+      "exports every model to ONNX with PyTorch's own exporter.",
+    related: ["onnx", "model", "python"],
+  },
+  {
+    id: "tensorflow-keras",
+    term: "TensorFlow and Keras",
+    aliases: ["TensorFlow", "Keras", "tf2onnx", "Google Colab"],
+    group: "tools",
+    toolCard: true,
+    short:
+      "Google's machine-learning library (TensorFlow) and its interface for describing a model layer by layer " +
+      "(Keras).",
+    long:
+      "The autoencoder is built with Keras and trained in a notebook in Google Colab, then converted to ONNX there " +
+      "with a converter called tf2onnx. TensorFlow has no native build for Windows on Arm, so it is never installed " +
+      "on the benchmark machine; only the exported files come back to the repository.",
+    related: ["conv1d-autoencoder", "onnx"],
+  },
+  {
+    id: "numpy",
+    term: "NumPy",
+    group: "tools",
+    toolCard: true,
+    short: "A Python library for fast math on whole grids of numbers at once, instead of one number at a time.",
+    long:
+      "Images, time-series windows, calibration data, model outputs and the saved reference outputs are all NumPy " +
+      "arrays. ONNX Runtime's Python interface takes and returns NumPy arrays, so the scripts that prepare, quantize " +
+      "and evaluate the models all share the same data.",
+    related: ["bit-identical", "calibration", "python"],
+  },
+  {
+    id: "pandas",
+    term: "pandas",
+    group: "tools",
+    toolCard: true,
+    short:
+      "A Python library for tables of data: rows and named columns that code can filter, group and summarize, much " +
+      "like a spreadsheet.",
+    long:
+      "One script reads the published results into a table with one row per measured attempt, groups it by model " +
+      "and configuration, takes medians and ranges, and writes the website's data files. The website does not " +
+      "calculate anything itself.",
+    related: ["json-schema", "repetition", "python"],
+  },
+  {
+    id: "onnx",
+    term: "ONNX",
+    aliases: ["Open Neural Network Exchange"],
+    group: "tools",
+    toolCard: true,
+    short:
+      "An open file format for trained models: a graph of standard operations plus their weights. It lets models " +
+      "from different frameworks run on the same engine.",
+    long:
+      "The models here come from PyTorch and from Keras; both are exported to ONNX, so the CPU and the NPU run " +
+      "exactly the same files. The folded variants and the autoencoder's simplified graph are made by editing ONNX " +
+      "graphs directly with the onnx Python package.",
+    related: ["onnx-runtime", "model", "qdq"],
+  },
+  {
+    id: "onnx-runtime",
+    term: "ONNX Runtime",
+    aliases: ["ORT"],
+    group: "tools",
+    toolCard: true,
+    short:
+      "Microsoft's open-source engine that loads ONNX models and runs them, handing the work to a plug-in for each " +
+      "kind of hardware.",
+    long:
+      "Every model is run through ONNX Runtime, one pinned version for all results, by the C++ engine and by the " +
+      "Python scripts alike. Its CPU execution provider covers the CPU, Qualcomm's QNN execution provider covers the " +
+      "NPU, and its quantization tools produce the INT8 models.",
+    related: ["onnx", "execution-provider", "session", "quantization"],
+  },
+  {
+    id: "qnn",
+    term: "QNN",
+    aliases: ["Qualcomm AI Engine Direct", "QNN execution provider", "QAIRT SDK"],
+    group: "tools",
+    toolCard: true,
+    short:
+      "Qualcomm's libraries for running machine-learning models on its chips. Their ONNX Runtime execution provider is how " +
+      "a model reaches the NPU.",
+    long:
+      "The QNN execution provider is a plug-in for ONNX Runtime that hands a model to QNN's HTP backend, which " +
+      "compiles it for the Hexagon NPU and runs it. The QNN libraries ship as part of Qualcomm's QAIRT SDK. " +
+      "EdgeBench registers the plug-in at run time and requires it to take every node of the model.",
+    related: ["execution-provider", "hexagon-htp", "npu", "strict-mode"],
+  },
+  {
+    id: "cmake",
+    term: "CMake",
+    group: "tools",
+    toolCard: true,
+    short:
+      "A build tool: a recipe that describes a C++ program's source files and dependencies once and tells the " +
+      "compiler how to build it.",
+    long:
+      "CMake builds the benchmark engine and its tests with Microsoft's C++ compiler (MSVC, part of Visual Studio): " +
+      "for Windows on Arm, and as a CPU-only build for ordinary 64-bit Windows so the tests also run on standard " +
+      "hosted machines.",
+    related: ["cpp", "googletest", "continuous-integration"],
+  },
+  {
+    id: "googletest",
+    term: "GoogleTest",
+    aliases: ["gtest"],
+    group: "tools",
+    toolCard: true,
+    short: "A testing library for C++: small test functions that check the program's behaviour and report any that fail.",
+    long:
+      "The engine's tests are GoogleTest programs, run through CMake's test runner (CTest) and labelled by what they " +
+      "need: nothing, ONNX Runtime, the model files, or the NPU. Among them is the check that the engine's outputs " +
+      "match the Python reference outputs bit for bit.",
+    related: ["cpp", "cmake", "bit-identical"],
+  },
+  {
+    id: "pytest",
+    term: "pytest",
+    group: "tools",
+    toolCard: true,
+    short: "A testing tool for Python: it finds test functions, runs them and reports the ones that fail.",
+    long:
+      "The tests of the Python tooling run with pytest, on the benchmark machine and in continuous integration. They " +
+      "cover the validators, the statistics, the model registry and recipes, the publishing step and the website's " +
+      "data builder.",
+    related: ["python", "continuous-integration"],
+  },
+  {
+    id: "github-actions",
+    term: "GitHub Actions",
+    group: "tools",
+    toolCard: true,
+    short: "GitHub's built-in automation service: it runs scripts on GitHub's own machines whenever a change is pushed.",
+    long:
+      "Two workflows run on every push: one builds and tests the engine on 64-bit Windows and on Windows on Arm and " +
+      "checks the published data and the documentation; the other checks and builds this website. No measurement " +
+      "runs there.",
+    related: ["continuous-integration", "pytest", "googletest"],
+  },
+  {
+    id: "nextjs",
+    term: "Next.js",
+    group: "tools",
+    toolCard: true,
+    short:
+      "A framework for building websites with React (a JavaScript library for page components) that can export a " +
+      "whole site as plain files.",
+    long:
+      "This website is a Next.js project built as a static export: every page, including one page per model, is " +
+      "generated once from the data files, and the result is plain HTML, CSS and JavaScript with no server or " +
+      "database behind it.",
+    related: ["static-export", "typescript", "vercel"],
+  },
+  {
+    id: "typescript",
+    term: "TypeScript",
+    group: "tools",
+    toolCard: true,
+    short:
+      "JavaScript with types: the shape of every value is declared, and a checker finds mismatches before the code " +
+      "runs.",
+    long:
+      "The website is written in TypeScript. The data files' shapes, the glossary's term ids and the repository " +
+      "files the site links to are all types, so a renamed field, an unknown term or a missing file key fails the " +
+      "type check instead of producing a broken page.",
+    related: ["nextjs", "json-schema"],
+  },
+  {
+    id: "tailwind-css",
+    term: "Tailwind CSS",
+    aliases: ["Tailwind"],
+    group: "tools",
+    toolCard: true,
+    short: "A styling toolkit: the look of each element is set with short class names written right in the page markup.",
+    long:
+      "Tailwind CSS styles every page of this website. The page, text and accent colours of the light and dark themes " +
+      "are defined once as theme values, so every page uses the same named colours.",
+    related: ["nextjs"],
+  },
+  {
+    id: "recharts",
+    term: "Recharts",
+    group: "tools",
+    toolCard: true,
+    short: "A charting library for React: each chart is described as a component and drawn as an image in the browser.",
+    long:
+      "The bar charts, the accuracy-against-latency scatter plot and the sustained-load lines on this website are " +
+      "Recharts charts. Each one shows values exactly as the data files hold them.",
+    related: ["nextjs", "log-scale"],
+  },
+  {
+    id: "vercel",
+    term: "Vercel",
+    group: "tools",
+    toolCard: true,
+    short: "A hosting service for websites: it rebuilds a site from its repository and publishes the result on every change.",
+    long:
+      "Vercel builds this website from the repository's dashboard folder and serves the static files. Every push to " +
+      "the main branch deploys again, so the site always shows the data committed there.",
+    related: ["nextjs", "static-export"],
+  },
+  {
+    id: "continuous-integration",
+    term: "Continuous integration (CI)",
+    aliases: ["CI"],
+    group: "hardware",
+    short: "Automatic checks that run on every change pushed to the repository, here with GitHub Actions.",
+    long:
+      "Each push builds the engine, runs its tests, validates the published results against their schemas and " +
+      "rebuilds the website's data and the results tables to confirm they match what is committed. A change that " +
+      "breaks any of this shows up as a failed run.",
+    related: ["github-actions", "json-schema", "cmake"],
   },
 ] as const satisfies readonly EntryShape[];
 

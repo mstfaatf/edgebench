@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { GLOSSARY_GROUPS, glossaryEntry, glossaryGroupEntries, type GlossaryEntry } from "@/lib/glossary";
 
@@ -7,7 +8,8 @@ export const metadata: Metadata = {
   title: "Glossary",
   description:
     "Plain-language definitions of the terms used on EdgeBench: number formats (FP32, FP16, INT8), CPU and NPU, " +
-    "latency percentiles, session startup, the models and accuracy metrics, and the graph variants measured.",
+    "the tools behind the benchmark, latency percentiles, session startup, the models and accuracy metrics, and " +
+    "the graph variants measured.",
 };
 
 function Entry({ entry }: { entry: GlossaryEntry }) {
@@ -23,6 +25,13 @@ function Entry({ entry }: { entry: GlossaryEntry }) {
       )}
       <p className="font-medium leading-relaxed">{entry.short}</p>
       <p className="leading-relaxed text-ink-secondary">{entry.long}</p>
+      {entry.toolCard && (
+        <p className="text-sm">
+          <Link href={`/how-its-built/#tool-${entry.id}`} className="text-accent hover:text-accent-hover hover:underline">
+            How EdgeBench uses {entry.term} (How it’s built)
+          </Link>
+        </p>
+      )}
       {entry.analogy && (
         <aside className="rounded-md border-l-4 border-hairline bg-page px-3 py-2 text-sm leading-relaxed">
           <span className="font-medium">Analogy: </span>

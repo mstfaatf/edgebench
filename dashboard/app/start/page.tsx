@@ -403,6 +403,12 @@ export default function StartHere() {
             : what happens when a model runs continuously for minutes.
           </li>
           <li>
+            <Link href="/how-its-built/#tools" className="font-semibold text-accent hover:text-accent-hover hover:underline">
+              How it’s built
+            </Link>
+            : the tools and why, from the model libraries to this website.
+          </li>
+          <li>
             <Link href="/glossary/" className="font-semibold text-accent hover:text-accent-hover hover:underline">
               Glossary
             </Link>

@@ -104,6 +104,11 @@ export const SOURCE_FILES = {
   dashboardCharts: "dashboard/components/LatencyChart.tsx",
   dashboardValidateData: "dashboard/scripts/validate-data.mjs",
   dashboardReadme: "dashboard/README.md",
+  dashboardTsconfig: "dashboard/tsconfig.json",
+  dashboardGlossary: "dashboard/lib/glossary.ts",
+  dashboardSourceLinks: "dashboard/lib/source-links.ts",
+  dashboardScatter: "dashboard/components/AccuracyScatter.tsx",
+  dashboardSustainedChart: "dashboard/components/SustainedChart.tsx",
   // ---------------------------------------------------------------- continuous integration
   ciWorkflow: ".github/workflows/ci.yml",
   dashboardWorkflow: ".github/workflows/dashboard.yml",
@@ -111,6 +116,13 @@ export const SOURCE_FILES = {
   checkHygiene: "scripts/check_hygiene.py",
   checkLinks: "scripts/check_links.py",
   checkDocNumbers: "scripts/check_doc_numbers.py",
+  // ---------------------------------------------------------------- Python environment and tests
+  requirements: "requirements.txt",
+  pyproject: "pyproject.toml",
+  platformGuard: "scripts/common/platform_guard.py",
+  checkEnv: "scripts/check_env.py",
+  scriptsTests: "scripts/tests/",
+  engineTests: "engine/tests/",
   // ---------------------------------------------------------------- top-level folders (the repository map)
   dirBenchmarks: "benchmarks/",
   dirCmake: "cmake/",
@@ -183,6 +195,11 @@ export const DOC_LINKS = {
   setupModels: "setup.md#preparing-data-and-models",
   setupBuild: "setup.md#building-the-c-tools",
   siteDataBuild: "site-data.md#inputs-and-output",
+  setupDependencies: "setup.md#3-install-dependencies",
+  setupTestLabels: "setup.md#test-labels",
+  setupX64: "setup.md#x64-and-ninja-builds-cpu-only",
+  autoencoderColab: "autoencoder.md#why-training-happens-in-colab",
+  feasibilityOverhead: "feasibility.md#73-host-overhead-breakdown",
 } as const;
 
 export type DocKey = keyof typeof DOC_LINKS;
