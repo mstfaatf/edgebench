@@ -146,8 +146,15 @@ jobs:
             grep -qF "id=\"tool-$id\"" out/how-its-built/index.html || { echo "no card #tool-$id on out/how-its-built/index.html"; exit 1; }
             grep -qF "href=\"#tool-$id\"" out/how-its-built/index.html || { echo "the tools table does not link #tool-$id"; exit 1; }
             grep -qF "href=\"/how-its-built/#tool-$id\"" out/glossary/index.html || { echo "the glossary entry $id does not link its card"; exit 1; }
-            echo "ok   tool card #tool-$id (table link, glossary link)"
+            node -e 'const h = require("fs").readFileSync("out/how-its-built/index.html", "utf8");
+              const i = h.indexOf(`id="tool-${process.argv[1]}"`);
+              const card = i < 0 ? "" : h.slice(i, h.indexOf("</article>", i));
+              process.exit(card.includes(">How it works<") ? 0 : 1);' "$id" || { echo "card #tool-$id has no How it works part"; exit 1; }
+            echo "ok   tool card #tool-$id (table link, glossary link, How it works)"
           done
+          # Hosting is mentioned as a fact, not presented as one of the tools.
+          if grep -qF 'id="tool-vercel"' out/how-its-built/index.html; then echo "Vercel is still a tool card"; exit 1; fi
+          echo "ok   no Vercel tool card"
           grep -qF 'href="/how-its-built/#tools"' out/start/index.html || { echo "out/start/index.html does not link the tools section"; exit 1; }
           echo "ok   out/start/index.html links the tools section"
           if grep -rlF "Methodology page (coming soon)" out; then

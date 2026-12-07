@@ -1168,8 +1168,8 @@ DATASETS: dict[str, str] = {
     "accuracy": "Top-1/top-5 (ImageNetV2) and anomaly detection (NAB) per model and cell.",
     "accuracy_vs_speed": "One point per model and cell: batch-1 p50 latency and accuracy.",
     "variants": "Folded against external normalization, INT8 at batch 1 on the CPU and NPU.",
-    "sustained": ("Windowed p50 latency of the sustained-load legs of each suite's gate, and "
-                  "each suite's thermal probe at its start and end."),
+    "sustained": ("Windowed p50 latency of the sustained-load legs of each suite’s gate, and "
+                  "each suite’s thermal probe at its start and end."),
     "spikes": "Single-iteration latency spikes per configuration, with p50 alongside.",
     "meta": "Device, software versions, edgebench builds, run dates and counts.",
 }

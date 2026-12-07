@@ -268,8 +268,7 @@ export default function HowItsBuiltPage() {
           >
             <p>
               The NPU provider registers the QNN execution provider, requires exactly one NPU and sets the provider options
-              (performance mode, FP16 compute for the NPU FP16 configuration). Compiled models are saved and reloaded as{" "}
-              <Term id="cached-init">EP contexts</Term>, keyed by everything they depend on, and a separate profiled session reads
+              (performance mode, FP16 compute for the NPU FP16 configuration). Compiled models are saved and reloaded as EP contexts, keyed by everything they depend on, and a separate profiled session reads
               the NPU’s own execution time from the profile the backend writes.
             </p>
           </Tool>
@@ -352,13 +351,14 @@ export default function HowItsBuiltPage() {
         <div className="flex flex-col gap-4">
           <Tool
             name="This website"
-            tools={["nextjs", "typescript", "tailwind-css", "recharts", "vercel"]}
+            tools={["nextjs", "typescript", "tailwind-css", "recharts"]}
             files={["dashboardPackage", "dashboardNextConfig", "dashboardData", "dashboardValidateData", "dashboardStyles", "dashboardCharts", "dashboardReadme"]}
           >
             <p>
               At build time, typed loaders read the data files and fail the build if a file’s dataset name or version is not the
               one the code expects, and a check validates every file against its schema. Pages show the data as it is, with the
-              display strings the data holds. Every push to the main branch builds and publishes the site again.
+              display strings the data holds. The site is hosted on Vercel, which builds and publishes it again on every push to the
+              main branch.
             </p>
           </Tool>
         </div>

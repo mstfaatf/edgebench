@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/start/" },
   title: "Start here",
   description:
-    "A plain-English walkthrough of EdgeBench: what it measures, the four models, how a laptop's CPU and NPU differ, " +
+    "A plain-English walkthrough of EdgeBench: what it measures, the four models, how a laptop’s CPU and NPU differ, " +
     "why number precision matters, how the measurements were made, and when each processor wins.",
 };
 

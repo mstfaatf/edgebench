@@ -1,6 +1,6 @@
 {
  "dataset": "sustained",
- "description": "Windowed p50 latency of the sustained-load legs of each suite's gate, and each suite's thermal probe at its start and end.",
+ "description": "Windowed p50 latency of the sustained-load legs of each suite’s gate, and each suite’s thermal probe at its start and end.",
  "rows": [
   {
    "cell": "cpu_fp32",

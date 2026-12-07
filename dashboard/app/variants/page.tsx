@@ -34,7 +34,7 @@ export function generateMetadata(): Metadata {
     title: "Graph variants",
     description:
       `Two ways to build the same model on a ${meta.display.processor}: input normalization folded into the first ` +
-      `convolution or done outside the model, and the NPU's graph finalization mode at batch 8. Latency, accelerator ` +
+      `convolution or done outside the model, and the NPU’s graph finalization mode at batch 8. Latency, accelerator ` +
       `time and accuracy for three image classifiers.`,
   };
 }

@@ -32,9 +32,11 @@ interface Tool {
   is: React.ReactNode;
   /** At-a-glance table: what it is used for here, in one short line. */
   usedFor: React.ReactNode;
+  /** The mechanism, for a reader who knows computing: 3 to 6 sentences, ending with how it matters here. */
+  how: React.ReactNode;
   does: React.ReactNode;
-  /** Only a reason the documentation or the code supports; left out where none is recorded. */
-  why?: React.ReactNode;
+  /** A reason the documentation, the code or the project owner gives. */
+  why: React.ReactNode;
   files: SourceKey[];
 }
 
@@ -53,6 +55,18 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "python",
           kind: "Programming language",
+          how: (
+            <p>
+              Python is interpreted. CPython, the standard implementation, first compiles each source file to{" "}
+              <Term id="bytecode">bytecode</Term>, and its virtual machine then executes that bytecode one instruction at a
+              time. Types are checked while the program runs (dynamic typing), and memory is freed by reference counting, with a
+              cycle collector for objects that refer to each other. Every operation therefore carries bookkeeping: fine for
+              coordinating work, slow for arithmetic on millions of numbers. Heavy numeric work is handed to libraries written in
+              C or C++, such as NumPy and ONNX Runtime, with Python orchestrating. EdgeBench follows that split: Python
+              prepares, checks and publishes, and every model call inside the Python scripts runs in ONNX Runtime’s compiled
+              code.
+            </p>
+          ),
           is: "A programming language; the usual one for machine learning",
           usedFor: "Everything around the timed runs: models, accuracy, publishing",
           does: (
@@ -75,6 +89,20 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "cpp",
           kind: "Programming language",
+          how: (
+            <p>
+              C++ is compiled ahead of time: Microsoft’s compiler (MSVC) translates the source into{" "}
+              <Term id="machine-code">machine code</Term> for the target processor, here ARM64 for the benchmark machine and x64
+              for the test build on ordinary PCs. There is no interpreter and no garbage collector; an object’s resources are
+              released at a known point, when its owner goes out of scope <span className="whitespace-nowrap">
+                (<Term id="raii">RAII</Term>).
+              </span>{" "}
+              Abstractions such as
+              classes and templates are largely resolved at compile time and inlined, so they cost little or nothing when the
+              program runs. In the engine, the timed loop is little more than reading the clock, calling ONNX Runtime and
+              storing the result, so very little time is added around each model call.
+            </p>
+          ),
           is: "A compiled programming language with little overhead",
           usedFor: "The benchmark engine that times every run",
           does: (
@@ -106,6 +134,18 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "pytorch",
           kind: "Python library",
+          how: (
+            <p>
+              At its core PyTorch is a <Term id="tensor">tensor</Term> library (ATen, written in C++) with{" "}
+              <Term id="automatic-differentiation">automatic differentiation</Term>. It is define-by-run: each operation
+              executes as soon as the Python code reaches it, and when gradients are needed, autograd records the operations on
+              a tape, a graph built anew on every run, so that the gradients can be computed by going through it in reverse. To
+              deploy a model elsewhere, the ONNX exporter runs it once on an example input, records the operations it performs
+              (tracing) and writes them as an ONNX graph together with the weights. EdgeBench uses this tracing exporter with
+              one example input per batch size and declares no dimension variable, so every exported file has fixed input
+              shapes.
+            </p>
+          ),
           is: "A Python library for building and training models",
           usedFor: (
             <>
@@ -132,6 +172,18 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "tensorflow-keras",
           kind: "Python library",
+          how: (
+            <p>
+              TensorFlow computes with operations on tensors, each carried out by a compiled{" "}
+              <Term id="compute-kernel">kernel</Term> for the CPU, a GPU or Google’s TPUs. Operations can run eagerly, one at a
+              time, or a Python function marked with <code>tf.function</code> is traced into a graph that the runtime can
+              optimize and run as a whole. Gradients come from <code>GradientTape</code>, which records the operations of a
+              forward pass and replays them in reverse. Keras is the high-level interface on top: a model is a stack of layers,
+              and <code>fit()</code> runs the training loop (forward pass, loss, gradients, optimizer update) batch after batch.
+              For EdgeBench, the trained model is wrapped in a <code>tf.function</code> with a fixed input shape, and tf2onnx
+              converts that traced graph to ONNX, once per batch size.
+            </p>
+          ),
           is: "Google’s machine-learning library and its model-building interface",
           usedFor: (
             <>
@@ -148,7 +200,8 @@ function toolGroups(meta: MetaData): ToolGroup[] {
           ),
           why: (
             <p>
-              Why it runs in Colab: TensorFlow has no native build for Windows on Arm, and this project does not use emulation,
+              Why Keras for the autoencoder: to show that the pipeline handles models from both major frameworks, not only
+              PyTorch. Why it runs in Colab: TensorFlow has no native build for Windows on Arm, and this project does not use emulation,
               so training happens elsewhere and TensorFlow is never installed on the benchmark machine (
               <DocLink doc="autoencoderColab">details</DocLink>).
             </p>
@@ -164,6 +217,18 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "numpy",
           kind: "Python library",
+          how: (
+            <p>
+              The core object is the ndarray: one block of memory holding values of a single type, plus a shape and strides
+              that say how many bytes to step to reach the next element along each dimension. Because the layout is known,
+              operations (universal functions, or ufuncs) run as compiled C loops over the whole buffer, many of them using{" "}
+              <Term id="simd">SIMD</Term> instructions, instead of one Python operation per element. Strides also make
+              transposes and slices free: they return a new view of the same memory. Broadcasting combines arrays of different
+              shapes, such as a per-channel mean and a whole image, by stepping through the smaller array repeatedly instead of
+              copying it. EdgeBench’s image preprocessing works this way: scaling the pixels and normalizing each colour channel
+              are whole-array operations.
+            </p>
+          ),
           is: "Fast math on whole grids of numbers at once",
           usedFor: (
             <>
@@ -188,6 +253,16 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "pandas",
           kind: "Python library",
+          how: (
+            <p>
+              A DataFrame is a set of named columns, each stored as a typed array (NumPy arrays for numbers), plus an index of
+              row labels. An operation on a column runs over the whole array at once, as in NumPy. <code>groupby</code> follows
+              split-apply-combine: the rows are split into groups by their key values, which pandas matches using hash tables; a
+              function such as median or count is applied to each group; and the results are combined into a new table with one
+              row per key. The site-data builder does exactly this: one row per measured attempt goes in, grouped by model and
+              configuration, and one summary row per configuration comes out.
+            </p>
+          ),
           is: "Spreadsheet-like tables, handled in code",
           usedFor: "Combining the published results into this website’s data",
           does: (
@@ -215,6 +290,18 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "onnx",
           kind: "File format",
+          how: (
+            <p>
+              An ONNX file is a <Term id="protocol-buffers">Protocol Buffers</Term> message describing a{" "}
+              <Term id="computation-graph">computation graph</Term>: a list of nodes, each naming an operator, the tensors it
+              reads and writes, and its attributes; typed, shaped graph inputs and outputs; and initializers, the tensors that
+              hold the trained weights. Every operator comes
+              from a versioned <Term id="opset">operator set</Term>, and the file declares which version it uses, so the
+              meaning of each node is fixed. The file says what to compute, not how: it contains no code, so any runtime that
+              implements the operator set can execute it, on any hardware. The files here are exported with fixed input shapes,
+              which the NPU requires.
+            </p>
+          ),
           is: "A common file format for trained models",
           usedFor: "The one model format every run uses",
           does: (
@@ -235,6 +322,31 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "onnx-runtime",
           kind: "Runtime library",
+          how: (
+            <>
+              <p>
+                Creating a session loads the graph and rewrites it with{" "}
+                <Term id="graph-optimization">graph optimizations</Term> such as constant folding and operator fusion. ONNX
+                Runtime then partitions the graph <span className="whitespace-nowrap">
+                  (<Term id="graph-partitioning">graph partitioning</Term>):
+                </span> it asks each
+                registered <Term id="execution-provider">execution provider</Term>, in priority order, which nodes it can run,
+                and assigns each node to the first one that claims it; the QNN provider can claim a whole group of nodes and
+                compile it as one unit. It plans the memory for the intermediate tensors, and on each run it executes the nodes
+                in dependency order, calling each provider’s kernels.
+              </p>
+              <p>
+                Its quantization tools work by calibration: they run sample inputs through the model, record the range of values
+                each tensor takes, and insert QuantizeLinear and DequantizeLinear <span className="whitespace-nowrap">
+                  (<Term id="qdq">QDQ</Term>)
+                </span>{" "}
+                pairs carrying a
+                scale and a zero point, so that hardware which recognizes the pattern can compute in 8-bit integers. EdgeBench’s
+                strict mode switches off the CPU fallback of the partitioning step, so ONNX Runtime refuses to create an NPU
+                session unless the QNN provider claims every node.
+              </p>
+            </>
+          ),
           is: "An engine that runs ONNX models on a chosen device",
           usedFor: (
             <>
@@ -247,11 +359,10 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               <p>
                 Runs every model: ONNX Runtime {meta.onnxruntime}, the same version in the C++ engine and in the Python scripts.
                 The engine loads it from an explicit path and refuses any other version, so a copy installed elsewhere on the
-                machine can never be picked up by accident. On the CPU it uses ONNX Runtime’s built-in CPU{" "}
-                <Term id="execution-provider">execution provider</Term> with an explicit thread count.
+                machine can never be picked up by accident. On the CPU it uses ONNX Runtime’s built-in CPU execution provider with an explicit thread count.
               </p>
               <p>
-                Its quantization tools turn the 32-bit models into 8-bit ones in the <Term id="qdq">QDQ</Term> form, using a
+                Its quantization tools turn the 32-bit models into 8-bit ones in the QDQ form, using a
                 configuration made for the QNN execution provider and a fixed set of calibration images.
               </p>
             </>
@@ -268,12 +379,27 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "qnn",
           kind: "Qualcomm SDK",
+          how: (
+            <p>
+              The QNN execution provider converts the ONNX nodes it supports into QNN operations and passes the resulting graph
+              to QNN’s HTP backend, the part of Qualcomm’s libraries that targets the{" "}
+              <Term id="hexagon-htp">Hexagon NPU</Term>. The backend compiles and finalizes that graph for the NPU, and ONNX
+              Runtime runs each part compiled this way as a single node. The compiled graph can be saved as a context binary, next to a small ONNX file
+              that points to it (an{" "}
+              <span className="whitespace-nowrap">
+                <Term id="cached-init">EP context</Term>);
+              </span> a later session loads the binary instead of compiling the model again.
+              Compiling is only part of a cold start (much of it is setting up the backend and the device), but a
+              session from a saved context avoids most of the start-up cost. That is why EdgeBench reports cold and cached
+              start-up separately and keeps an EP context cache, keyed by everything the compiled result depends on.
+            </p>
+          ),
           is: "Qualcomm’s libraries for running models on its chips",
           usedFor: "Reaching the NPU from ONNX Runtime",
           does: (
             <p>
               The QNN execution provider {meta.qnn.ep_version}, with the QNN libraries of Qualcomm’s QAIRT SDK{" "}
-              {meta.qnn.sdk_version}, sends a model to the <Term id="hexagon-htp">Hexagon NPU</Term>. The engine registers it at
+              {meta.qnn.sdk_version}, sends a model to the Hexagon NPU. The engine registers it at
               run time, selects the NPU by device type, runs in <Term id="strict-mode">strict mode</Term> so no part of a model can
               silently fall back to the CPU, saves compiled models for reuse, and reads the NPU’s own execution time from the
               timing report the provider writes. The Python accuracy scripts use the same provider through Qualcomm’s{" "}
@@ -297,6 +423,17 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "cmake",
           kind: "Build tool",
+          how: (
+            <p>
+              CMake does not compile anything itself. It reads <code>CMakeLists.txt</code> files that declare targets
+              (libraries and executables), their source files, compiler options and dependencies on each other, and generates
+              the native build files for a chosen generator (Ninja, or Visual Studio’s MSBuild), compiler and architecture. That
+              generated build then runs the compiler, rebuilding only what changed. Presets (<code>CMakePresets.json</code>)
+              name fixed combinations of generator, architecture and build directory, so the ARM64 and x64 builds are configured
+              the same way every time. In EdgeBench, CMake also downloads the pinned C++ libraries (for the command line, JSON
+              and tests) and checks their checksums, and copies the ONNX Runtime and QNN files next to the programs it builds.
+            </p>
+          ),
           is: "A build recipe for C++ programs",
           usedFor: "Building the engine for Windows on Arm and for 64-bit Windows",
           does: (
@@ -324,6 +461,17 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "googletest",
           kind: "C++ library",
+          how: (
+            <p>
+              Each <code>TEST()</code> macro defines a test function and registers it in a global registry, through a static
+              object that is constructed before <code>main</code> runs. The test program’s <code>main</code> then walks the
+              registry, runs every test and records the result of each <code>EXPECT_*</code> and <code>ASSERT_*</code> check:
+              a failed <code>EXPECT</code> is recorded and the test continues, a failed <code>ASSERT</code> also ends the test.
+              Parameterized tests run one test body over a list of values. The engine’s bit-identical check is such a test,
+              instantiated once per model file: it runs the file through the engine’s own provider code and compares every
+              output byte with the saved Python reference, with no tolerance.
+            </p>
+          ),
           is: "A testing library for C++",
           usedFor: (
             <>
@@ -338,11 +486,23 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               the outputs byte for byte with the saved Python reference outputs, on the CPU and on the NPU.
             </p>
           ),
+          why: <p>It is the standard C++ testing library, and CMake builds it together with the engine.</p>,
           files: ["engineTests", "referenceModelsTest", "engineCmake"],
         },
         {
           id: "pytest",
           kind: "Python tool",
+          how: (
+            <p>
+              pytest finds tests by naming convention: files named <code>test_*.py</code> and functions named{" "}
+              <code>test_*</code>. It rewrites the <code>assert</code> statements in those files as they are imported, so a
+              failing plain <code>assert</code> shows the values that were compared. A test receives{" "}
+              <Term id="test-fixture">fixtures</Term> by naming them as parameters: pytest matches each parameter name to a
+              fixture function, runs it and passes in the result (dependency injection). Parametrization runs one test function
+              over many inputs, each reported as a test of its own; EdgeBench uses it, for example, to run the result validator
+              over every deliberately broken example file, one test each.
+            </p>
+          ),
           is: "A testing tool for Python",
           usedFor: "The tests of the Python tooling",
           does: (
@@ -352,11 +512,22 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               say so, where those are missing, so the rest run on any computer.
             </p>
           ),
+          why: <p>It is the standard testing tool for Python, with readable failure output and fixtures.</p>,
           files: ["scriptsTests", "pyproject", "requirementsCi"],
         },
         {
           id: "github-actions",
           kind: "Hosted service",
+          how: (
+            <p>
+              A workflow is a YAML file in <code>.github/workflows</code> that names the events that trigger it (a push, a pull
+              request) and its jobs. Each job runs on a fresh virtual machine, a runner, with the operating system it asks for,
+              here Linux, 64-bit Windows and Windows on Arm; only files a job explicitly caches (here downloaded dependencies)
+              carry over between runs. A job’s steps run in order and are either shell commands or reusable actions (such as
+              checking out the repository); a failing step stops the job and marks the run, and the commit, as failed. EdgeBench
+              pins every reusable action to an exact commit, so an update to an action cannot change the checks unnoticed.
+            </p>
+          ),
           is: "Automatic jobs on GitHub’s machines",
           usedFor: (
             <>
@@ -391,6 +562,17 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "nextjs",
           kind: "Web framework",
+          how: (
+            <p>
+              Pages are React components, and each page is a <code>page.tsx</code> file whose folder path inside{" "}
+              <code>app</code> is the page’s address. For a static export, <code>next build</code> renders every page to HTML at build time; the per-model
+              pages come from <code>generateStaticParams</code>, which lists the model ids from the site data, one page each.
+              The output is plain HTML, CSS and JavaScript files. Most components here run only at build time; the interactive
+              ones (term pop-ups, the menu, the charts) also ship as JavaScript, and in the browser React{" "}
+              <Term id="hydration">hydrates</Term> them, attaching their event handlers to the HTML already on screen. Because
+              every page is rendered from the data files at build time, a page can only show what those files contain.
+            </p>
+          ),
           is: "A framework for building websites",
           usedFor: (
             <>
@@ -406,7 +588,8 @@ function toolGroups(meta: MetaData): ToolGroup[] {
           ),
           why: (
             <p>
-              Why a static export: it needs no server or database. The published data is fixed at build time, so a page can only
+              React components, file-based routing (each page is a file) and a full static export to plain files. A static
+              export needs no server or database. The published data is fixed at build time, so a page can only
               show what the data files contain, and any static file host can serve the result.
             </p>
           ),
@@ -415,6 +598,16 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "typescript",
           kind: "Programming language",
+          how: (
+            <p>
+              TypeScript adds type annotations to JavaScript and checks them with a static type checker before the code runs.
+              Its typing is <Term id="structural-typing">structural</Term>: a value fits a type if it has the right fields with
+              the right types, whatever the type is called. Types can also be computed from values, for example the union of
+              every glossary id. The types are then erased: the build strips them, and what runs in the browser is plain
+              JavaScript. Here the data loaders, the glossary ids and the source-file keys are typed, so a wrong field name or an
+              unknown term fails the type check, which CI runs before every build, instead of reaching the site.
+            </p>
+          ),
           is: "JavaScript with checked types",
           usedFor: "The website’s code",
           does: (
@@ -435,6 +628,16 @@ function toolGroups(meta: MetaData): ToolGroup[] {
         {
           id: "tailwind-css",
           kind: "Styling toolkit",
+          how: (
+            <p>
+              Tailwind provides small utility classes, each setting one or a few CSS properties (a padding, a text colour),
+              written directly in the markup. At build time it scans the source files for the class names actually used and
+              generates only those CSS rules, so the stylesheet stays small. Variants such as <code>lg:</code> or{" "}
+              <code>hover:</code> wrap a rule in a condition, such as a minimum screen width or the pointer being over the
+              element. Theme values are <Term id="design-token">design tokens</Term>; on this site the colours are CSS variables
+              with a light and a dark value, so the colour scheme and the brand colour are switched in one place.
+            </p>
+          ),
           is: "A styling toolkit",
           usedFor: "The website’s look, in light and dark",
           does: (
@@ -443,11 +646,27 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               one stylesheet, and the components use only those names; the layout adapts from phone width up.
             </p>
           ),
+          why: (
+            <p>
+              Styles sit next to the markup they affect, and the theme tokens put light and dark mode and the brand colour in
+              one place.
+            </p>
+          ),
           files: ["dashboardStyles"],
         },
         {
           id: "recharts",
           kind: "Charting library",
+          how: (
+            <p>
+              Recharts provides chart components for React (bar, line and scatter charts, axes, legends, tooltips), built on
+              D3’s scale functions. Each chart computes scales that map data values to pixel positions, linear or logarithmic,
+              and renders standard SVG elements (rectangles, paths, circles) that React updates when the data or the size
+              changes. The tooltip is a component that follows the pointer and receives the data point under it. EdgeBench uses
+              logarithmic axes where values span several orders of magnitude, and its own tooltip components, which print the
+              data files’ display strings.
+            </p>
+          ),
           is: "A charting library",
           usedFor: "The website’s charts",
           does: (
@@ -457,21 +676,8 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               each configuration everywhere.
             </p>
           ),
+          why: <p>Chart components written for React that draw SVG, with logarithmic scales and tooltips built in.</p>,
           files: ["dashboardCharts", "dashboardScatter", "dashboardSustainedChart"],
-        },
-        {
-          id: "vercel",
-          kind: "Hosting service",
-          is: "A website hosting service",
-          usedFor: "Publishing this website on every push",
-          does: (
-            <p>
-              Builds the website from the repository’s <code>dashboard</code> folder and serves the static files. Every push to the
-              main branch deploys again.
-            </p>
-          ),
-          why: <p>Deploying on every push keeps the site in step with the repository: it always shows the data committed there.</p>,
-          files: ["dashboardReadme"],
         },
       ],
     },
@@ -497,7 +703,6 @@ const PIPELINE_ORDER: GlossaryId[] = [
   "typescript",
   "tailwind-css",
   "recharts",
-  "vercel",
 ];
 
 function Part({ label, children }: { label: string; children: React.ReactNode }) {
@@ -515,7 +720,7 @@ function ToolCard({ tool }: { tool: Tool }) {
     <article
       id={toolAnchor(tool.id)}
       aria-labelledby={`${toolAnchor(tool.id)}-heading`}
-      className="flex scroll-mt-20 flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-3"
+      className="flex scroll-mt-20 flex-col gap-3 rounded-lg border border-hairline bg-surface px-4 py-3 lg:last:odd:col-span-2"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h4 id={`${toolAnchor(tool.id)}-heading`} className="text-lg font-semibold tracking-tight">
@@ -526,8 +731,9 @@ function ToolCard({ tool }: { tool: Tool }) {
       <Part label="What it is">
         <p>{entry.short}</p>
       </Part>
+      <Part label="How it works">{tool.how}</Part>
       <Part label="What it does in EdgeBench">{tool.does}</Part>
-      {tool.why && <Part label="Why this tool">{tool.why}</Part>}
+      <Part label="Why this tool">{tool.why}</Part>
       <SourceFiles files={tool.files} label="Where" />
       <p className="text-sm">
         <Link href={`/glossary/#${tool.id}`} className={LINK}>

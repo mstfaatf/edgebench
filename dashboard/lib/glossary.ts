@@ -59,7 +59,7 @@ const ENTRIES = [
     group: "precision",
     short: "A number format that stores a sign, an exponent (the scale) and a mantissa (the digits), like 1.5 × 2³.",
     long:
-      "A floating-point number is the computer's version of scientific notation: one sign bit, an exponent that sets " +
+      "A floating-point number is the computer’s version of scientific notation: one sign bit, an exponent that sets " +
       "how large the number is, and a mantissa that holds its significant digits. More exponent bits give a wider " +
       "range; more mantissa bits give more exact digits. FP32 and FP16 are the two floating-point formats used here.",
     analogy: "Scientific notation in base 2: the exponent moves the binary point, the mantissa holds the digits.",
@@ -71,8 +71,8 @@ const ENTRIES = [
     group: "precision",
     short: "The part of a floating-point number that sets its scale: the power of two it is multiplied by.",
     long:
-      "The exponent field decides the range of a floating-point format. FP32's 8 exponent bits cover values from about " +
-      "10⁻³⁸ to 10³⁸; FP16's 5 bits cover only about 10⁻⁵ to 65,504, so very small or very large values can underflow " +
+      "The exponent field decides the range of a floating-point format. FP32’s 8 exponent bits cover values from about " +
+      "10⁻³⁸ to 10³⁸; FP16’s 5 bits cover only about 10⁻⁵ to 65,504, so very small or very large values can underflow " +
       "or overflow.",
     related: ["floating-point", "mantissa"],
   },
@@ -131,7 +131,7 @@ const ENTRIES = [
     group: "precision",
     short: "Giving each output channel of a layer its own INT8 scale instead of one scale for the whole tensor.",
     long:
-      "A convolution's filters can have very different value ranges. With one scale per output channel, each " +
+      "A convolution’s filters can have very different value ranges. With one scale per output channel, each " +
       "filter uses the full integer range, which keeps the INT8 model closer to FP32. EdgeBench quantizes weights " +
       "per channel and activations per tensor.",
     related: ["quantization", "int8"],
@@ -176,7 +176,7 @@ const ENTRIES = [
     id: "cpu",
     term: "CPU",
     group: "hardware",
-    short: "The laptop's general-purpose processor cores, running the model through ONNX Runtime's CPU provider.",
+    short: "The laptop’s general-purpose processor cores, running the model through ONNX Runtime’s CPU provider.",
     long:
       "On the CPU, every model runs with a fixed, recorded number of threads. CPU latency depends more on what " +
       "else the machine is doing, on power settings and on temperature than NPU latency does, so EdgeBench records " +
@@ -190,7 +190,7 @@ const ENTRIES = [
     group: "hardware",
     short: "A neural processing unit: a separate processor built for the arithmetic of neural networks.",
     long:
-      "The NPU of a Snapdragon X chip is Qualcomm's Hexagon processor with its tensor accelerator (HTP). It runs " +
+      "The NPU of a Snapdragon X chip is Qualcomm’s Hexagon processor with its tensor accelerator (HTP). It runs " +
       "INT8 and FP16 arithmetic on many values at once, but not FP32. Programs reach it through a driver, so every " +
       "call has a fixed cost on the CPU side as well.",
     analogy: "Like a GPU, it is a coprocessor: the CPU prepares the work, hands it over and collects the result.",
@@ -201,9 +201,9 @@ const ENTRIES = [
     term: "Hexagon (HTP)",
     aliases: ["HTP", "Hexagon Tensor Processor"],
     group: "hardware",
-    short: "Qualcomm's NPU design; HTP is the tensor accelerator inside it and the name of the QNN backend.",
+    short: "Qualcomm’s NPU design; HTP is the tensor accelerator inside it and the name of the QNN backend.",
     long:
-      "Hexagon is Qualcomm's DSP and NPU family; the Hexagon Tensor Processor (HTP) is the part that runs neural " +
+      "Hexagon is Qualcomm’s DSP and NPU family; the Hexagon Tensor Processor (HTP) is the part that runs neural " +
       "network layers. In QNN, the HTP backend is the library that compiles a model for it and runs it.",
     related: ["npu", "qnn", "snapdragon"],
   },
@@ -212,7 +212,7 @@ const ENTRIES = [
     term: "Snapdragon",
     aliases: ["Snapdragon X"],
     group: "hardware",
-    short: "Qualcomm's family of ARM system-on-chips; the Snapdragon X series powers Windows laptops.",
+    short: "Qualcomm’s family of ARM system-on-chips; the Snapdragon X series powers Windows laptops.",
     long:
       "A Snapdragon X chip combines ARM CPU cores, a GPU and an NPU on one die. All EdgeBench results come from one " +
       "Snapdragon X laptop running Windows natively on ARM64.",
@@ -223,7 +223,7 @@ const ENTRIES = [
     term: "Execution provider",
     aliases: ["EP"],
     group: "hardware",
-    short: "ONNX Runtime's plug-in for one kind of hardware, such as the CPU or Qualcomm's NPU.",
+    short: "ONNX Runtime’s plug-in for one kind of hardware, such as the CPU or Qualcomm’s NPU.",
     long:
       "An execution provider decides which parts of a model it can run and compiles them for its device. EdgeBench " +
       "uses the CPU execution provider and the QNN execution provider. NPU runs are strict: if the QNN provider " +
@@ -239,7 +239,7 @@ const ENTRIES = [
     group: "measurements",
     short: "Running a trained model on an input to get its output, such as classifying one image.",
     long:
-      "Training sets a model's weights; inference only uses them. One inference call takes a batch of inputs and " +
+      "Training sets a model’s weights; inference only uses them. One inference call takes a batch of inputs and " +
       "returns one output per input. EdgeBench times inference calls and nothing else.",
     related: ["model", "latency", "batch-size"],
   },
@@ -247,7 +247,7 @@ const ENTRIES = [
     id: "latency",
     term: "Latency",
     group: "measurements",
-    short: "How long one inference call takes, in milliseconds: the model's execution only.",
+    short: "How long one inference call takes, in milliseconds: the model’s execution only.",
     long:
       "Each measured iteration times a single inference call. Preparing the input (decoding, resizing and " +
       "normalizing an image) is not included, because it depends on the application rather than on the device. " +
@@ -356,10 +356,10 @@ const ENTRIES = [
     id: "speedup",
     term: "Speedup (×)",
     group: "measurements",
-    short: "How many times faster one configuration is: the slower one's p50 divided by the faster one's.",
+    short: "How many times faster one configuration is: the slower one’s p50 divided by the faster one’s.",
     long:
       "A speedup of 10× means the call takes a tenth of the time. Values below 1× mean the first-named " +
-      "configuration is slower. Speedups divide medians, so they inherit the medians' robustness to occasional slow " +
+      "configuration is slower. Speedups divide medians, so they inherit the medians’ robustness to occasional slow " +
       "calls.",
     related: ["p50", "latency"],
   },
@@ -393,7 +393,7 @@ const ENTRIES = [
     term: "Latency spike",
     aliases: ["spike"],
     group: "measurements",
-    short: "A single call more than twice as slow as its trial's median and at least 0.25 ms slower.",
+    short: "A single call more than twice as slow as its trial’s median and at least 0.25 ms slower.",
     long:
       "Spikes come from interrupts, context switches or page faults landing inside a timed call. They are reported " +
       "but never removed from the data. A result is flagged when spikes exceed 2% of its iterations or move its mean " +
@@ -475,7 +475,7 @@ const ENTRIES = [
     id: "break-even",
     term: "Break-even",
     group: "startup",
-    short: "After how many calls the NPU's slower startup is paid back by its faster calls.",
+    short: "After how many calls the NPU’s slower startup is paid back by its faster calls.",
     long:
       "An NPU session takes longer to create than a CPU session but each call is faster. Counting startup plus " +
       "calls, the NPU is ahead once the time saved per call has added up to the extra startup time. If the NPU is " +
@@ -524,7 +524,7 @@ const ENTRIES = [
     short: "A small, fast image classifier designed for phones, using lightweight depthwise convolutions.",
     long:
       "MobileNetV2 (2018) was designed to run on mobile processors, with far fewer operations than older networks " +
-      "of similar accuracy. EdgeBench uses torchvision's ImageNet weights.",
+      "of similar accuracy. EdgeBench uses torchvision’s ImageNet weights.",
     related: ["image-classification", "resnet-18", "efficientnet-lite0"],
   },
   {
@@ -535,7 +535,7 @@ const ENTRIES = [
     long:
       "ResNet-18 is the smallest of the residual networks (2015), whose shortcut connections made deep networks " +
       "trainable. It uses ordinary convolutions and has the most arithmetic per image of the models here. " +
-      "EdgeBench uses torchvision's ImageNet weights.",
+      "EdgeBench uses torchvision’s ImageNet weights.",
     related: ["image-classification", "mobilenetv2", "efficientnet-lite0"],
   },
   {
@@ -588,10 +588,10 @@ const ENTRIES = [
     term: "Top-5 accuracy",
     aliases: ["top-5"],
     group: "models",
-    short: "The share of images whose correct category is among the model's five highest scores.",
+    short: "The share of images whose correct category is among the model’s five highest scores.",
     long:
       "Top-5 is more forgiving than top-1: it counts a prediction as right when the correct category is anywhere " +
-      "in the model's first five guesses.",
+      "in the model’s first five guesses.",
     related: ["top-1"],
   },
   {
@@ -623,7 +623,7 @@ const ENTRIES = [
     group: "models",
     short: "A test of whether two configurations really differ, using only the images exactly one of them gets right.",
     long:
-      "When two configurations are run on the same images, most images are right (or wrong) for both. McNemar's " +
+      "When two configurations are run on the same images, most images are right (or wrong) for both. McNemar’s " +
       "exact test looks only at the images where they disagree and asks whether one side wins more often than a " +
       "coin toss would explain. Its p-value says how surprising the difference would be if there were none.",
     related: ["statistical-significance", "confidence-interval"],
@@ -655,7 +655,7 @@ const ENTRIES = [
     id: "reconstruction-error",
     term: "Reconstruction error",
     group: "models",
-    short: "How far the autoencoder's rebuilt window is from the original: the mean squared difference.",
+    short: "How far the autoencoder’s rebuilt window is from the original: the mean squared difference.",
     long:
       "A well-trained autoencoder rebuilds normal windows closely and unusual ones poorly, so the error works as an " +
       "anomaly score: the higher it is, the more unusual the window.",
@@ -668,7 +668,7 @@ const ENTRIES = [
     group: "models",
     short: "The Numenta Anomaly Benchmark: public time series with labelled anomaly periods.",
     long:
-      "The autoencoder uses NAB's machine-temperature series, temperature readings of an industrial machine every " +
+      "The autoencoder uses NAB’s machine-temperature series, temperature readings of an industrial machine every " +
       "five minutes with four labelled anomalies, including the failure at the end. It is split into training, " +
       "validation and test parts.",
     related: ["anomaly-detection", "conv1d-autoencoder"],
@@ -738,7 +738,7 @@ const ENTRIES = [
       "An ONNX file stores a model as a graph: each node is one operation, such as a convolution or an addition, " +
       "and the edges carry the tensors between them. Runtimes and NPU compilers rearrange and fuse these nodes " +
       "before running them, so two graphs that compute the same function can run at different speeds.",
-    analogy: "Like a compiler's intermediate representation: the same program, expressed as operations a backend can reorder and fuse.",
+    analogy: "Like a compiler’s intermediate representation: the same program, expressed as operations a backend can reorder and fuse.",
     related: ["graph-variant", "onnx", "finalization-mode"],
   },
   {
@@ -768,7 +768,7 @@ const ENTRIES = [
     id: "padding",
     term: "Padding",
     group: "variants",
-    short: "Extra values added around the edges of an image so a convolution's filters can also cover the border.",
+    short: "Extra values added around the edges of an image so a convolution’s filters can also cover the border.",
     long:
       "A convolution normally pads its input with zeros. When normalization is folded into the first convolution, " +
       "the padding has to hold the per-channel mean instead, so that the border pixels come out exactly as in the " +
@@ -794,14 +794,14 @@ const ENTRIES = [
     short: "Shifting and scaling input pixels (subtract a mean, divide by a standard deviation) before the model.",
     long:
       "Image models are trained on normalized pixels, so every input must be normalized the same way. It can happen " +
-      "outside the model, as a separate step before each call, or be built into the model's first layer.",
+      "outside the model, as a separate step before each call, or be built into the model’s first layer.",
     related: ["folded-normalization", "external-normalization"],
   },
   {
     id: "folded-normalization",
     term: "Folded normalization",
     group: "variants",
-    short: "Normalization built into the model's first convolution, so the model takes raw [0, 1] pixels.",
+    short: "Normalization built into the model’s first convolution, so the model takes raw [0, 1] pixels.",
     long:
       "Because normalization is a linear operation, it can be merged into the weights of the first convolution " +
       "(with padding filled with the mean so the borders stay exact). The model then does the whole computation " +
@@ -894,7 +894,7 @@ const ENTRIES = [
     term: "Dynamic frequency scaling",
     aliases: ["DVFS"],
     group: "hardware",
-    short: "The system changing a processor's clock speed while it runs, to save power or limit heat.",
+    short: "The system changing a processor’s clock speed while it runs, to save power or limit heat.",
     long:
       "Instead of running at one speed, a modern processor adjusts its clock (and with it its voltage) many times a " +
       "second. Throttling is the case where it is held back because of temperature or power limits.",
@@ -929,7 +929,7 @@ const ENTRIES = [
     short: "A run that met every condition for publication: checks passed, machine idle and recovered, clean build.",
     long:
       "Before a benchmark suite, a pre-flight gate checks power settings, sleep timers, background load, the NPU " +
-      "setup and the machine's thermal state. A run is publishable only if the gate passed and the machine was " +
+      "setup and the machine’s thermal state. A run is publishable only if the gate passed and the machine was " +
       "verified cool when it started. Only publishable runs appear on this site.",
     related: ["thermal-recovery", "repetition"],
   },
@@ -940,9 +940,9 @@ const ENTRIES = [
     short: "The checks a benchmark suite must pass before its first run: power, sleep, idle machine, health and thermal state.",
     long:
       "The gate checks that the laptop is on AC power in its best-performance mode, will not go to sleep during the " +
-      "suite, has no other program using the NPU and is idle, that the benchmark's own health check passes, and " +
+      "suite, has no other program using the NPU and is idle, that the benchmark’s own health check passes, and " +
       "that a short thermal probe gives a baseline. If a check fails, the suite stops before measuring anything. " +
-      "Every check and what it measured is recorded in the suite's manifest.",
+      "Every check and what it measured is recorded in the suite’s manifest.",
     related: ["publishable", "thermal-probe", "thermal-recovery"],
   },
   {
@@ -973,11 +973,11 @@ const ENTRIES = [
     term: "SHA-256",
     aliases: ["SHA256", "checksum"],
     group: "measurements",
-    short: "A fingerprint of a file's contents: if even one byte changes, the fingerprint changes.",
+    short: "A fingerprint of a file’s contents: if even one byte changes, the fingerprint changes.",
     long:
       "EdgeBench records the SHA-256 of every model file, result file and latency file it uses, so a file can be " +
       "checked against the record and a changed file is noticed. It is also used to name things that must not " +
-      "depend on a name, such as a run's identity.",
+      "depend on a name, such as a run’s identity.",
     related: ["provenance"],
   },
   {
@@ -1008,7 +1008,7 @@ const ENTRIES = [
     group: "measurements",
     short: "A permissive open-source license: the code may be used, copied, changed and shared, with the notice kept.",
     long:
-      "EdgeBench's own code and the files in its repository are released under it. It does not cover the third-party " +
+      "EdgeBench’s own code and the files in its repository are released under it. It does not cover the third-party " +
       "components EdgeBench downloads, which each have their own terms.",
   },
   {
@@ -1039,7 +1039,7 @@ const ENTRIES = [
     group: "measurements",
     short: "An ONNX Runtime feature that sets up input and output buffers once, so the timed call does not allocate them.",
     long:
-      "The benchmark's default timed call uses buffers bound before the first iteration. The measured time then " +
+      "The benchmark’s default timed call uses buffers bound before the first iteration. The measured time then " +
       "covers running the model, not creating tensors for every call. Plain calls are available and give the same " +
       "outputs.",
     related: ["onnx-runtime", "per-call-overhead"],
@@ -1077,7 +1077,7 @@ const ENTRIES = [
       "machine-learning libraries.",
     long:
       "Everything around the timed runs is Python: downloading and checking the data, exporting and quantizing the " +
-      "models, measuring accuracy, validating and publishing the results, and building this website's data. Scripts " +
+      "models, measuring accuracy, validating and publishing the results, and building this website’s data. Scripts " +
       "that run models refuse to start under anything but a native Windows on Arm Python, so nothing is measured " +
       "under emulation.",
     related: ["pytorch", "numpy", "pandas", "pytest"],
@@ -1088,7 +1088,7 @@ const ENTRIES = [
     group: "tools",
     toolCard: true,
     short:
-      "A compiled programming language: the program is translated ahead of time into the processor's own " +
+      "A compiled programming language: the program is translated ahead of time into the processor’s own " +
       "instructions, so it adds very little overhead of its own.",
     long:
       "The benchmark engine, edgebench, is a C++ program. It loads ONNX Runtime, runs each model on the CPU or the " +
@@ -1107,7 +1107,7 @@ const ENTRIES = [
     long:
       "The three image models are published as PyTorch models (MobileNetV2 and ResNet-18 in torchvision, " +
       "EfficientNet-Lite0 in timm). EdgeBench loads their pretrained weights, checks each weight file by SHA-256 and " +
-      "exports every model to ONNX with PyTorch's own exporter.",
+      "exports every model to ONNX with PyTorch’s own exporter.",
     related: ["onnx", "model", "python"],
   },
   {
@@ -1117,7 +1117,7 @@ const ENTRIES = [
     group: "tools",
     toolCard: true,
     short:
-      "Google's machine-learning library (TensorFlow) and its interface for describing a model layer by layer " +
+      "Google’s machine-learning library (TensorFlow) and its interface for describing a model layer by layer " +
       "(Keras).",
     long:
       "The autoencoder is built with Keras and trained in a notebook in Google Colab, then converted to ONNX there " +
@@ -1133,7 +1133,7 @@ const ENTRIES = [
     short: "A Python library for fast math on whole grids of numbers at once, instead of one number at a time.",
     long:
       "Images, time-series windows, calibration data, model outputs and the saved reference outputs are all NumPy " +
-      "arrays. ONNX Runtime's Python interface takes and returns NumPy arrays, so the scripts that prepare, quantize " +
+      "arrays. ONNX Runtime’s Python interface takes and returns NumPy arrays, so the scripts that prepare, quantize " +
       "and evaluate the models all share the same data.",
     related: ["bit-identical", "calibration", "python"],
   },
@@ -1147,7 +1147,7 @@ const ENTRIES = [
       "like a spreadsheet.",
     long:
       "One script reads the published results into a table with one row per measured attempt, groups it by model " +
-      "and configuration, takes medians and ranges, and writes the website's data files. The website does not " +
+      "and configuration, takes medians and ranges, and writes the website’s data files. The website does not " +
       "calculate anything itself.",
     related: ["json-schema", "repetition", "python"],
   },
@@ -1162,7 +1162,7 @@ const ENTRIES = [
       "from different frameworks run on the same engine.",
     long:
       "The models here come from PyTorch and from Keras; both are exported to ONNX, so the CPU and the NPU run " +
-      "exactly the same files. The folded variants and the autoencoder's simplified graph are made by editing ONNX " +
+      "exactly the same files. The folded variants and the autoencoder’s simplified graph are made by editing ONNX " +
       "graphs directly with the onnx Python package.",
     related: ["onnx-runtime", "model", "qdq"],
   },
@@ -1173,11 +1173,11 @@ const ENTRIES = [
     group: "tools",
     toolCard: true,
     short:
-      "Microsoft's open-source engine that loads ONNX models and runs them, handing the work to a plug-in for each " +
+      "Microsoft’s open-source engine that loads ONNX models and runs them, handing the work to a plug-in for each " +
       "kind of hardware.",
     long:
       "Every model is run through ONNX Runtime, one pinned version for all results, by the C++ engine and by the " +
-      "Python scripts alike. Its CPU execution provider covers the CPU, Qualcomm's QNN execution provider covers the " +
+      "Python scripts alike. Its CPU execution provider covers the CPU, Qualcomm’s QNN execution provider covers the " +
       "NPU, and its quantization tools produce the INT8 models.",
     related: ["onnx", "execution-provider", "session", "quantization"],
   },
@@ -1188,11 +1188,11 @@ const ENTRIES = [
     group: "tools",
     toolCard: true,
     short:
-      "Qualcomm's libraries for running machine-learning models on its chips. Their ONNX Runtime execution provider is how " +
+      "Qualcomm’s libraries for running machine-learning models on its chips. Their ONNX Runtime execution provider is how " +
       "a model reaches the NPU.",
     long:
-      "The QNN execution provider is a plug-in for ONNX Runtime that hands a model to QNN's HTP backend, which " +
-      "compiles it for the Hexagon NPU and runs it. The QNN libraries ship as part of Qualcomm's QAIRT SDK. " +
+      "The QNN execution provider is a plug-in for ONNX Runtime that hands a model to QNN’s HTP backend, which " +
+      "compiles it for the Hexagon NPU and runs it. The QNN libraries ship as part of Qualcomm’s QAIRT SDK. " +
       "EdgeBench registers the plug-in at run time and requires it to take every node of the model.",
     related: ["execution-provider", "hexagon-htp", "npu", "strict-mode"],
   },
@@ -1202,10 +1202,10 @@ const ENTRIES = [
     group: "tools",
     toolCard: true,
     short:
-      "A build tool: a recipe that describes a C++ program's source files and dependencies once and tells the " +
+      "A build tool: a recipe that describes a C++ program’s source files and dependencies once and tells the " +
       "compiler how to build it.",
     long:
-      "CMake builds the benchmark engine and its tests with Microsoft's C++ compiler (MSVC, part of Visual Studio): " +
+      "CMake builds the benchmark engine and its tests with Microsoft’s C++ compiler (MSVC, part of Visual Studio): " +
       "for Windows on Arm, and as a CPU-only build for ordinary 64-bit Windows so the tests also run on standard " +
       "hosted machines.",
     related: ["cpp", "googletest", "continuous-integration"],
@@ -1216,10 +1216,10 @@ const ENTRIES = [
     aliases: ["gtest"],
     group: "tools",
     toolCard: true,
-    short: "A testing library for C++: small test functions that check the program's behaviour and report any that fail.",
+    short: "A testing library for C++: small test functions that check the program’s behaviour and report any that fail.",
     long:
-      "The engine's tests are GoogleTest programs, run through CMake's test runner (CTest) and labelled by what they " +
-      "need: nothing, ONNX Runtime, the model files, or the NPU. Among them is the check that the engine's outputs " +
+      "The engine’s tests are GoogleTest programs, run through CMake’s test runner (CTest) and labelled by what they " +
+      "need: nothing, ONNX Runtime, the model files, or the NPU. Among them is the check that the engine’s outputs " +
       "match the Python reference outputs bit for bit.",
     related: ["cpp", "cmake", "bit-identical"],
   },
@@ -1231,7 +1231,7 @@ const ENTRIES = [
     short: "A testing tool for Python: it finds test functions, runs them and reports the ones that fail.",
     long:
       "The tests of the Python tooling run with pytest, on the benchmark machine and in continuous integration. They " +
-      "cover the validators, the statistics, the model registry and recipes, the publishing step and the website's " +
+      "cover the validators, the statistics, the model registry and recipes, the publishing step and the website’s " +
       "data builder.",
     related: ["python", "continuous-integration"],
   },
@@ -1240,7 +1240,7 @@ const ENTRIES = [
     term: "GitHub Actions",
     group: "tools",
     toolCard: true,
-    short: "GitHub's built-in automation service: it runs scripts on GitHub's own machines whenever a change is pushed.",
+    short: "GitHub’s built-in automation service: it runs scripts on GitHub’s own machines whenever a change is pushed.",
     long:
       "Two workflows run on every push: one builds and tests the engine on 64-bit Windows and on Windows on Arm and " +
       "checks the published data and the documentation; the other checks and builds this website. No measurement " +
@@ -1259,7 +1259,7 @@ const ENTRIES = [
       "This website is a Next.js project built as a static export: every page, including one page per model, is " +
       "generated once from the data files, and the result is plain HTML, CSS and JavaScript with no server or " +
       "database behind it.",
-    related: ["static-export", "typescript", "vercel"],
+    related: ["static-export", "typescript", "hydration"],
   },
   {
     id: "typescript",
@@ -1270,7 +1270,7 @@ const ENTRIES = [
       "JavaScript with types: the shape of every value is declared, and a checker finds mismatches before the code " +
       "runs.",
     long:
-      "The website is written in TypeScript. The data files' shapes, the glossary's term ids and the repository " +
+      "The website is written in TypeScript. The data files’ shapes, the glossary’s term ids and the repository " +
       "files the site links to are all types, so a renamed field, an unknown term or a missing file key fails the " +
       "type check instead of producing a broken page.",
     related: ["nextjs", "json-schema"],
@@ -1299,17 +1299,6 @@ const ENTRIES = [
     related: ["nextjs", "log-scale"],
   },
   {
-    id: "vercel",
-    term: "Vercel",
-    group: "tools",
-    toolCard: true,
-    short: "A hosting service for websites: it rebuilds a site from its repository and publishes the result on every change.",
-    long:
-      "Vercel builds this website from the repository's dashboard folder and serves the static files. Every push to " +
-      "the main branch deploys again, so the site always shows the data committed there.",
-    related: ["nextjs", "static-export"],
-  },
-  {
     id: "continuous-integration",
     term: "Continuous integration (CI)",
     aliases: ["CI"],
@@ -1317,9 +1306,183 @@ const ENTRIES = [
     short: "Automatic checks that run on every change pushed to the repository, here with GitHub Actions.",
     long:
       "Each push builds the engine, runs its tests, validates the published results against their schemas and " +
-      "rebuilds the website's data and the results tables to confirm they match what is committed. A change that " +
+      "rebuilds the website’s data and the results tables to confirm they match what is committed. A change that " +
       "breaks any of this shows up as a failed run.",
     related: ["github-actions", "json-schema", "cmake"],
+  },
+  // ------------------------------------------------------------ how the tools work (terms used on /how-its-built)
+  {
+    id: "bytecode",
+    term: "Bytecode",
+    aliases: ["interpreter", "virtual machine"],
+    group: "hardware",
+    short:
+      "A compact, lower-level form of a program that an interpreter (a virtual machine) executes instruction by " +
+      "instruction, instead of the processor running it directly.",
+    long:
+      "Python compiles each source file to bytecode, and the CPython virtual machine executes it one instruction at a " +
+      "time. Every instruction carries bookkeeping such as type checks and reference counts, which is why Python " +
+      "leaves heavy arithmetic to libraries written in C or C++.",
+    related: ["python", "machine-code"],
+  },
+  {
+    id: "machine-code",
+    term: "Machine code",
+    aliases: ["native code"],
+    group: "hardware",
+    short: "The instructions a processor executes directly. They are specific to its architecture, such as ARM64 or x64.",
+    long:
+      "A compiler translates a C++ program into machine code ahead of time, so it runs without an interpreter. The " +
+      "same source is compiled separately for each architecture: ARM64 for the benchmark machine, x64 for ordinary PCs.",
+    related: ["cpp", "bytecode"],
+  },
+  {
+    id: "raii",
+    term: "RAII",
+    aliases: ["Resource Acquisition Is Initialization"],
+    group: "hardware",
+    short:
+      "A C++ technique that ties a resource (memory, a file, a loaded library) to an object, so it is released " +
+      "automatically when that object goes out of scope.",
+    long:
+      "The release happens at a known point, when the owning object’s lifetime ends, rather than whenever a garbage " +
+      "collector gets to it. The engine holds resources such as ONNX Runtime sessions and loaded libraries this way.",
+    related: ["cpp"],
+  },
+  {
+    id: "simd",
+    term: "SIMD",
+    aliases: ["single instruction, multiple data", "vector instructions"],
+    group: "hardware",
+    short: "Processor instructions that apply one operation to several numbers at once, held side by side in a wide register.",
+    long:
+      "Compiled array loops, such as NumPy’s and those of ONNX Runtime’s CPU kernels, use SIMD instructions to process " +
+      "several elements per instruction instead of one.",
+    related: ["numpy", "compute-kernel"],
+  },
+  {
+    id: "compute-kernel",
+    term: "Compute kernel",
+    aliases: ["kernel"],
+    group: "hardware",
+    short: "The compiled routine that carries out one operation, such as a convolution, on one kind of hardware.",
+    long:
+      "Frameworks and runtimes describe a model as a sequence of operations and run each one by calling a kernel " +
+      "written for the device. The same operation can have several kernels, chosen by data type and hardware. (Not " +
+      "the operating-system kernel.)",
+    related: ["onnx-runtime", "execution-provider", "simd"],
+  },
+  {
+    id: "automatic-differentiation",
+    term: "Automatic differentiation",
+    aliases: ["autograd", "backpropagation", "gradient"],
+    group: "hardware",
+    short:
+      "Computing how much each weight affects a model’s error, by recording the operations of a forward pass and " +
+      "going back through them in reverse.",
+    long:
+      "Training needs the gradient: for every weight, the direction and size of change that lowers the error. " +
+      "Frameworks record each operation as it runs and apply the chain rule backwards through that record (reverse " +
+      "mode), which gives every gradient in one backward pass. Only training needs it; running a trained model does not.",
+    related: ["pytorch", "tensorflow-keras", "model"],
+  },
+  {
+    id: "protocol-buffers",
+    term: "Protocol Buffers",
+    aliases: ["protobuf"],
+    group: "hardware",
+    short: "Google’s compact binary format for structured data, defined by a schema. ONNX files are stored in it.",
+    long:
+      "A schema names each field and its type, and code generated from it reads and writes the binary form in many " +
+      "languages. That is how Python tools and C++ programs read the same model file.",
+    related: ["onnx"],
+  },
+  {
+    id: "opset",
+    term: "Operator set (opset)",
+    aliases: ["opset", "operator"],
+    group: "hardware",
+    short:
+      "A versioned list of the operators an ONNX file may use, with the exact behaviour of each, so every runtime agrees " +
+      "on what a file means.",
+    long:
+      "Every ONNX file declares the opset version it was written for. A runtime that implements that version can run " +
+      "the file; a new version may add operators or change their definitions without changing what older files mean.",
+    related: ["onnx", "computation-graph"],
+  },
+  {
+    id: "graph-optimization",
+    term: "Graph optimization",
+    aliases: ["constant folding", "operator fusion"],
+    group: "hardware",
+    short:
+      "Rewriting a model’s graph before running it, without changing what it computes: precomputing constant parts " +
+      "and merging operators.",
+    long:
+      "Constant folding computes, once, any part of the graph that does not depend on the input. Operator fusion " +
+      "replaces a chain such as a convolution followed by an activation with one combined operator, which saves " +
+      "passes over memory. ONNX Runtime does both when it creates a session.",
+    related: ["onnx-runtime", "computation-graph"],
+  },
+  {
+    id: "graph-partitioning",
+    term: "Graph partitioning",
+    aliases: ["node placement"],
+    group: "hardware",
+    short:
+      "Deciding which execution provider runs each node of a model, by asking the providers in priority order which " +
+      "nodes they can take.",
+    long:
+      "ONNX Runtime offers the graph to each execution provider in turn; a provider such as QNN can claim a connected " +
+      "group of nodes and compile it as one unit. Nodes no other provider takes fall to the CPU, unless that fallback " +
+      "is disabled, which is what strict mode does.",
+    related: ["execution-provider", "strict-mode", "onnx-runtime"],
+  },
+  {
+    id: "test-fixture",
+    term: "Test fixture",
+    aliases: ["fixture"],
+    group: "hardware",
+    short:
+      "Setup a test needs, such as a temporary directory or prepared input data, provided by the test framework " +
+      "instead of being built inside each test.",
+    long:
+      "pytest gives a fixture to a test whose function has a parameter of the same name, and can clean it up " +
+      "afterwards. The Python tests here use fixtures such as temporary directories.",
+    related: ["pytest"],
+  },
+  {
+    id: "hydration",
+    term: "Hydration",
+    group: "hardware",
+    short: "The step in which React, in the browser, attaches event handlers and state to HTML that was rendered ahead of time.",
+    long:
+      "A static site arrives as finished HTML, which shows at once. React then runs the interactive components on that " +
+      "HTML, so menus, term pop-ups and chart tooltips start responding without the page being drawn again.",
+    related: ["nextjs", "static-export"],
+  },
+  {
+    id: "structural-typing",
+    term: "Structural typing",
+    group: "hardware",
+    short:
+      "A type system in which a value fits a type if it has the same shape (the same fields with compatible types), " +
+      "whatever the type is called.",
+    long:
+      "TypeScript checks types this way. The types exist only for the checker: they are removed before the code runs, " +
+      "so they cost nothing in the browser.",
+    related: ["typescript"],
+  },
+  {
+    id: "design-token",
+    term: "Design token",
+    aliases: ["theme token"],
+    group: "hardware",
+    short: "A named design value, such as a colour, that components use instead of a literal value, so it can be changed in one place.",
+    long:
+      "This site’s colours are CSS variables with a light and a dark value, chosen by the system’s colour-scheme " +
+      "setting. Components use only the names.",
+    related: ["tailwind-css"],
   },
 ] as const satisfies readonly EntryShape[];
 
