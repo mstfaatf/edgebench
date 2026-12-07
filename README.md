@@ -1,9 +1,13 @@
 # EdgeBench
 
 [![CI](https://github.com/mstfaatf/edgebench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mstfaatf/edgebench/actions/workflows/ci.yml)
+[![Dashboard](https://github.com/mstfaatf/edgebench/actions/workflows/dashboard.yml/badge.svg?branch=main)](https://github.com/mstfaatf/edgebench/actions/workflows/dashboard.yml)
 
 CPU vs NPU ML inference benchmarking for Windows on Snapdragon, built on
 [ONNX Runtime](https://onnxruntime.ai/).
+
+**Results website: <https://edgebench-npu.vercel.app/>** (charts, per-model pages,
+methodology, glossary and the data files).
 
 EdgeBench measures how fast real models (image classifiers and a time-series
 autoencoder) run on the CPU and on the Qualcomm Hexagon NPU of a Snapdragon
@@ -19,7 +23,11 @@ model call at batch 1, median of three repetitions:
 <!-- table:readme_results -->
 - At batch 1, NPU INT8 runs the image models 14.2–40.1× faster than CPU FP32 and 5.2–10.3× faster than CPU INT8 (p50 latency; ResNet-18 0.3137 ms on the NPU against 12.57 ms on the CPU, 40.1×; MobileNetV2 14.2×).
 - For a tiny model the NPU does not help: the Conv1D autoencoder takes 0.0501 ms on the NPU against 0.0374 ms on the CPU (0.75×), because the per-call overhead dominates.
-- Creating an NPU session costs 1.6–2.0 s; from a cached EP context it takes 211–222 ms. INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on ImageNetV2).
+- Startup matters for short-lived programs: creating an NPU INT8 session for an image model takes 1,827–2,030 ms (compiling the model) or 214–222 ms from a cached EP context, against 24.5–38.0 ms on the CPU, so NPU INT8 only gets ahead of CPU FP32 after 151–524 batch-1 calls from a cold start, or 15–55 from a cached one.
+- Under sustained load (ResNet-18, run continuously for minutes) the CPU's latency rose by +6.5% to +10.7%, most likely from throttling, while the NPU's changed by only +0.1% to +0.4%.
+- INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on ImageNetV2).
+
+In short: an image-sized model loaded once and run many times belongs on the NPU; a one-off call, a program that exits after a few calls, or a tiny model is better off on the CPU. These results come from one laptop.
 
 Details, method and limitations: [docs/results.md](docs/results.md).
 <!-- /table -->
@@ -55,18 +63,20 @@ Details, method and limitations: [docs/results.md](docs/results.md).
 - **Latency results are published**: 79 configurations (four models on CPU
   FP32, CPU INT8, NPU INT8 and NPU FP16 at batch 1, 4 and 8, plus the graph
   finalization option, external-normalization INT8 and session initialization),
-  3 repetitions each from a gated suite run on one Surface Laptop 7, in
+  3 repetitions each from two gated suite runs on one Surface Laptop 7, in
   `benchmarks/results/published/latency/` with their provenance. The dashboard's
   datasets (`dashboard/data/`) are built from them
   ([docs/site-data.md](docs/site-data.md)).
 
 ## Dashboard
 
-The results website in [`dashboard/`](dashboard/) shows the headline CPU vs NPU
-comparison from the published data (latency per model and configuration, the
-NPU speedups and a chart of the same numbers) and a page per model with its
-batch sizes, session startup and latency spikes. It is a static Next.js site built
-from `dashboard/data/` and deployed on Vercel: <https://edgebench-npu.vercel.app/>. How
+The results website in [`dashboard/`](dashboard/) presents the published data:
+the headline CPU vs NPU comparison and a verdict on when each processor wins, a
+beginner's guide, a page per model (latency, batch sizes, session startup,
+latency spikes), accuracy against speed, graph variants, sustained load, the
+methodology, how the project is built, the downloadable data with commands to
+check it, and a glossary. It is a static Next.js site built from
+`dashboard/data/` and deployed on Vercel: <https://edgebench-npu.vercel.app/>. How
 to run it locally: [dashboard/README.md](dashboard/README.md).
 
 ## Requirements

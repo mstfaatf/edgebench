@@ -102,7 +102,11 @@ function Takeaways({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaData 
       {int8 && (
         <li>
           INT8 stays within a small margin of FP32 for the image models: on the CPU, INT8 top-1 is{" "}
-          {int8.display.top1_delta} away from FP32, and {verdict(int8)} (<Term id="mcnemar-test">McNemar</Term> p{" "}
+          {int8.display.top1_delta} away from FP32, and {verdict(int8)}{" "}
+          <span className="whitespace-nowrap">
+            (<Term id="mcnemar-test">McNemar</Term>
+          </span>{" "}
+          p{" "}
           {int8.display.p_value}).
         </li>
       )}
@@ -127,7 +131,11 @@ function Takeaways({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaData 
         ) : (
           <>
             {significant.length === 1 ? "one is" : `${significant.length} are`} significant at p &lt;{" "}
-            {accuracy.significance_level}: {significant.map((c) => comparisonText(c, accuracy, meta)).join("; ")}.
+            {accuracy.significance_level}: {significant.map((c) => comparisonText(c, accuracy, meta)).join("; ")}. These
+            tests are not corrected for multiple comparisons: across {accuracy.comparisons.length} comparisons at this level,
+            about {Math.round(accuracy.comparisons.length * accuracy.significance_level)} would fall below it by chance alone
+            even if no configuration differed, so {significant.length === 1 ? "this result is" : "these results are"} weak
+            evidence on {significant.length === 1 ? "its" : "their"} own.
           </>
         )}
       </li>
@@ -502,7 +510,7 @@ export default function AccuracyPage() {
         </PlainEnglish>
         <p className="leading-relaxed text-ink-secondary">
           Quantizing the image models to INT8 and running them on the NPU makes them much faster
-          {speedup && <>: NPU INT8 is {speedup.display} faster than CPU FP32 at batch 1</>}. This page shows what that
+          {speedup && <>: NPU INT8 is {speedup.display} faster than CPU <Term id="fp32">FP32</Term> at batch 1</>}. This page shows what that
           costs in accuracy, measured on the {images?.split} split of {images?.name} ({images?.display}) with the same
           model files as the latency results.
         </p>

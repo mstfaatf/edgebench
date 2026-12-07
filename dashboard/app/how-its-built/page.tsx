@@ -116,8 +116,8 @@ export default function HowItsBuiltPage() {
       <Section id="get-models" title="1. Get models">
         <p className="leading-relaxed">
           The three image classifiers come as published pretrained weights. The fourth model, a small autoencoder for
-          time-series anomaly detection, is trained from scratch. A download script fetches the datasets (a small image
-          set for calibration, ImageNetV2 for evaluation, and a machine-temperature series) and checks each download
+          time-series <Term id="anomaly-detection">anomaly detection</Term>, is trained from scratch. A download script fetches the datasets (a small image
+          set for calibration, <Term id="imagenetv2">ImageNetV2</Term> for evaluation, and a machine-temperature series) and checks each download
           against a recorded checksum.
         </p>
         <div className="flex flex-col gap-4">
@@ -170,8 +170,8 @@ export default function HowItsBuiltPage() {
             files={["foldModels", "onnxFold", "onnxPrune"]}
           >
             <p>
-              The folded variants are produced by rewriting the ONNX graph itself: the normalization is merged into the first
-              convolution and the image border is padded with the channel mean, so the result matches the original model while
+              The folded variants are produced by rewriting the ONNX graph itself: the <Term id="normalization">normalization</Term> is merged into the first
+              <Term id="convolution">convolution</Term> and the image border is padded with the channel mean, so the result matches the original model while
               taking plain pixels. A separate step removes unused nodes left behind by quantization.
             </p>
           </Tool>
@@ -268,7 +268,7 @@ export default function HowItsBuiltPage() {
           >
             <p>
               The NPU provider registers the QNN execution provider, requires exactly one NPU and sets the provider options
-              (performance mode, FP16 compute for the NPU FP16 configuration). Compiled models are saved and reloaded as EP contexts, keyed by everything they depend on, and a separate profiled session reads
+              (performance mode, FP16 compute for the <Term id="npu-fp16">NPU FP16</Term> configuration). Compiled models are saved and reloaded as EP contexts, keyed by everything they depend on, and a separate profiled session reads
               the NPU’s own execution time from the profile the backend writes.
             </p>
           </Tool>
@@ -317,7 +317,7 @@ export default function HowItsBuiltPage() {
             files={["publishSuites", "validateResults", "validateSuite", "checkMatrix", "provenance", "resultsSchema"]}
           >
             <p>
-              The publishing script selects exactly three attempts per configuration whose own result is publishable, copies them
+              The publishing script selects exactly {meta.repetitions} attempts per configuration whose own result is <Term id="publishable">publishable</Term>, copies them
               byte for byte, and writes the <Term id="provenance">provenance</Term> file with the checksum of every file. It uses
               only the Python standard library. Validators check every result against its schema.
             </p>

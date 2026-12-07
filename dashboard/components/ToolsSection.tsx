@@ -63,8 +63,8 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               cycle collector for objects that refer to each other. Every operation therefore carries bookkeeping: fine for
               coordinating work, slow for arithmetic on millions of numbers. Heavy numeric work is handed to libraries written in
               C or C++, such as NumPy and ONNX Runtime, with Python orchestrating. EdgeBench follows that split: Python
-              prepares, checks and publishes, and every model call inside the Python scripts runs in ONNX Runtime’s compiled
-              code.
+              prepares, checks and publishes, and every timed or evaluated model call inside the Python scripts runs in ONNX
+              Runtime’s compiled code (PyTorch runs the models only while exporting them, to trace each one and check the exported file).
             </p>
           ),
           is: "A programming language; the usual one for machine learning",
@@ -142,7 +142,7 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               a tape, a graph built anew on every run, so that the gradients can be computed by going through it in reverse. To
               deploy a model elsewhere, the ONNX exporter runs it once on an example input, records the operations it performs
               (tracing) and writes them as an ONNX graph together with the weights. EdgeBench uses this tracing exporter with
-              one example input per batch size and declares no dimension variable, so every exported file has fixed input
+              one example input per <Term id="batch-size">batch size</Term> and declares no dimension variable, so every exported file has fixed input
               shapes.
             </p>
           ),
@@ -223,7 +223,8 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               that say how many bytes to step to reach the next element along each dimension. Because the layout is known,
               operations (universal functions, or ufuncs) run as compiled C loops over the whole buffer, many of them using{" "}
               <Term id="simd">SIMD</Term> instructions, instead of one Python operation per element. Strides also make
-              transposes and slices free: they return a new view of the same memory. Broadcasting combines arrays of different
+              transposes and basic slices free: they return a view of the same memory (fancy indexing, with arrays of indices,
+              copies). Broadcasting combines arrays of different
               shapes, such as a per-channel mean and a whole image, by stepping through the smaller array repeatedly instead of
               copying it. EdgeBench’s image preprocessing works this way: scaling the pixels and normalizing each colour channel
               are whole-array operations.
@@ -267,7 +268,7 @@ function toolGroups(meta: MetaData): ToolGroup[] {
           usedFor: "Combining the published results into this website’s data",
           does: (
             <p>
-              One script, the site-data builder, reads the published results and their per-call latency files into a table with
+              One script, the site-data builder, reads the published results and their per-call <Term id="latency">latency</Term> files into a table with
               one row per measured attempt, groups it by model and configuration, takes the median and range over the repeated
               attempts, and writes this website’s data files, each checked against its <Term id="json-schema">schema</Term>. It
               also writes the formatted strings the pages show, so the website never calculates a number.
@@ -325,7 +326,7 @@ function toolGroups(meta: MetaData): ToolGroup[] {
           how: (
             <>
               <p>
-                Creating a session loads the graph and rewrites it with{" "}
+                Creating a <Term id="session">session</Term> loads the graph and rewrites it with{" "}
                 <Term id="graph-optimization">graph optimizations</Term> such as constant folding and operator fusion. ONNX
                 Runtime then partitions the graph <span className="whitespace-nowrap">
                   (<Term id="graph-partitioning">graph partitioning</Term>):
@@ -389,7 +390,7 @@ function toolGroups(meta: MetaData): ToolGroup[] {
               <span className="whitespace-nowrap">
                 <Term id="cached-init">EP context</Term>);
               </span> a later session loads the binary instead of compiling the model again.
-              Compiling is only part of a cold start (much of it is setting up the backend and the device), but a
+              Compiling is only part of a <Term id="cold-init">cold start</Term> (much of it is setting up the backend and the device), but a
               session from a saved context avoids most of the start-up cost. That is why EdgeBench reports cold and cached
               start-up separately and keeps an EP context cache, keyed by everything the compiled result depends on.
             </p>

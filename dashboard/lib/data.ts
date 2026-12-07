@@ -760,6 +760,15 @@ export function exact(value: number | null): string {
   return value === null ? "n/a" : String(value);
 }
 
+/**
+ * A time in milliseconds for display, without the unit, by the same rule as the site-data builder's display strings
+ * (scripts/build_site_data.py millis()): whole milliseconds with thousands separators from 100 up, one decimal below.
+ */
+export function millis(value: number | null): string {
+  if (value === null) return "n/a";
+  return value < 100 ? value.toFixed(1) : Math.round(value).toLocaleString("en-US");
+}
+
 /** A model's entry in meta, or undefined for an unknown id (used for route parameters). */
 export function modelInfo(meta: MetaData, id: string): ModelInfo | undefined {
   return meta.models.find((m) => m.model === id);

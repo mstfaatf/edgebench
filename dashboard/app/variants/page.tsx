@@ -127,8 +127,15 @@ function FoldingSection({ meta }: { meta: MetaData }) {
       <p className="leading-relaxed">
         {fp32Accuracy && (
           <>
-            In FP32, the folded and external files are the same function: on {images?.display ?? "the"}{" "}
-            {images ? `of ${images.name}` : "test images"}, they pick the same top-1 class on{" "}
+            In <Term id="fp32">FP32</Term>, the folded and external files are the same function: on{" "}
+            {images ? (
+              <>
+                {images.display} of <Term id="imagenetv2">{images.name}</Term>
+              </>
+            ) : (
+              "the test images"
+            )}
+            , they pick the same top-1 class on{" "}
             {fp32Accuracy.identical_top1 ? "every image" : fp32Accuracy.display.top1_agreement + " of the images"} for{" "}
             {fp32Accuracy.identical_top1 ? "all three image models" : names(fp32Accuracy.models.map((m) => modelName(meta, m)))}{" "}
             ({fp32Accuracy.display.top1_agreement} agreement).{" "}
@@ -136,14 +143,21 @@ function FoldingSection({ meta }: { meta: MetaData }) {
         )}
         {int8Accuracy && (
           <>
-            The two INT8 files agree on {int8Accuracy.display.top1_agreement} of the images, most likely because they
+            The two <Term id="int8">INT8</Term> files agree on {int8Accuracy.display.top1_agreement} of the images, most likely because they
             are quantized separately from different inputs (normalized values against plain pixels) and so round
             differently; their <DocLink page="npu.md#folded-and-external-int8-latency">input quantization</DocLink>{" "}
             differs. They are equally accurate: on the CPU, the folded file’s top-1 accuracy differs from the external one’s by{" "}
-            {int8Accuracy.display.top1_delta}
-            {int8Accuracy.significant_count === 0
-              ? `, and none of the differences is statistically significant (McNemar p ${int8Accuracy.display.p_value})`
-              : ""}
+            {int8Accuracy.display.top1_delta.replace(/ points$/, "")} <Term id="percentage-point">points</Term>
+            {int8Accuracy.significant_count === 0 && (
+              <>
+                , and none of the differences is{" "}
+                <Term id="statistical-significance">statistically significant</Term>{" "}
+                <span className="whitespace-nowrap">
+                  (<Term id="mcnemar-test">McNemar</Term>
+                </span>{" "}
+                p {int8Accuracy.display.p_value})
+              </>
+            )}
             .{" "}
           </>
         )}
@@ -319,14 +333,14 @@ function FinalizationSection({ meta }: { meta: MetaData }) {
       <p className="leading-relaxed">
         Before the NPU runs a model, its backend compiles the graph and then <em>finalizes</em> it: a last step in which
         it optimizes the compiled graph for the NPU. The <Term id="finalization-mode">graph finalization mode</Term> is a
-        setting of that step. The QNN execution provider documents mode 1 as faster preparation with a less optimized
+        setting of that step. The <Term id="qnn">QNN</Term> <Term id="execution-provider">execution provider</Term> documents mode 1 as faster preparation with a less optimized
         graph; EdgeBench normally leaves the setting at the backend’s default (
         <DocLink page="npu.md#provider-options">provider options</DocLink>).
       </p>
       <p className="leading-relaxed">
         It matters here because of <Term id="batch-equivalence">batch equivalence</Term>. With the default, the INT8
-        image models at batch {batchSize} compute slightly different outputs from batch 1: from seven inputs per call
-        on, the backend compiles the final layer so that it rounds differently. Accuracy is the same (top-1 at batch{" "}
+        image models at batch {batchSize} compute slightly different outputs from batch 1: above a certain number of
+        inputs per call, the backend compiles the final layer so that it rounds differently. Accuracy is the same (top-1 at batch{" "}
         {accuracySummary.batch} differs by only {accuracySummary.display.top1_delta} from batch{" "}
         {accuracySummary.against_batch},
         {accuracySummary.significant_count === 0 ? " none of it statistically significant" : ""}), but it is a different
@@ -384,7 +398,7 @@ function FinalizationSection({ meta }: { meta: MetaData }) {
       </div>
       <p className="text-xs text-ink-secondary">
         Published folded files, median of {meta.repetitions} repetitions (hover a p50 value for the range). Cost = mode 1
-        against the default. The published measurements include no session startup times with mode 1, so whether it
+        against the default. The published measurements include no <Term id="session">session</Term> startup times with mode 1, so whether it
         prepares faster on this device is not measured here.
       </p>
 
@@ -392,7 +406,7 @@ function FinalizationSection({ meta }: { meta: MetaData }) {
       <p className="leading-relaxed">
         The external-normalization files were also measured at batch {batchSize} with both finalization modes, which
         gives a two-by-two comparison. With the default finalization, folding makes the batch-{batchSize} graph faster on
-        the NPU ({ranges.default_accelerator} accelerator time, the same gain as at batch 1). Under mode 1 most of that
+        the NPU ({ranges.default_accelerator} accelerator time, a gain like the one at batch 1). Under mode 1 most of that
         gain disappears ({ranges.mode_1_accelerator})
         {slowerUnderMode1.length > 0 && (
           <>
@@ -525,9 +539,10 @@ export default function VariantsPage() {
         <PlainEnglish>
           The same model can be built in slightly different ways that give the same answers but run at different
           speeds. Merging the input normalization into the model’s first layer makes the image models
-          {npu?.display.p50_reduction ? ` ${npu.display.p50_reduction}` : ""} faster on the NPU and changes almost
-          nothing on the CPU. A compiler setting that makes batch 8 compute exactly like batch 1 costs{" "}
-          {finalization.cost_range.display} in latency and erases most of that gain.
+          {npu?.display.p50_reduction ? ` ${npu.display.p50_reduction}` : ""} faster on the <Term id="npu">NPU</Term> and
+          changes almost nothing on the <Term id="cpu">CPU</Term>. A compiler setting that makes batch{" "}
+          {finalization.rows[0]?.batch} compute exactly like batch 1 costs {finalization.cost_range.display} in{" "}
+          <Term id="latency">latency</Term> and erases most of that gain.
         </PlainEnglish>
       </section>
 
@@ -567,7 +582,7 @@ export default function VariantsPage() {
         <ul className="flex list-disc flex-col gap-2 pl-5 leading-relaxed">
           <li>
             <span className="font-semibold">Which NPU operation makes the folded files faster.</span> Detailed{" "}
-            <Term id="profiling">profiling</Term> places the whole difference at the start of the network (the input
+            profiling places the whole difference at the start of the network (the input
             quantization, a layout change of the input and the first convolution); the rest of the network takes the
             same time. Which of those gains the time is not settled, because the NPU runs operations on several hardware
             threads at once, so per-operation counts do not add up to the total (
@@ -579,9 +594,9 @@ export default function VariantsPage() {
             <DocLink page="results.md#why-the-finalization-cost-is-larger-than-first-measured">measurements</DocLink>).
           </li>
           <li>
-            <span className="font-semibold">Why the default finalization changes the final layer from seven inputs on.</span>{" "}
+            <span className="font-semibold">Why the default finalization changes the final layer at larger batches.</span>{" "}
             The different rounding is traced to the final fully connected layer, but which kernel the backend picks, and
-            why from seven inputs per call, is inferred from the outputs only (
+            from which number of inputs per call, is inferred from the outputs only (
             <DocLink page="npu.md#conclusion">batch-size investigation</DocLink>).
           </li>
         </ul>

@@ -20,7 +20,7 @@ import {
   type MetaData,
   type Model,
 } from "@/lib/data";
-import { SPEEDUP_LABELS } from "@/lib/labels";
+import { MODEL_TERMS, SPEEDUP_LABELS } from "@/lib/labels";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -54,7 +54,7 @@ function Summary({ headline, meta }: { headline: HeadlineData; meta: MetaData })
       )}
       {others.map((model) => (
         <span key={model}>
-          The {modelName(meta, model)} is the exception: on the NPU it runs at{" "}
+          The <Term id={MODEL_TERMS[model]}>{modelName(meta, model)}</Term> is the exception: on the NPU it runs at{" "}
           {modelSpeedups(headline, model)?.display.npu_int8_vs_cpu_fp32} the CPU’s speed, because a fixed{" "}
           <Term id="per-call-overhead">cost per call</Term> outweighs its tiny amount of work.{" "}
         </span>

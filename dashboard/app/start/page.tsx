@@ -43,7 +43,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="flex max-w-3xl flex-col gap-3">
+    <section id={id} aria-labelledby={`${id}-heading`} className="flex max-w-3xl scroll-mt-20 flex-col gap-3">
       <h2 id={`${id}-heading`} className="flex items-baseline gap-3 text-xl font-semibold tracking-tight">
         <span aria-hidden="true" className="font-mono text-base text-ink-secondary">
           {step}
@@ -307,7 +307,8 @@ export default function StartHere() {
             <>
               {" "}
               Measured on {images.display}, quantizing the image models to INT8 changed their{" "}
-              <Term id="top-1">top-1 accuracy</Term> by {quantized.display.top1_delta} on the CPU
+              <Term id="top-1">top-1 accuracy</Term> by {quantized.display.top1_delta.replace(/ points$/, "")}{" "}
+              <Term id="percentage-point">points</Term> on the CPU
               {onNpu && <>, and running the INT8 model on the NPU instead of the CPU changed it by {onNpu.display.top1_delta}</>}
               .{" "}
               {quantized.significant_count + (onNpu?.significant_count ?? 0) === 0 && (
@@ -327,7 +328,7 @@ export default function StartHere() {
       <Section id="method" step={5} title="How we measured">
         <p className="leading-relaxed">
           Each configuration (one model, one processor, one precision) was run by the same benchmarking tool, which
-          creates a session, warms it up, times many calls, and checks where the model actually ran. The runs were
+          creates a <Term id="session">session</Term>, warms it up, times many calls, and checks where the model actually ran. The runs were
           spread out and interleaved, so that a slow moment of the machine does not land on one configuration only.
         </p>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 leading-relaxed">
@@ -337,7 +338,7 @@ export default function StartHere() {
           </li>
           <li>
             Each <Term id="latency">latency</Term> is a <Term id="p50">median (p50)</Term>: {latency.iterations} timed
-            calls in each of {latency.trials} <Term id="trial">trials</Term>, after {latency.warmup} untimed warm-up
+            calls in each of {latency.trials} <Term id="trial">trials</Term>, after {latency.warmup} untimed <Term id="warm-up">warm-up</Term>
             calls, and the whole run repeated {meta.repetitions} times.
           </li>
           <li>
@@ -373,7 +374,10 @@ export default function StartHere() {
       </Section>
 
       <div className="max-w-5xl">
-        <Verdict skipTerms={["per-call-overhead"]} step={7} />
+        <Verdict
+          skipTerms={["per-call-overhead", "imagenetv2", "top-1", "percentage-point", "statistical-significance", "session"]}
+          step={7}
+        />
       </div>
 
       <Section id="next" step={8} title="Where to go next">

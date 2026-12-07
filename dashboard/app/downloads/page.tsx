@@ -62,7 +62,7 @@ export default function DownloadsPage() {
           Everything on this site comes from files you can download: the {count(meta.results)} raw result files from the laptop,
           and the {files.length} smaller data files this site is drawn from. This page shows where to get them and how to
           check them yourself, from confirming the files have not been changed to rerunning a few measurements on your own
-          Snapdragon device.
+          <Term id="snapdragon">Snapdragon</Term> device.
         </PlainEnglish>
         <nav aria-label="On this page" className="text-sm">
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
@@ -86,23 +86,26 @@ export default function DownloadsPage() {
         <p className="leading-relaxed">
           The measurements are stored in the project&rsquo;s repository, exactly as the benchmark program wrote them. They
           are {count(meta.results)} result files: {count(meta.configurations)} configurations, {meta.repetitions} repetitions
-          each, with the per-iteration latencies behind every one. They were collected in two runs of the benchmark suite (
+          each, with the per-<Term id="iteration">iteration</Term> <Term id="latency">latencies</Term> behind every one. They were collected in two runs of the benchmark suite (
           {count(full?.attempts_published ?? 0)} results from the full run and {count(topUp?.attempts_published ?? 0)} from a
           top-up run), and the repository keeps both runs&rsquo; manifests.
         </p>
         <ul className={LIST}>
           <li>
             <strong>Results.</strong> <SourceFile file="publishedResults" />: one folder per configuration with its{" "}
-            {meta.repetitions} result files, their latency tables and, for NPU runs, the accelerator profile.
+            {meta.repetitions} result files, their latency tables and, for <Term id="npu">NPU</Term> runs, the{" "}
+            <Term id="accelerator-time">accelerator</Term> profile.
           </li>
           <li>
             <strong>Suite manifests.</strong> <SourceFile file="publishedSuites" />: the plan and the record of each run,
             including the checks made before it started.
           </li>
           <li>
-            <strong>Provenance.</strong> <SourceFile file="provenance" />: for every configuration, which run and attempt each
+            <strong>
+              <Term id="provenance">Provenance</Term>.
+            </strong> <SourceFile file="provenance" />: for every configuration, which run and attempt each
             result came from and the <Term id="sha-256">SHA-256</Term> of every file, so any file can be checked. The file also
-            records one correction: the full run&rsquo;s manifest wrongly calls the whole run publishable, and the file lists
+            records one correction: the full run&rsquo;s manifest wrongly calls the whole run <Term id="publishable">publishable</Term>, and the file lists
             exactly which results were not, so they were replaced by results from the top-up run.
           </li>
         </ul>
@@ -175,8 +178,9 @@ export default function DownloadsPage() {
 
       <Section id="verify" title="Check the results yourself">
         <p className="leading-relaxed">
-          Three checks, from cheapest to most work. The first two need no special hardware. Run them from a copy of the
-          repository (the zip archive above, or a clone) with Python and the packages listed in{" "}
+          Three checks, from cheapest to most work. The first two need no special hardware. Run them from a clone of the
+          repository&rsquo;s main branch (the zip archive above holds the same published files, but it predates the
+          provenance check script and the current site data) with Python and the packages listed in{" "}
           <SourceFile file="requirementsCi" /> installed. The commands are the ones the project documents; the third uses
           the Windows form because it only runs on Windows.
         </p>
@@ -243,7 +247,8 @@ export default function DownloadsPage() {
           EdgeBench is released under the <Term id="mit-license">MIT License</Term> (<SourceFile file="license" />).
         </p>
         <p className="leading-relaxed">
-          EdgeBench uses third-party components: ONNX Runtime, Qualcomm&rsquo;s QNN libraries, the pretrained model weights and
+          EdgeBench uses third-party components: <Term id="onnx-runtime">ONNX Runtime</Term>, Qualcomm&rsquo;s{" "}
+          <Term id="qnn">QNN</Term> libraries, the pretrained model weights and
           the datasets. They are not stored in the repository and are not offered on this site. Each has its own terms, which are
           listed in <SourceFile file="thirdPartyNotices" />; read them before you download or reuse any of them.
         </p>

@@ -395,7 +395,8 @@ const ENTRIES = [
     group: "measurements",
     short: "A single call more than twice as slow as its trial’s median and at least 0.25 ms slower.",
     long:
-      "Spikes come from interrupts, context switches or page faults landing inside a timed call. They are reported " +
+      "Likely causes are interrupts, context switches or page faults landing inside a timed call; the benchmark " +
+      "does not record which. Spikes are reported " +
       "but never removed from the data. A result is flagged when spikes exceed 2% of its iterations or move its mean " +
       "by more than 5% (the mean shift); the median is barely affected.",
     related: ["p50", "percentile", "iteration"],
@@ -839,7 +840,7 @@ const ENTRIES = [
     long:
       "A larger batch should only change speed, not results. On the NPU with default settings, the INT8 image " +
       "models at batch 8 compute slightly different outputs from batch 1: the NPU compiles their final layer " +
-      "differently from 7 rows up. Their accuracy is the same, but such a result is marked because it measures a " +
+      "differently above a certain batch size. Their accuracy is the same, but such a result is marked because it measures a " +
       "different computation.",
     related: ["batch-size", "finalization-mode"],
   },

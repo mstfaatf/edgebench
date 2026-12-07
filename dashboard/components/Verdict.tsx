@@ -162,11 +162,19 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
               accurate:{" "}
               {batch.accuracy_summary.significant_count === 0 ? (
                 <>
-                  on {accuracyImages ? `${accuracyImages.display} of ${accuracyImages.name}` : "the test images"}, top-1 accuracy at batch {batch.accuracy_summary.batch}{" "}
-                  differs by only {batch.accuracy_summary.display.top1_delta} from batch{" "}
-                  {batch.accuracy_summary.against_batch}{" "}
-                  (which computes exactly the batch-1 outputs), and none of the differences is statistically
-                  significant
+                  on{" "}
+                  {accuracyImages ? (
+                    <>
+                      {accuracyImages.display} of <T skip={skipTerms} id="imagenetv2">{accuracyImages.name}</T>
+                    </>
+                  ) : (
+                    "the test images"
+                  )}
+                  , <T skip={skipTerms} id="top-1">top-1 accuracy</T> at batch {batch.accuracy_summary.batch} differs by only{" "}
+                  {batch.accuracy_summary.display.top1_delta.replace(/ points$/, "")}{" "}
+                  <T skip={skipTerms} id="percentage-point">points</T> from batch {batch.accuracy_summary.against_batch}{" "}
+                  (which computes exactly the batch-1 outputs), and none of the differences is{" "}
+                  <T skip={skipTerms} id="statistical-significance">statistically significant</T>
                 </>
               ) : (
                 <>
@@ -203,7 +211,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
               title="The program is short-lived"
               evidence={<ModelLinks models={[...imageModels, ...small]} section="initialization" />}
             >
-              Starting an NPU session takes {npuCold.display} when the model is compiled on the spot (
+              Starting an NPU <T skip={skipTerms} id="session">session</T> takes {npuCold.display} when the model is compiled on the spot (
               <T skip={skipTerms} id="cold-init">cold</T>) and {npuCached?.display} from a{" "}
               <T skip={skipTerms} id="cached-init">cached</T> compiled copy, against {cpuCold.display} for the CPU (image models).
               {coldBreakEven && cachedBreakEven && (

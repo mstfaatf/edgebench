@@ -153,6 +153,9 @@ What they say:
 - **INT8 costs little.** CPU INT8 is 0.05-0.38 points below CPU FP32. Only
   MobileNetV2 external normalization reaches p < 0.05 (-0.38 points,
   p = 0.042); its folded counterpart is borderline (-0.37, p = 0.055).
+  The p-values are not corrected for multiple comparisons; across this many
+  tests, one result below the significance level is about what chance alone
+  would produce.
   INT8 and FP32 agree on 92-95% of top-1 predictions.
 - **Folding the normalization is free.** FP32 folded and FP32 external give
   the same top-1 class on all 10,000 images. INT8 folded vs INT8 external

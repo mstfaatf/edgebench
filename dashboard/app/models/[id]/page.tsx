@@ -16,6 +16,7 @@ import {
   breakEven,
   cellName,
   exact,
+  millis,
   finalizationRow,
   getBatch,
   getFinalization,
@@ -296,15 +297,15 @@ function BatchSweep({
 
 // ---------------------------------------------------------------- initialization
 
-function InitValue({ value }: { value: InitSpread | null }) {
+function InitValue({ value, display }: { value: InitSpread | null; display: string | null }) {
   if (!value) return <span className="text-ink-secondary">–</span>;
   return (
     <span
       title={`range across repetitions: ${range(value)}; single trials ${range({ ...value, min: value.trial_min, max: value.trial_max })}`}
     >
-      {exact(value.median)}
+      {display?.replace(/ ms$/, "") ?? millis(value.median)}
       <span className="block text-xs text-ink-secondary">
-        {exact(value.min)}–{exact(value.max)}
+        {millis(value.min)}–{millis(value.max)}
       </span>
     </span>
   );
@@ -354,13 +355,13 @@ function Initialization({ model, init, meta }: { model: ModelInfo; init: InitDat
                     {cellName(meta, cell)}
                   </th>
                   <td className={`${TD} text-right`}>
-                    <InitValue value={row.cold_ms} />
+                    <InitValue value={row.cold_ms} display={row.display.cold_ms} />
                   </td>
                   <td className={`${TD} text-right`}>
-                    <InitValue value={row.context_build_ms} />
+                    <InitValue value={row.context_build_ms} display={row.display.context_build_ms} />
                   </td>
                   <td className={`${TD} text-right`}>
-                    <InitValue value={row.cached_ms} />
+                    <InitValue value={row.cached_ms} display={row.display.cached_ms} />
                   </td>
                 </tr>
               );
@@ -509,7 +510,8 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
   return (
     <>
       <p className="text-sm text-ink-secondary">
-        A <Term id="latency-spike">spike</Term> is a single iteration more than twice its trial’s median and at least 0.25 ms above it. A result is
+        A <Term id="latency-spike">spike</Term> is a single <Term id="iteration">iteration</Term> more than twice its{" "}
+        <Term id="trial">trial</Term>’s median and at least 0.25 ms above it. A result is
         flagged when spikes make up more than 2% of its iterations or shift its mean by more than 5%. {flagged} of{" "}
         {rows.length} configurations of this model have at least one flagged repetition. Values are medians over the{" "}
         {meta.repetitions} repetitions. The table shows the main configurations: the batch-1 cells and the batch sweep.
@@ -528,9 +530,14 @@ function Spikes({ model, spikes, meta }: { model: ModelInfo; spikes: SpikesData;
           <p className="mt-3 mb-3 text-sm text-ink-secondary">
             The other {others.length} runs of this model: session startup timing (the initialization set, with fewer
             iterations per trial)
-            {others.some((r) => r.set === "latency")
-              ? ", the INT8 files with external normalization, and graph finalization mode 1 at batch 8."
-              : "."}
+            {others.some((r) => r.set === "latency") ? (
+              <>
+                , the INT8 files with <Term id="external-normalization">external normalization</Term>, and graph
+                finalization mode 1 at batch {Math.max(...others.filter((r) => r.set === "latency").map((r) => r.batch))}.
+              </>
+            ) : (
+              "."
+            )}
           </p>
           <SpikeTable rows={others} meta={meta} caption={`Latency spikes of ${model.display_name}, other runs`} />
         </details>
@@ -593,9 +600,8 @@ function Takeaways({
         </li>
         {cachedVsFp32?.calls === null && (
           <li>
-            Because it is not faster per call, an NPU session never makes up its startup: {exact(npuInit?.cold_ms?.median ?? null)}{" "}
-            ms cold or {exact(npuInit?.cached_ms?.median ?? null)} ms from a cached context, against{" "}
-            {exact(cpuInit?.cold_ms?.median ?? null)} ms for a CPU FP32 session.
+            Because it is not faster per call, an NPU session never makes up its startup: {npuInit?.display.cold_ms} cold
+            or {npuInit?.display.cached_ms} from a cached context, against {cpuInit?.display.cold_ms} for a CPU FP32 session.
           </li>
         )}
         {npuLargest &&

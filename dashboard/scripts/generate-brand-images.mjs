@@ -80,7 +80,7 @@ const social = h(
     "div",
     { style: { display: "flex", flexDirection: "column", gap: 12 } },
     h("div", { style: { fontSize: 150, color: BRAND, letterSpacing: -4, lineHeight: 1 } }, range.display),
-    h("div", { style: { fontSize: 36 } }, "faster on the NPU (INT8) than on the CPU (FP32), image models"),
+    h("div", { style: { fontSize: 36 } }, "faster for the image models: NPU INT8 vs CPU FP32"),
   ),
 );
 

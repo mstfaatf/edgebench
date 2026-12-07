@@ -141,9 +141,10 @@ export default function MethodologyPage() {
 
       <Section id="configurations" title="The configurations">
         <p className="leading-relaxed">
-          Every model is measured in a 2×2 matrix of processor and number format: {cellNames.join(", ")}. The{" "}
+          Every model is measured in a 2×2 matrix of processor (<Term id="cpu">CPU</Term> or <Term id="npu">NPU</Term>) and
+          number format (<Term id="fp32">FP32</Term> or <Term id="int8">INT8</Term>): {cellNames.join(", ")}. The{" "}
           <Term id="npu-fp16">NPU FP16</Term> configuration is the FP32 model file computed in{" "}
-          <Term id="fp16">FP16</Term> on the <Term id="npu">NPU</Term>, because the NPU has no FP32 arithmetic; it is never
+          <Term id="fp16">FP16</Term> on the NPU, because the NPU has no FP32 arithmetic; it is never
           described as FP32 on the NPU. NPU sessions run in <Term id="strict-mode">strict mode</Term>, so a model that
           would have needed the CPU for any operation is refused rather than timed as a mixture.
         </p>
@@ -286,7 +287,7 @@ export default function MethodologyPage() {
           made one-sided.
         </p>
         <p className="leading-relaxed">
-          The <strong>top-up run</strong> then repeated only the configurations that were missing a publishable repetition, once each,
+          The <strong>top-up run</strong> then repeated only the configurations that were missing a <Term id="publishable">publishable</Term> repetition, once each,
           on a machine left idle and cool, under the corrected rule. It contributed the other {topUp ? count(topUp.attempts_published) : ""}{" "}
           results. The two runs are merged by each run&rsquo;s <em>own</em> publishable flag, not the flag of the suite it belonged to: for
           every configuration the dataset holds exactly {meta.repetitions} attempts, each one verified on its own, taken from whichever run
@@ -339,7 +340,8 @@ export default function MethodologyPage() {
 
       <Section id="spikes" title="Spikes">
         <p className="leading-relaxed">
-          Occasionally one iteration is far slower than the rest of its trial, because the operating system interrupted it. These{" "}
+          Occasionally one iteration is far slower than the rest of its trial, most likely because something else ran in that moment
+          (an interrupt, another thread, a page fault); the measurements do not record which. These{" "}
           <Term id="latency-spike">spikes</Term> are part of what the machine does, so <strong>no measurement is ever removed</strong>:
           medians, percentiles and means all keep every iteration. The check only reports them. An iteration counts as a spike if it takes
           more than twice its trial&rsquo;s median and also exceeds it by a fixed minimum amount, and a result is flagged when its spikes
@@ -415,7 +417,7 @@ export default function MethodologyPage() {
             published result passes the validator in its strictest mode.
           </li>
           <li>
-            <strong>A tagged dataset.</strong> The data shown here is the repository at the tag{" "}
+            <strong>A tagged dataset.</strong> The data shown here is the repository at the <Term id="git-tag">tag</Term>{" "}
             <a href={DATASET_TAG_URL} className={`${LINK} font-mono`}>
               {DATASET_TAG}
             </a>
@@ -428,7 +430,9 @@ export default function MethodologyPage() {
             results, and builds and tests the engine on both ordinary 64-bit Windows and Windows on Arm.
           </li>
           <li>
-            <strong>A spot check.</strong> A short suite repeats a handful of the published configurations and a script compares each rerun with
+            <strong>
+              A <Term id="spot-check">spot check</Term>.
+            </strong> A short suite repeats a handful of the published configurations and a script compares each rerun with
             the published range, so a reader with the same laptop can test whether their machine reproduces the numbers.
           </li>
         </ul>
@@ -453,7 +457,8 @@ export default function MethodologyPage() {
         <ul className={LIST}>
           <li>
             <strong>One device, one software stack.</strong> Everything was measured on a {meta.display.summary}, running {meta.os.name}{" "}
-            {meta.os.version} (build {meta.os.build}, {meta.os.architecture}), ONNX Runtime {meta.onnxruntime}, the QNN execution provider{" "}
+            {meta.os.version} (build {meta.os.build}, {meta.os.architecture}), ONNX Runtime {meta.onnxruntime}, the <Term id="qnn">QNN</Term>{" "}
+            <Term id="execution-provider">execution provider</Term>{" "}
             {meta.qnn.ep_version} with QNN SDK {meta.qnn.sdk_version} (backend {meta.qnn.backend_build}, {meta.qnn.htp_arch} NPU
             architecture), in the power mode “{meta.power.power_mode}”. Other laptops, chips, drivers or units of the same model may differ.
           </li>
@@ -478,7 +483,7 @@ export default function MethodologyPage() {
             investigated.
           </li>
           <li>
-            <strong>Accuracy uses one dataset per task,</strong> an INT8 calibration set drawn from a different dataset, and for the
+            <strong>Accuracy uses one dataset per task,</strong> an INT8 <Term id="calibration">calibration</Term> set drawn from a different dataset, and for the
             autoencoder one series with a few labelled anomalies. The autoencoder&rsquo;s INT8 version detects more anomalies than its FP32
             version because the calibrated input range clips unusual values, not because it is a better model.
           </li>

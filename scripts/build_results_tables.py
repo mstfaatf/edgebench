@@ -481,8 +481,15 @@ def median(values: list[float]) -> float:
 
 def t_readme_results(d: Data) -> str:
     rn, mn, ae = d.speedup("resnet18"), d.speedup("mobilenetv2"), d.speedup(AE)
-    cold = span([r["cold_ms"]["median"] for r in npu_init_rows(d)], seconds)
-    cached = span([r["cached_ms"]["median"] for r in npu_init_rows(d)], lambda v: sig(v, 3))
+    init = d.site("init")
+    start = {(r["cell"], r["start"]): r["display"] for r in init["ranges"]
+             if r["group"] == "image_classification"}
+    even = {r["npu_start"]: r["display"] for r in init["break_even_ranges"]
+            if r["group"] == "image_classification" and r["npu_cell"] == "npu_int8"
+            and r["cpu_cell"] == "cpu_fp32"}
+    drift = {r["provider"]: r["display"]["drift_ratio"] for r in d.site("sustained")["summaries"]}
+    sustained_models = [d.names[m["model"]] for m in d.meta["models"]
+                        if any(r["label"].startswith(m["model"] + "_") for r in d.sustained)]
     return "\n".join([
         f"- At batch 1, NPU INT8 runs the image models {v_speedup_int8_fp32(d)} faster than "
         f"CPU FP32 and {v_speedup_int8_int8(d)} faster than CPU INT8 (p50 latency; "
@@ -493,9 +500,21 @@ def t_readme_results(d: Data) -> str:
         f"{ms(d.head(AE, 'npu_int8')['p50_ms']['median'])} ms on the NPU against "
         f"{ms(d.head(AE, 'cpu_fp32')['p50_ms']['median'])} ms on the CPU "
         f"({times(ae['npu_int8_vs_cpu_fp32'])}), because the per-call overhead dominates.",
-        f"- Creating an NPU session costs {cold} s; from a cached "
-        f"EP context it takes {cached} ms. INT8 on the NPU is as "
-        f"accurate as INT8 on the CPU (no significant difference on ImageNetV2).",
+        f"- Startup matters for short-lived programs: creating an NPU INT8 session for an image "
+        f"model takes {start[('npu_int8', 'cold')]} (compiling the model) or "
+        f"{start[('npu_int8', 'cached')]} from a cached EP context, against "
+        f"{start[('cpu_fp32', 'cold')]} on the CPU, so NPU INT8 only gets ahead of CPU FP32 "
+        f"after {even['cold']} batch-1 calls from a cold start, or {even['cached']} from a "
+        f"cached one.",
+        f"- Under sustained load ({', '.join(sustained_models)}, run continuously for minutes) "
+        f"the CPU's latency rose by {drift['cpu']}, most likely from throttling, while the NPU's "
+        f"changed by only {drift['npu']}.",
+        "- INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on "
+        "ImageNetV2).",
+        "",
+        "In short: an image-sized model loaded once and run many times belongs on the NPU; a "
+        "one-off call, a program that exits after a few calls, or a tiny model is better off "
+        "on the CPU. These results come from one laptop.",
         "",
         "Details, method and limitations: [docs/results.md](docs/results.md).",
     ])

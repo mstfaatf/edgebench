@@ -237,7 +237,7 @@ export default function SustainedPage() {
           </li>
           {thermal.display.final_faster && (
             <li>
-              The first CPU probe of a session was slower than later ones: in both runs, the probe after the last
+              The first CPU probe of each run was slower than later ones: in both runs, the probe after the last
               measurement was {thermal.display.final_faster} faster than the baseline (
               {thermal.suites.map((s, i) => (
                 <span key={s.suite}>
