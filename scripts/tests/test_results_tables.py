@@ -87,7 +87,7 @@ def test_significant_digits(value, text):
 
 def test_span_separators():
     assert brt.span([14.2, 40.06], lambda v: f"{v:.1f}") == "14.2–40.1"
-    assert brt.span([-0.12, -0.08], brt.pct) == "-12.0% to -8.0%"
+    assert brt.span([-0.12, -0.08], brt.pct) == "−12.0% to −8.0%"
     assert brt.span([1.0, 1.0], str) == "1.0"
 
 

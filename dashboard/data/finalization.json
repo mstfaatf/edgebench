@@ -18,10 +18,10 @@
     "default_accelerator_ratio": -0.0846,
     "default_p50_ratio": -0.0913,
     "display": {
-     "default_accelerator": "-8.5%",
-     "default_p50": "-9.1%",
-     "mode_1_accelerator": "-2.6%",
-     "mode_1_p50": "-2.2%"
+     "default_accelerator": "−8.5%",
+     "default_p50": "−9.1%",
+     "mode_1_accelerator": "−2.6%",
+     "mode_1_p50": "−2.2%"
     },
     "mode_1_accelerator_ratio": -0.0265,
     "mode_1_p50_ratio": -0.0223,
@@ -31,8 +31,8 @@
     "default_accelerator_ratio": -0.1263,
     "default_p50_ratio": -0.1048,
     "display": {
-     "default_accelerator": "-12.6%",
-     "default_p50": "-10.5%",
+     "default_accelerator": "−12.6%",
+     "default_p50": "−10.5%",
      "mode_1_accelerator": "+7.0%",
      "mode_1_p50": "+6.9%"
     },
@@ -44,10 +44,10 @@
     "default_accelerator_ratio": -0.1252,
     "default_p50_ratio": -0.1139,
     "display": {
-     "default_accelerator": "-12.5%",
-     "default_p50": "-11.4%",
-     "mode_1_accelerator": "-1.4%",
-     "mode_1_p50": "-1.0%"
+     "default_accelerator": "−12.5%",
+     "default_p50": "−11.4%",
+     "mode_1_accelerator": "−1.4%",
+     "mode_1_p50": "−1.0%"
     },
     "mode_1_accelerator_ratio": -0.014,
     "mode_1_p50_ratio": -0.0102,
@@ -60,10 +60,10 @@
    "default_p50_max": -0.0913,
    "default_p50_min": -0.1139,
    "display": {
-    "default_accelerator": "-12.6% to -8.5%",
-    "default_p50": "-11.4% to -9.1%",
-    "mode_1_accelerator": "-2.6% to +7.0%",
-    "mode_1_p50": "-2.2% to +6.9%"
+    "default_accelerator": "−12.6% to −8.5%",
+    "default_p50": "−11.4% to −9.1%",
+    "mode_1_accelerator": "−2.6% to +7.0%",
+    "mode_1_p50": "−2.2% to +6.9%"
    },
    "mode_1_accelerator_max": 0.0702,
    "mode_1_accelerator_min": -0.0265,
@@ -353,7 +353,7 @@
    "variant": "int8_folded"
   }
  ],
- "site_data_version": "1.2.0",
+ "site_data_version": "1.3.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"

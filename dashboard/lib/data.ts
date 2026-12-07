@@ -161,7 +161,7 @@ export interface BatchAccuracySummary {
   display: { top1_delta: string; p_value: string; p_value_min: string };
 }
 
-export interface BatchData extends DatasetHeader<"batch", "1.3.0"> {
+export interface BatchData extends DatasetHeader<"batch", "1.4.0"> {
   rows: BatchRow[];
   gains: BatchGain[];
   gain_ranges: BatchGainRange[];
@@ -236,7 +236,7 @@ export interface ExternalFinalization {
   >;
 }
 
-export interface FinalizationData extends DatasetHeader<"finalization", "1.2.0"> {
+export interface FinalizationData extends DatasetHeader<"finalization", "1.3.0"> {
   rows: FinalizationRow[];
   cost_range: { models: Model[]; min: number; max: number; display: string };
   external: ExternalFinalization;
@@ -313,7 +313,7 @@ export interface VariantAccuracySummary {
   display: { top1_agreement: string; top1_delta: string; p_value: string };
 }
 
-export interface VariantsData extends DatasetHeader<"variants", "1.1.0"> {
+export interface VariantsData extends DatasetHeader<"variants", "1.2.0"> {
   rows: VariantRow[];
   summaries: VariantSummary[];
   accuracy: VariantAccuracy[];
@@ -445,7 +445,7 @@ export interface SustainedSummary {
   display: { drift_ratio: string };
 }
 
-export interface SustainedData extends DatasetHeader<"sustained", "1.2.0"> {
+export interface SustainedData extends DatasetHeader<"sustained", "1.3.0"> {
   rows: SustainedRow[];
   summaries: SustainedSummary[];
   thermal: ThermalProbes;
@@ -471,10 +471,10 @@ export interface SpikeRow {
   mean_ms: Spread;
   mean_without_spikes_ms: Spread;
   p50_flagged_vs_unflagged_ratio: number | null;
-  display: { spike_rate: string; mean_shift_ratio: string };
+  display: { spike_rate: string; mean_shift_ratio: string; spike_rate_range: string; mean_shift_ratio_range: string };
 }
 
-export interface SpikesData extends DatasetHeader<"spikes", "1.2.0"> {
+export interface SpikesData extends DatasetHeader<"spikes", "1.3.0"> {
   rows: SpikeRow[];
 }
 
@@ -584,7 +584,7 @@ export interface EvaluationSet {
   display: string;
 }
 
-export interface AccuracyData extends DatasetHeader<"accuracy", "1.1.0"> {
+export interface AccuracyData extends DatasetHeader<"accuracy", "1.2.0"> {
   rows: AccuracyRow[];
   evaluation: EvaluationSet[];
   comparisons: AccuracyComparison[];
@@ -699,11 +699,11 @@ export function getMeta(): MetaData {
 }
 
 export function getBatch(): BatchData {
-  return checked<BatchData>(batchJson, "batch", "1.3.0");
+  return checked<BatchData>(batchJson, "batch", "1.4.0");
 }
 
 export function getAccuracy(): AccuracyData {
-  return checked<AccuracyData>(accuracyJson, "accuracy", "1.1.0");
+  return checked<AccuracyData>(accuracyJson, "accuracy", "1.2.0");
 }
 
 export function getAccuracyVsSpeed(): AccuracyVsSpeedData {
@@ -711,7 +711,7 @@ export function getAccuracyVsSpeed(): AccuracyVsSpeedData {
 }
 
 export function getFinalization(): FinalizationData {
-  return checked<FinalizationData>(finalizationJson, "finalization", "1.2.0");
+  return checked<FinalizationData>(finalizationJson, "finalization", "1.3.0");
 }
 
 export function getInit(): InitData {
@@ -719,15 +719,15 @@ export function getInit(): InitData {
 }
 
 export function getSustained(): SustainedData {
-  return checked<SustainedData>(sustainedJson, "sustained", "1.2.0");
+  return checked<SustainedData>(sustainedJson, "sustained", "1.3.0");
 }
 
 export function getVariants(): VariantsData {
-  return checked<VariantsData>(variantsJson, "variants", "1.1.0");
+  return checked<VariantsData>(variantsJson, "variants", "1.2.0");
 }
 
 export function getSpikes(): SpikesData {
-  return checked<SpikesData>(spikesJson, "spikes", "1.2.0");
+  return checked<SpikesData>(spikesJson, "spikes", "1.3.0");
 }
 
 // ---------------------------------------------------------------- lookups

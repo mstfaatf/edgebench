@@ -95,6 +95,7 @@ export const SOURCE_FILES = {
   verifyProvenance: "scripts/verify_provenance.py",
   requirementsCi: "requirements-ci.txt",
   license: "LICENSE",
+  dataLicense: "benchmarks/results/published/LICENSE",
   thirdPartyNotices: "THIRD_PARTY_NOTICES.md",
   siteData: "dashboard/data/",
   dashboardPackage: "dashboard/package.json",

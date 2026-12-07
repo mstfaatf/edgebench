@@ -268,7 +268,13 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 
 ## License
 
-EdgeBench is released under the [MIT License](LICENSE). Third-party components
+EdgeBench's code is released under the [MIT License](LICENSE). The published
+benchmark data in [benchmarks/results/published/](benchmarks/results/published/)
+and [dashboard/data/](dashboard/data/) is licensed under
+[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
+([notice](benchmarks/results/published/LICENSE)); when you reuse it, credit it as
+"EdgeBench latency dataset, Mustafa Atif, https://github.com/mstfaatf/edgebench".
+Third-party components
 (ONNX Runtime, the QNN execution provider and Qualcomm's QNN libraries, C++
 libraries, models and datasets) are downloaded at build or run time, not stored
 in the repository; their licenses are listed in

@@ -270,8 +270,7 @@ export default function StartHere() {
       <Section id="processors" step={3} title="CPU vs NPU">
         <p className="leading-relaxed">
           The <span className="font-semibold">CPU</span> is the laptop’s general-purpose processor, the {meta.display.processor}. It
-          runs everything: the operating system, the browser, and here the model, using {latency.threads} of its cores (
-          <Term id="cpu-threads">CPU threads</Term>). It can compute in full <Term id="fp32">FP32</Term> precision.
+          runs everything: the operating system, the browser, and here the model, using {latency.threads} <Term id="cpu-threads">CPU threads</Term>. It can compute in full <Term id="fp32">FP32</Term> precision.
         </p>
         <p className="leading-relaxed">
           The <span className="font-semibold">NPU</span> is a separate processor on the same chip, Qualcomm’s{" "}

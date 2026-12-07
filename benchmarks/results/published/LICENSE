@@ -1,0 +1,23 @@
+EdgeBench published benchmark data
+
+Copyright (c) 2026 Mustafa Atif
+
+The files under this directory (the latency, accuracy and anomaly-detection
+results, their latency CSVs, QNN profiles, and the provenance records) are
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+You may share and adapt the data for any purpose, including commercially, as
+long as you give appropriate credit, link to the license, and indicate if you
+made changes. The full legal text is at the link above.
+
+Suggested attribution:
+
+    EdgeBench latency dataset, Mustafa Atif, https://github.com/mstfaatf/edgebench
+
+The site datasets in dashboard/data/, which are built from these files, are
+under the same license.
+
+This license covers the data only. EdgeBench's code is released under the MIT
+License (see LICENSE in the repository root). Third-party components are under
+their own terms (see THIRD_PARTY_NOTICES.md in the repository root).

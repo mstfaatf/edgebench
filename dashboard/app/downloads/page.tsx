@@ -244,7 +244,19 @@ export default function DownloadsPage() {
 
       <Section id="license" title="License and attribution">
         <p className="leading-relaxed">
-          EdgeBench is released under the <Term id="mit-license">MIT License</Term> (<SourceFile file="license" />).
+          EdgeBench&rsquo;s code is released under the <Term id="mit-license">MIT License</Term> (<SourceFile file="license" />).
+          The published data, the files in the dataset above and the data files on this page, is released under <Term id="cc-by">CC BY 4.0</Term> (
+          <a href="https://creativecommons.org/licenses/by/4.0/" className={LINK}>
+            license text
+          </a>
+          , <SourceFile file="dataLicense" />).
+        </p>
+        <p className="leading-relaxed">
+          If you reuse the data, give credit, for example: &ldquo;EdgeBench latency dataset, Mustafa Atif,{" "}
+          <a href={REPO_URL} className={LINK}>
+            {REPO_URL}
+          </a>
+          &rdquo;.
         </p>
         <p className="leading-relaxed">
           EdgeBench uses third-party components: <Term id="onnx-runtime">ONNX Runtime</Term>, Qualcomm&rsquo;s{" "}

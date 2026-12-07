@@ -64,14 +64,14 @@ FINALIZATION_EXTERNAL = REPO_ROOT / "docs" / "findings" / "npu_finalization_exte
 # A dataset's version changes only when its own shape changes.
 DATASET_VERSIONS = {
     "headline": "1.1.0",
-    "batch": "1.3.0",
-    "finalization": "1.2.0",
+    "batch": "1.4.0",
+    "finalization": "1.3.0",
     "init": "1.2.0",
-    "accuracy": "1.1.0",
+    "accuracy": "1.2.0",
     "accuracy_vs_speed": "1.1.0",
-    "variants": "1.1.0",
-    "sustained": "1.2.0",
-    "spikes": "1.2.0",
+    "variants": "1.2.0",
+    "sustained": "1.3.0",
+    "spikes": "1.3.0",
     "meta": "1.2.0",
 }
 # Version of the measurement method the published numbers follow
@@ -248,9 +248,18 @@ def times_span(values: list[float]) -> str:
     return lo if lo == hi else f"{lo[:-1]}–{hi}"
 
 
+MINUS = "−"
+
+
+def minus(text: str) -> str:
+    """Display text with the ASCII hyphen-minus of a negative number replaced by the true minus sign."""
+    return text.replace("-", MINUS)
+
+
 def percent(value: float, signed: bool = True) -> str:
-    """A ratio as a percentage for display: one decimal, "+" on increases ("+24.5%", "2.0%")."""
-    text = f"{value * 100:.1f}%"
+    """A ratio as a percentage for display: one decimal, "+" on increases and a true minus
+    sign on decreases ("+24.5%", "−12.6%", "2.0%")."""
+    text = minus(f"{value * 100:.1f}%")
     return ("+" + text) if signed and value > 0 else text
 
 
@@ -292,13 +301,13 @@ def interval_percent(low: float, high: float) -> str:
 
 
 def points(delta: float) -> str:
-    """A difference of two accuracy ratios in percentage points ("-0.37 points")."""
-    return f"{delta * 100:+.2f} points"
+    """A difference of two accuracy ratios in percentage points ("−0.37 points")."""
+    return minus(f"{delta * 100:+.2f}") + " points"
 
 
 def points_span(values: list[float]) -> str:
     """A range of accuracy differences in points ("+0.13 to +0.15 points")."""
-    return span(values, lambda v: f"{v * 100:+.2f}") + " points"
+    return span(values, lambda v: minus(f"{v * 100:+.2f}")) + " points"
 
 
 def pvalue(p: float) -> str:
@@ -312,7 +321,7 @@ def span(values: list[float], fmt: Callable[[float], str]) -> str:
     lo, hi = fmt(min(values)), fmt(max(values))
     if lo == hi:
         return lo
-    signed = lo[0] in "+-" or hi[0] in "+-"
+    signed = lo[0] in "+-" + MINUS or hi[0] in "+-" + MINUS
     return f"{lo} to {hi}" if signed else f"{lo}–{hi}"
 
 
@@ -1044,8 +1053,14 @@ def build_spikes(df: pd.DataFrame) -> dict[str, Any]:
                 if len(flagged) and len(clean) else None),
         })
         row = rows[-1]
-        row["display"] = {"spike_rate": percent(row["spike_rate"]["median"], signed=False),
-                          "mean_shift_ratio": percent(row["mean_shift_ratio"]["median"])}
+        row["display"] = {
+            "spike_rate": percent(row["spike_rate"]["median"], signed=False),
+            "mean_shift_ratio": percent(row["mean_shift_ratio"]["median"]),
+            "spike_rate_range": span([row["spike_rate"]["min"], row["spike_rate"]["max"]],
+                                     lambda v: percent(v, signed=False)),
+            "mean_shift_ratio_range": span([row["mean_shift_ratio"]["min"], row["mean_shift_ratio"]["max"]],
+                                           percent),
+        }
     return {"rows": rows}
 
 

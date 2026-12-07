@@ -10,7 +10,9 @@
    "configuration": "mobilenetv2_b1_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -50,7 +52,9 @@
    "configuration": "mobilenetv2_b1_cpu_fp32_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -90,7 +94,9 @@
    "configuration": "mobilenetv2_b4_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -130,7 +136,9 @@
    "configuration": "mobilenetv2_b8_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -170,7 +178,9 @@
    "configuration": "mobilenetv2_b1_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -210,7 +220,9 @@
    "configuration": "mobilenetv2_b1_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -250,7 +262,9 @@
    "configuration": "mobilenetv2_b1_cpu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -290,7 +304,9 @@
    "configuration": "mobilenetv2_b1_cpu_int8_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -330,7 +346,9 @@
    "configuration": "mobilenetv2_b4_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -370,7 +388,9 @@
    "configuration": "mobilenetv2_b8_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -410,7 +430,9 @@
    "configuration": "mobilenetv2_b1_npu_int8",
    "display": {
     "mean_shift_ratio": "+1.8%",
-    "spike_rate": "0.7%"
+    "mean_shift_ratio_range": "0.0% to +2.6%",
+    "spike_rate": "0.7%",
+    "spike_rate_range": "0.0%–0.7%"
    },
    "main": false,
    "mean_ms": {
@@ -450,7 +472,9 @@
    "configuration": "mobilenetv2_b1_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "+1.8%",
-    "spike_rate": "0.3%"
+    "mean_shift_ratio_range": "0.0% to +1.8%",
+    "spike_rate": "0.3%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": true,
    "mean_ms": {
@@ -490,7 +514,9 @@
    "configuration": "mobilenetv2_b1_npu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "+7.3%",
-    "spike_rate": "2.0%"
+    "mean_shift_ratio_range": "+6.0% to +21.3%",
+    "spike_rate": "2.0%",
+    "spike_rate_range": "2.0%–4.0%"
    },
    "main": false,
    "mean_ms": {
@@ -530,7 +556,9 @@
    "configuration": "mobilenetv2_b1_npu_int8_init",
    "display": {
     "mean_shift_ratio": "+5.1%",
-    "spike_rate": "2.0%"
+    "mean_shift_ratio_range": "+3.9% to +27.4%",
+    "spike_rate": "2.0%",
+    "spike_rate_range": "1.0%–3.0%"
    },
    "main": false,
    "mean_ms": {
@@ -570,7 +598,9 @@
    "configuration": "mobilenetv2_b4_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "+3.9%",
-    "spike_rate": "0.7%"
+    "mean_shift_ratio_range": "0.0% to +4.6%",
+    "spike_rate": "0.7%",
+    "spike_rate_range": "0.0%–2.3%"
    },
    "main": true,
    "mean_ms": {
@@ -610,7 +640,9 @@
    "configuration": "mobilenetv2_b8_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +2.3%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": true,
    "mean_ms": {
@@ -650,7 +682,9 @@
    "configuration": "mobilenetv2_b8_npu_int8_folded_finalization1",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +1.6%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": false,
    "mean_ms": {
@@ -690,7 +724,9 @@
    "configuration": "mobilenetv2_b1_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "+1.2%",
-    "spike_rate": "0.7%"
+    "mean_shift_ratio_range": "+0.7% to +4.8%",
+    "spike_rate": "0.7%",
+    "spike_rate_range": "0.3%–2.0%"
    },
    "main": true,
    "mean_ms": {
@@ -730,7 +766,9 @@
    "configuration": "mobilenetv2_b1_npu_fp16_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +3.9%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–2.0%"
    },
    "main": false,
    "mean_ms": {
@@ -770,7 +808,9 @@
    "configuration": "mobilenetv2_b4_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -810,7 +850,9 @@
    "configuration": "mobilenetv2_b8_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -850,7 +892,9 @@
    "configuration": "resnet18_b1_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -890,7 +934,9 @@
    "configuration": "resnet18_b1_cpu_fp32_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -930,7 +976,9 @@
    "configuration": "resnet18_b4_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -970,7 +1018,9 @@
    "configuration": "resnet18_b8_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1010,7 +1060,9 @@
    "configuration": "resnet18_b1_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1050,7 +1102,9 @@
    "configuration": "resnet18_b1_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1090,7 +1144,9 @@
    "configuration": "resnet18_b1_cpu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1130,7 +1186,9 @@
    "configuration": "resnet18_b1_cpu_int8_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1170,7 +1228,9 @@
    "configuration": "resnet18_b4_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1210,7 +1270,9 @@
    "configuration": "resnet18_b8_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1250,7 +1312,9 @@
    "configuration": "resnet18_b1_npu_int8",
    "display": {
     "mean_shift_ratio": "+3.0%",
-    "spike_rate": "0.7%"
+    "mean_shift_ratio_range": "+0.3% to +3.1%",
+    "spike_rate": "0.7%",
+    "spike_rate_range": "0.3%–0.7%"
    },
    "main": false,
    "mean_ms": {
@@ -1290,7 +1354,9 @@
    "configuration": "resnet18_b1_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "+1.3%",
-    "spike_rate": "0.7%"
+    "mean_shift_ratio_range": "0.0% to +2.5%",
+    "spike_rate": "0.7%",
+    "spike_rate_range": "0.0%–0.7%"
    },
    "main": true,
    "mean_ms": {
@@ -1330,7 +1396,9 @@
    "configuration": "resnet18_b1_npu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "+3.8%",
-    "spike_rate": "1.0%"
+    "mean_shift_ratio_range": "0.0% to +13.4%",
+    "spike_rate": "1.0%",
+    "spike_rate_range": "0.0%–4.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1370,7 +1438,9 @@
    "configuration": "resnet18_b1_npu_int8_init",
    "display": {
     "mean_shift_ratio": "+4.4%",
-    "spike_rate": "1.0%"
+    "mean_shift_ratio_range": "+4.2% to +18.7%",
+    "spike_rate": "1.0%",
+    "spike_rate_range": "1.0%–4.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1410,7 +1480,9 @@
    "configuration": "resnet18_b4_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "+1.2%",
-    "spike_rate": "1.0%"
+    "mean_shift_ratio_range": "+0.5% to +1.7%",
+    "spike_rate": "1.0%",
+    "spike_rate_range": "0.3%–1.3%"
    },
    "main": true,
    "mean_ms": {
@@ -1450,7 +1522,9 @@
    "configuration": "resnet18_b8_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1490,7 +1564,9 @@
    "configuration": "resnet18_b8_npu_int8_folded_finalization1",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1530,7 +1606,9 @@
    "configuration": "resnet18_b1_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "+1.2%",
-    "spike_rate": "1.0%"
+    "mean_shift_ratio_range": "+1.0% to +6.1%",
+    "spike_rate": "1.0%",
+    "spike_rate_range": "1.0%–2.3%"
    },
    "main": true,
    "mean_ms": {
@@ -1570,7 +1648,9 @@
    "configuration": "resnet18_b1_npu_fp16_folded_init",
    "display": {
     "mean_shift_ratio": "+4.4%",
-    "spike_rate": "4.0%"
+    "mean_shift_ratio_range": "0.0% to +4.5%",
+    "spike_rate": "4.0%",
+    "spike_rate_range": "0.0%–4.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1610,7 +1690,9 @@
    "configuration": "resnet18_b4_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1650,7 +1732,9 @@
    "configuration": "resnet18_b8_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1690,7 +1774,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1730,7 +1816,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_fp32_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1770,7 +1858,9 @@
    "configuration": "efficientnet_lite0_b4_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1810,7 +1900,9 @@
    "configuration": "efficientnet_lite0_b8_cpu_fp32_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1850,7 +1942,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1890,7 +1984,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -1930,7 +2026,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -1970,7 +2068,9 @@
    "configuration": "efficientnet_lite0_b1_cpu_int8_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2010,7 +2110,9 @@
    "configuration": "efficientnet_lite0_b4_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2050,7 +2152,9 @@
    "configuration": "efficientnet_lite0_b8_cpu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2090,7 +2194,9 @@
    "configuration": "efficientnet_lite0_b1_npu_int8",
    "display": {
     "mean_shift_ratio": "+1.4%",
-    "spike_rate": "0.3%"
+    "mean_shift_ratio_range": "+0.5% to +1.8%",
+    "spike_rate": "0.3%",
+    "spike_rate_range": "0.3%"
    },
    "main": false,
    "mean_ms": {
@@ -2130,7 +2236,9 @@
    "configuration": "efficientnet_lite0_b1_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +6.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–1.3%"
    },
    "main": true,
    "mean_ms": {
@@ -2170,7 +2278,9 @@
    "configuration": "efficientnet_lite0_b1_npu_int8_folded_init",
    "display": {
     "mean_shift_ratio": "+7.0%",
-    "spike_rate": "2.0%"
+    "mean_shift_ratio_range": "+1.1% to +34.6%",
+    "spike_rate": "2.0%",
+    "spike_rate_range": "1.0%–2.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2210,7 +2320,9 @@
    "configuration": "efficientnet_lite0_b1_npu_int8_init",
    "display": {
     "mean_shift_ratio": "+10.7%",
-    "spike_rate": "3.0%"
+    "mean_shift_ratio_range": "+5.2% to +12.2%",
+    "spike_rate": "3.0%",
+    "spike_rate_range": "1.0%–4.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2250,7 +2362,9 @@
    "configuration": "efficientnet_lite0_b4_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "+0.5%",
-    "spike_rate": "0.3%"
+    "mean_shift_ratio_range": "0.0% to +3.5%",
+    "spike_rate": "0.3%",
+    "spike_rate_range": "0.0%–3.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2290,7 +2404,9 @@
    "configuration": "efficientnet_lite0_b8_npu_int8_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2330,7 +2446,9 @@
    "configuration": "efficientnet_lite0_b8_npu_int8_folded_finalization1",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +1.7%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": false,
    "mean_ms": {
@@ -2370,7 +2488,9 @@
    "configuration": "efficientnet_lite0_b1_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +0.9%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": true,
    "mean_ms": {
@@ -2410,7 +2530,9 @@
    "configuration": "efficientnet_lite0_b1_npu_fp16_folded_init",
    "display": {
     "mean_shift_ratio": "+5.2%",
-    "spike_rate": "2.0%"
+    "mean_shift_ratio_range": "+1.1% to +5.3%",
+    "spike_rate": "2.0%",
+    "spike_rate_range": "1.0%–2.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2450,7 +2572,9 @@
    "configuration": "efficientnet_lite0_b4_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2490,7 +2614,9 @@
    "configuration": "efficientnet_lite0_b8_npu_fp16_folded",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2530,7 +2656,9 @@
    "configuration": "conv1d_autoencoder_b1_cpu_fp32",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2570,7 +2698,9 @@
    "configuration": "conv1d_autoencoder_b1_cpu_fp32_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2610,7 +2740,9 @@
    "configuration": "conv1d_autoencoder_b4_cpu_fp32",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2650,7 +2782,9 @@
    "configuration": "conv1d_autoencoder_b8_cpu_fp32",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2690,7 +2824,9 @@
    "configuration": "conv1d_autoencoder_b1_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2730,7 +2866,9 @@
    "configuration": "conv1d_autoencoder_b1_cpu_int8_init",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2770,7 +2908,9 @@
    "configuration": "conv1d_autoencoder_b4_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2810,7 +2950,9 @@
    "configuration": "conv1d_autoencoder_b8_cpu_int8",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2850,7 +2992,9 @@
    "configuration": "conv1d_autoencoder_b1_npu_int8",
    "display": {
     "mean_shift_ratio": "+20.8%",
-    "spike_rate": "4.0%"
+    "mean_shift_ratio_range": "+11.5% to +26.4%",
+    "spike_rate": "4.0%",
+    "spike_rate_range": "2.0%–5.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2890,7 +3034,9 @@
    "configuration": "conv1d_autoencoder_b1_npu_int8_init",
    "display": {
     "mean_shift_ratio": "+59.8%",
-    "spike_rate": "8.0%"
+    "mean_shift_ratio_range": "+59.5% to +103.1%",
+    "spike_rate": "8.0%",
+    "spike_rate_range": "8.0%–10.0%"
    },
    "main": false,
    "mean_ms": {
@@ -2930,7 +3076,9 @@
    "configuration": "conv1d_autoencoder_b4_npu_int8",
    "display": {
     "mean_shift_ratio": "+15.3%",
-    "spike_rate": "1.3%"
+    "mean_shift_ratio_range": "+5.7% to +16.7%",
+    "spike_rate": "1.3%",
+    "spike_rate_range": "1.3%–3.0%"
    },
    "main": true,
    "mean_ms": {
@@ -2970,7 +3118,9 @@
    "configuration": "conv1d_autoencoder_b8_npu_int8",
    "display": {
     "mean_shift_ratio": "+4.0%",
-    "spike_rate": "1.3%"
+    "mean_shift_ratio_range": "+3.6% to +11.1%",
+    "spike_rate": "1.3%",
+    "spike_rate_range": "1.0%–1.3%"
    },
    "main": true,
    "mean_ms": {
@@ -3010,7 +3160,9 @@
    "configuration": "conv1d_autoencoder_b1_npu_fp16",
    "display": {
     "mean_shift_ratio": "+13.2%",
-    "spike_rate": "2.3%"
+    "mean_shift_ratio_range": "0.0% to +15.0%",
+    "spike_rate": "2.3%",
+    "spike_rate_range": "0.0%–3.0%"
    },
    "main": true,
    "mean_ms": {
@@ -3050,7 +3202,9 @@
    "configuration": "conv1d_autoencoder_b1_npu_fp16_init",
    "display": {
     "mean_shift_ratio": "+63.9%",
-    "spike_rate": "8.0%"
+    "mean_shift_ratio_range": "+63.5% to +106.2%",
+    "spike_rate": "8.0%",
+    "spike_rate_range": "8.0%–9.0%"
    },
    "main": false,
    "mean_ms": {
@@ -3090,7 +3244,9 @@
    "configuration": "conv1d_autoencoder_b4_npu_fp16",
    "display": {
     "mean_shift_ratio": "+9.8%",
-    "spike_rate": "2.7%"
+    "mean_shift_ratio_range": "+9.1% to +13.8%",
+    "spike_rate": "2.7%",
+    "spike_rate_range": "2.7%–3.7%"
    },
    "main": true,
    "mean_ms": {
@@ -3130,7 +3286,9 @@
    "configuration": "conv1d_autoencoder_b8_npu_fp16",
    "display": {
     "mean_shift_ratio": "0.0%",
-    "spike_rate": "0.0%"
+    "mean_shift_ratio_range": "0.0% to +0.9%",
+    "spike_rate": "0.0%",
+    "spike_rate_range": "0.0%–0.3%"
    },
    "main": true,
    "mean_ms": {
@@ -3163,7 +3321,7 @@
    }
   }
  ],
- "site_data_version": "1.2.0",
+ "site_data_version": "1.3.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"

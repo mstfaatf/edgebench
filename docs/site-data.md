@@ -107,6 +107,10 @@ PASS: all 1163 files in benchmarks/results/published/latency match the SHA-256 h
 It exits 0 when everything matches, 1 when a file is missing, changed or not
 listed, and 2 when the provenance file cannot be read.
 
+The data's license (CC BY 4.0) is the file `benchmarks/results/published/LICENSE`. It sits one level
+above `latency/` on purpose: the check covers exactly the directory `provenance.json` describes, and
+the published result files and their hashes stay untouched.
+
 ## The two measurement sets
 
 | Set | Configurations | Per attempt | Used for |
@@ -204,6 +208,7 @@ less accurate.
 
 Version 1.1.0 added `display`; 1.2.0 added `gains` and `gain_ranges`; 1.3.0
 added `accuracy` and `accuracy_summary`.
+Version 1.4.0 shows negative numbers in display strings with the true minus sign (−) instead of the hyphen-minus.
 
 ### finalization
 
@@ -232,6 +237,7 @@ the external values are single runs from another run set, so compare them
 with care ([results.md](results.md#why-the-finalization-cost-is-larger-than-first-measured)).
 
 Version 1.1.0 added `display`; 1.2.0 added `cost_range` and `external`.
+Version 1.3.0 shows negative numbers in display strings with the true minus sign (−) instead of the hyphen-minus.
 
 ### init
 
@@ -304,7 +310,7 @@ CPU with `normalization` null), `name` and `question` (as recorded), `a` and `b`
 `significant` (p below `significance_level`, 0.05), and `display`: the delta in
 points, the agreement in percent, the p-value ("0.055", "<0.001") and
 `verdict`, the test's result in words ("not significant (McNemar p = 0.367)").
-Display strings format the recorded values, so a p-value of 0.0545 shows as
+Display strings format the recorded values (negative numbers use the true minus sign −), so a p-value of 0.0545 shows as
 "0.055".
 
 `summaries[]`: each comparison on the folded files (the published cells, and
@@ -314,6 +320,7 @@ ranges ("+0.13 to +0.15 points", "0.225–0.367").
 
 Version 1.1.0 added `top1_delta_vs_cpu_fp32`, `display`, `evaluation`,
 `comparisons`, `summaries` and `significance_level`.
+Version 1.2.0 shows negative numbers in display strings with the true minus sign (−) instead of the hyphen-minus.
 
 ### accuracy_vs_speed
 
@@ -351,6 +358,7 @@ model: the FP32 files), `significant_count` and `display`.
 
 Version 1.1.0 added `folded_vs_external_accelerator_ratio`, `display`,
 `summaries`, `accuracy` and `accuracy_summaries`.
+Version 1.2.0 shows negative numbers in display strings with the true minus sign (−) instead of the hyphen-minus.
 
 ### sustained
 
@@ -381,6 +389,7 @@ says nothing about the burst-latency runs ([methodology.md](methodology.md)).
 
 Version 1.1.0 added `provider`, `display` and `summaries`; 1.2.0 added
 `model`, `cell`, `windows`, the other `display` strings and `thermal`.
+Version 1.3.0 shows negative numbers in display strings with the true minus sign (−) instead of the hyphen-minus.
 
 ### spikes
 
@@ -400,7 +409,9 @@ the default graph finalization, i.e. the batch-1 cells and the batch sweep
 finalization mode 1). Spikes move the mean and the high percentiles,
 not the median: compare `p50_ms` with `mean_ms` and this ratio.
 
-Version 1.1.0 added `display`; 1.2.0 added `main`.
+Version 1.1.0 added `display`; 1.2.0 added `main`; 1.3.0 added
+`display.spike_rate_range` and `display.mean_shift_ratio_range` (the range across the
+repetitions, in the same format).
 
 ### meta
 

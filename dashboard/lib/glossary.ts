@@ -1009,8 +1009,21 @@ const ENTRIES = [
     group: "measurements",
     short: "A permissive open-source license: the code may be used, copied, changed and shared, with the notice kept.",
     long:
-      "EdgeBench’s own code and the files in its repository are released under it. It does not cover the third-party " +
-      "components EdgeBench downloads, which each have their own terms.",
+      "EdgeBench’s own code is released under it. It does not cover the published data, which has its own license, " +
+      "or the third-party components EdgeBench downloads, which each have their own terms.",
+    related: ["cc-by"],
+  },
+  {
+    id: "cc-by",
+    term: "CC BY 4.0",
+    aliases: ["Creative Commons Attribution 4.0"],
+    group: "measurements",
+    short:
+      "A Creative Commons license: the data may be used, shared and changed for any purpose, as long as you credit the source.",
+    long:
+      "EdgeBench’s published benchmark data is released under it, so you may reuse the numbers, including in your own " +
+      "work, if you name the source, link the license and say if you changed anything. It covers the data only, not the code.",
+    related: ["mit-license"],
   },
   {
     id: "bit-identical",

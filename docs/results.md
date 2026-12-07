@@ -194,7 +194,7 @@ rounds its output differently, so the logits differ from batch 1 by one
 quantization step on about a fifth of the values and a few top-1 predictions
 change ([npu.md](npu.md#batch-size-and-int8-outputs)). Accuracy is the same:
 on ImageNetV2, b8 against b4 differs by
-<!-- value:b8_top1_delta -->-0.05 to +0.00 points<!-- /value --> of top-1
+<!-- value:b8_top1_delta -->−0.05 to +0.00 points<!-- /value --> of top-1
 (McNemar p at least <!-- value:b8_top1_p_min -->0.424<!-- /value -->; table in
 [Accuracy](#accuracy)). Graph finalization mode 1 makes b8 compute exactly
 the batch-1 outputs. It costs
@@ -239,18 +239,18 @@ the external files cost
 <!-- value:external_accel_cost -->+18.1%, +33.5%, +12.5%<!-- /value --> and the
 folded ones <!-- value:published_accel_cost -->+25.6%, +63.5%, +26.8%<!-- /value -->.
 What changes is the default graph. Folding makes the default b8 graph faster
-on the HTP (<!-- value:fold_effect_default -->-12.6% to -8.5%<!-- /value -->
+on the HTP (<!-- value:fold_effect_default -->−12.6% to −8.5%<!-- /value -->
 accelerator time, the same input-stage gain as at batch 1; see
 [Folded and external INT8](#folded-and-external-int8)), but under mode 1 the
 gain mostly disappears
-(<!-- value:fold_effect_mode1 -->-2.6% to +7.0%<!-- /value -->):
+(<!-- value:fold_effect_mode1 -->−2.6% to +7.0%<!-- /value -->):
 
 <!-- table:finalization_fold_effect -->
 | Model | Folded vs external, default (accelerator) | Folded vs external, mode 1 (accelerator) |
 |---|---|---|
-| MobileNetV2 | -8.5% | -2.6% |
-| ResNet-18 | -12.6% | +7.0% |
-| EfficientNet-Lite0 | -12.5% | -1.4% |
+| MobileNetV2 | −8.5% | −2.6% |
+| ResNet-18 | −12.6% | +7.0% |
+| EfficientNet-Lite0 | −12.5% | −1.4% |
 <!-- /table -->
 
 So mode 1 costs more relative to a faster default. Why mode 1 loses the
@@ -363,7 +363,7 @@ disagreements):
   from the CPU's), so a few percent of individual predictions differ in
   both directions.
 - INT8 against FP32 on the CPU costs
-  <!-- value:int8_vs_fp32_delta -->-0.37 to -0.05 points<!-- /value -->;
+  <!-- value:int8_vs_fp32_delta -->−0.37 to −0.05 points<!-- /value -->;
   none is significant at the usual level (lowest p
   <!-- value:int8_vs_fp32_p_min -->0.055<!-- /value -->).
 - FP16 compute on the NPU matches FP32 on the CPU almost image for image.
@@ -409,10 +409,10 @@ convolution, against the file that expects normalized input, at batch 1:
 |---|---|---|---|---|---|---|---|
 | CPU INT8 | MobileNetV2 | 1.333 (1.319–1.353) | 1.359 (1.356–1.392) | +2.0% | n/a | n/a |  |
 | CPU INT8 | ResNet-18 | 3.214 (3.21–3.215) | 3.236 (3.21–3.241) | +0.7% | n/a | n/a |  |
-| CPU INT8 | EfficientNet-Lite0 | 1.669 (1.616–1.701) | 1.656 (1.633–1.675) | -0.8% | n/a | n/a |  |
-| NPU INT8 | MobileNetV2 | 0.3018 (0.3017–0.3021) | 0.2607 (0.2604–0.2608) | -13.6% | 0.269 | 0.228 | -15.2% |
-| NPU INT8 | ResNet-18 | 0.3505 (0.3502–0.3519) | 0.3137 (0.3137–0.3153) | -10.5% | 0.319 | 0.282 | -11.6% |
-| NPU INT8 | EfficientNet-Lite0 | 0.3299 (0.3295–0.336) | 0.2933 (0.2931–0.2952) | -11.1% | 0.297 | 0.262 | -11.8% |
+| CPU INT8 | EfficientNet-Lite0 | 1.669 (1.616–1.701) | 1.656 (1.633–1.675) | −0.8% | n/a | n/a |  |
+| NPU INT8 | MobileNetV2 | 0.3018 (0.3017–0.3021) | 0.2607 (0.2604–0.2608) | −13.6% | 0.269 | 0.228 | −15.2% |
+| NPU INT8 | ResNet-18 | 0.3505 (0.3502–0.3519) | 0.3137 (0.3137–0.3153) | −10.5% | 0.319 | 0.282 | −11.6% |
+| NPU INT8 | EfficientNet-Lite0 | 0.3299 (0.3295–0.336) | 0.2933 (0.2931–0.2952) | −11.1% | 0.297 | 0.262 | −11.8% |
 <!-- /table -->
 
 On the NPU the folded file is
@@ -420,7 +420,7 @@ On the NPU the folded file is
 has more nodes and does more work (the normalization is part of its timed
 graph, while the external file's runs on the CPU before the timed call). On
 the CPU the two are within
-<!-- value:fold_cpu_p50 -->-0.8% to +2.0%<!-- /value -->. What is known: the
+<!-- value:fold_cpu_p50 -->−0.8% to +2.0%<!-- /value -->. What is known: the
 whole NPU difference is accelerator time (the host part is the same), and
 detailed QNN profiling places it in the input stage (input quantization,
 layout change and the first convolution); the rest of the network takes the
@@ -536,7 +536,7 @@ needs the tail.
   thermal probe (ResNet-18 on the CPU) measured
   <!-- value:suite_baselines -->13.31 and 13.32 ms<!-- /value --> at the start
   of the two suites, and the last probe of each ran
-  <!-- value:final_probe_drift -->-5.9% to -5.2%<!-- /value --> against that,
+  <!-- value:final_probe_drift -->−5.9% to −5.2%<!-- /value --> against that,
   even when the suite started on a machine left idle and cool. The cause
   is unconfirmed (power-management ramp-up or a firmware speed limit are
   candidates); the one-sided thermal rule does not depend on it

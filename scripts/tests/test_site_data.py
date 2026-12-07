@@ -293,7 +293,7 @@ def test_finalization_cost_is_displayed_as_a_signed_percentage():
     row = bsd.build_finalization(frame(rows))["rows"][0]
     assert row["display"] == {"cost_ratio": "+24.5%", "accelerator_cost_ratio": None}
     assert (bsd.percent(-0.0525), bsd.percent(0.0), bsd.percent(0.02, signed=False)) == (
-        "-5.2%", "0.0%", "2.0%")
+        "−5.2%", "0.0%", "2.0%")
 
 
 def init_rows(model, cell, cold, cached=None):
@@ -368,7 +368,8 @@ def test_spikes_compare_flagged_and_unflagged_attempts():
     assert row["attempts_flagged"] == 1
     assert row["p50_flagged_vs_unflagged_ratio"] == 1.02
     assert row["spike_rate"]["max"] == 0.05
-    assert row["display"] == {"spike_rate": "0.0%", "mean_shift_ratio": "0.0%"}
+    assert row["display"] == {"spike_rate": "0.0%", "mean_shift_ratio": "0.0%",
+                              "spike_rate_range": "0.0%–5.0%", "mean_shift_ratio_range": "0.0% to +20.0%"}
 
 
 def test_rounding_and_json_values():
@@ -509,7 +510,7 @@ def test_spikes_mark_the_main_configurations():
 def test_accuracy_formatting():
     assert bsd.accuracy_percent(0.5956) == "59.56%"
     assert bsd.interval_percent(0.5859, 0.6052) == "58.59–60.52%"
-    assert bsd.points(-0.0037) == "-0.37 points"
+    assert bsd.points(-0.0037) == "−0.37 points"
     assert bsd.points(0.0) == "+0.00 points"
     assert bsd.points_span([0.0013, 0.0015, 0.0014]) == "+0.13 to +0.15 points"
     assert (bsd.pvalue(0.05452), bsd.pvalue(1.0), bsd.pvalue(2e-117)) == ("0.055", "1.000", "<0.001")
@@ -536,7 +537,7 @@ def test_accuracy_deltas_are_against_the_models_cpu_fp32_row():
                      and r["normalization"] == "folded")
     assert mnv2_int8["display"] == {"top1": "59.19%", "top1_ci95": "58.22–60.15%",
                                     "top5": "81.83%", "top5_ci95": "81.06–82.57%",
-                                    "top1_delta_vs_cpu_fp32": "-0.37 points"}
+                                    "top1_delta_vs_cpu_fp32": "−0.37 points"}
     ae = [r for r in acc["rows"] if r["task"] == "anomaly_detection"]
     assert {r["display"]["events"] for r in ae} == {"2 of 4", "4 of 4"}
     assert all(r["top1_delta_vs_cpu_fp32"] is None for r in ae)
@@ -606,9 +607,9 @@ def test_external_finalization_gives_the_folded_against_external_2x2(tmp_path):
                                          "accelerator_cost_ratio": "+25.0%"}
     effect = ext["fold_effect"][0]
     # Folding speeds up the default graph (-20% accelerator), not the mode-1 graph (0%).
-    assert effect["display"] == {"default_p50": "-10.0%", "default_accelerator": "-20.0%",
+    assert effect["display"] == {"default_p50": "−10.0%", "default_accelerator": "−20.0%",
                                  "mode_1_p50": "+8.0%", "mode_1_accelerator": "0.0%"}
-    assert ext["fold_effect_ranges"]["display"]["default_accelerator"] == "-20.0%"
+    assert ext["fold_effect_ranges"]["display"]["default_accelerator"] == "−20.0%"
     findings.write_text(json.dumps({"description": "", "results": [
         external_run("resnet18", False, 2.0, 2.0)]}), encoding="utf-8")
     with pytest.raises(ValueError, match="one default and one mode-1"):
@@ -618,8 +619,8 @@ def test_external_finalization_gives_the_folded_against_external_2x2(tmp_path):
 def test_published_fold_effect_matches_the_results_write_up():
     data = json.loads((bsd.DEFAULT_OUTPUT / "finalization.json").read_text(encoding="utf-8"))
     ranges = data["external"]["fold_effect_ranges"]["display"]
-    assert ranges["default_accelerator"] == "-12.6% to -8.5%"
-    assert ranges["mode_1_accelerator"] == "-2.6% to +7.0%"
+    assert ranges["default_accelerator"] == "−12.6% to −8.5%"
+    assert ranges["mode_1_accelerator"] == "−2.6% to +7.0%"
     assert [r["model"] for r in data["external"]["rows"]] == list(bsd.IMAGE_CLASSIFICATION_MODELS)
 
 
@@ -633,9 +634,9 @@ def test_variants_display_the_folded_against_external_change():
     by = {r["cell"]: r for r in data["rows"]}
     assert by["cpu_int8"]["display"]["p50_change"] == "+2.0%"
     assert by["cpu_int8"]["display"]["accelerator_change"] is None
-    assert by["npu_int8"]["display"]["p50_change"] == "-13.3%"
+    assert by["npu_int8"]["display"]["p50_change"] == "−13.3%"
     summary = {s["cell"]: s for s in data["summaries"]}
-    assert summary["npu_int8"]["display"] == {"p50_change": "-13.3%", "p50_reduction": "13.3%"}
+    assert summary["npu_int8"]["display"] == {"p50_change": "−13.3%", "p50_reduction": "13.3%"}
     assert summary["cpu_int8"]["display"]["p50_reduction"] is None
 
 
@@ -690,7 +691,7 @@ def test_sustained_windows_and_thermal_probes_are_formatted():
                                     "drift_ratio": drift}]}
 
     out = bsd.thermal_summary({"a": manifest(-0.059), "b": manifest(-0.052)})
-    assert out["display"] == {"tolerance_ratio": "3%", "final_drift_ratio": "-5.9% to -5.2%",
+    assert out["display"] == {"tolerance_ratio": "3%", "final_drift_ratio": "−5.9% to −5.2%",
                               "final_faster": "5.2%–5.9%"}
     assert bsd.thermal_summary({"a": manifest(0.01)})["display"]["final_faster"] is None
 
@@ -705,4 +706,4 @@ def test_batch_8_accuracy_is_compared_with_batch_4_on_the_published_files():
         assert row["p_value"] == bsd.r(recorded[row["name"]]["p_value"])
     summary = data["accuracy_summary"]
     assert summary["significant_count"] == 0
-    assert summary["display"]["top1_delta"] == "-0.05 to +0.00 points"
+    assert summary["display"]["top1_delta"] == "−0.05 to +0.00 points"

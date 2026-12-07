@@ -1,5 +1,12 @@
 # benchmarks/results/published
 
+The data in this directory is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see [LICENSE](LICENSE)); the code
+that produced it is MIT. Credit it as "EdgeBench latency dataset, Mustafa Atif,
+https://github.com/mstfaatf/edgebench". The `LICENSE` file sits here, next to
+`accuracy/` and `latency/`, and not inside `latency/`, whose files
+`scripts/verify_provenance.py` checks against `provenance.json`.
+
 Published benchmark runs. Only add runs here deliberately: real measurements
 that pass `scripts/validate_results.py`, together with any latency CSV they
 reference. Never add illustrative examples or partial/experimental runs; those

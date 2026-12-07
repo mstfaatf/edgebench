@@ -45,6 +45,7 @@ import {
 } from "@/lib/data";
 import { CELL_DETAILS, MODEL_TERMS, NPU_START_LABELS, SPEEDUP_LABELS, TASK_LABELS, TASK_TERMS } from "@/lib/labels";
 import { docUrl } from "@/lib/site";
+import { RangeNote } from "@/components/RangeNote";
 
 export const dynamicParams = false;
 
@@ -250,8 +251,11 @@ function BatchSweep({
                   {cellName(meta, r.cell)}
                 </th>
                 <td className={`${TD} text-right`}>{r.batch}</td>
-                <td className={`${TD} text-right`} title={`range across repetitions: ${range(r.p50_ms)}`}>
+                <td className={`${TD} text-right`}>
                   {exact(r.p50_ms.median)}
+                  <RangeNote>
+                    {exact(r.p50_ms.min)}–{exact(r.p50_ms.max)}
+                  </RangeNote>
                 </td>
                 <td className={`${TD} text-right`}>{exact(r.per_sample_ms)}</td>
                 <td className={`${TD} text-right whitespace-nowrap`} title={exact(r.throughput_samples_per_s)}>
@@ -300,13 +304,11 @@ function BatchSweep({
 function InitValue({ value, display }: { value: InitSpread | null; display: string | null }) {
   if (!value) return <span className="text-ink-secondary">–</span>;
   return (
-    <span
-      title={`range across repetitions: ${range(value)}; single trials ${range({ ...value, min: value.trial_min, max: value.trial_max })}`}
-    >
+    <span>
       {display?.replace(/ ms$/, "") ?? millis(value.median)}
-      <span className="block text-xs text-ink-secondary">
+      <RangeNote>
         {millis(value.min)}–{millis(value.max)}
-      </span>
+      </RangeNote>
     </span>
   );
 }
@@ -483,14 +485,13 @@ function SpikeTable({
                   <span className="text-ink-secondary">no</span>
                 )}
               </td>
-              <td className={`${TD} text-right`} title={`range: ${exact(r.spike_rate.min)} to ${exact(r.spike_rate.max)}`}>
+              <td className={`${TD} text-right`}>
                 {r.display.spike_rate}
+                <RangeNote>{r.display.spike_rate_range}</RangeNote>
               </td>
-              <td
-                className={`${TD} text-right`}
-                title={`range: ${exact(r.mean_shift_ratio.min)} to ${exact(r.mean_shift_ratio.max)}`}
-              >
+              <td className={`${TD} text-right`}>
                 {r.display.mean_shift_ratio}
+                <RangeNote>{r.display.mean_shift_ratio_range}</RangeNote>
               </td>
               <td className={`${TD} text-right`}>{exact(r.p50_ms.median)}</td>
               <td className={`${TD} text-right`}>{exact(r.mean_ms.median)}</td>

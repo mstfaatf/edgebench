@@ -26,6 +26,7 @@ import {
   type VariantSide,
 } from "@/lib/data";
 import { docUrl } from "@/lib/site";
+import { RangeNote } from "@/components/RangeNote";
 
 export function generateMetadata(): Metadata {
   const meta = getMeta();
@@ -67,9 +68,16 @@ function names(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** A median with the range across repetitions on hover. */
+/** A median with the range across repetitions under it. */
 function Median({ spread }: { spread: Spread }) {
-  return <span title={`range across repetitions: ${exact(spread.min)}–${exact(spread.max)} ms`}>{exact(spread.median)}</span>;
+  return (
+    <span>
+      {exact(spread.median)}
+      <RangeNote>
+        {exact(spread.min)}–{exact(spread.max)}
+      </RangeNote>
+    </span>
+  );
 }
 
 function DocLink({ page, children }: { page: string; children: React.ReactNode }) {
@@ -294,7 +302,7 @@ function FoldingSection({ meta }: { meta: MetaData }) {
       </div>
       <p className="text-xs text-ink-secondary">
         Change = folded against external (negative: folded is faster). Accelerator time is measured on the NPU only.
-        Hover a p50 value for its range across repetitions. Top-1 on {images ? `${images.display} of ${images.name}` : "the test images"}.
+        The range across repetitions is shown under each p50 value. Top-1 on {images ? `${images.display} of ${images.name}` : "the test images"}.
       </p>
     </Section>
   );
@@ -397,7 +405,7 @@ function FinalizationSection({ meta }: { meta: MetaData }) {
         </table>
       </div>
       <p className="text-xs text-ink-secondary">
-        Published folded files, median of {meta.repetitions} repetitions (hover a p50 value for the range). Cost = mode 1
+        Published folded files, median of {meta.repetitions} repetitions (the range is shown under each p50 value). Cost = mode 1
         against the default. The published measurements include no <Term id="session">session</Term> startup times with mode 1, so whether it
         prepares faster on this device is not measured here.
       </p>

@@ -21,6 +21,7 @@ import {
   type Model,
 } from "@/lib/data";
 import { MODEL_TERMS, SPEEDUP_LABELS } from "@/lib/labels";
+import { RangeNote } from "@/components/RangeNote";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -43,8 +44,8 @@ function Summary({ headline, meta }: { headline: HeadlineData; meta: MetaData })
   const others = headlineModels(headline).filter((m) => !image?.models.includes(m));
   return (
     <PlainEnglish>
-      This site measures how fast a laptop runs machine-learning <Term id="model">models</Term> on its{" "}
-      <Term id="cpu">CPU</Term> and on its <Term id="npu">NPU</Term>, a separate processor built for neural-network
+      This site measures how fast a laptop does machine-learning <Term id="inference">inference</Term>, running trained{" "}
+      <Term id="model">models</Term>, on its <Term id="cpu">CPU</Term> and on its <Term id="npu">NPU</Term>, a separate processor built for neural-network
       arithmetic.{" "}
       {image && (
         <>
@@ -141,12 +142,13 @@ function LatencyTable({ headline, meta }: { headline: HeadlineData; meta: MetaDa
                 {CELLS.map((cell) => {
                   const p50 = headlineRow(headline, model, cell)?.p50_ms;
                   return (
-                    <td
-                      key={cell}
-                      className="px-3 py-2 text-right"
-                      title={p50 ? `range across repetitions: ${exact(p50.min)} to ${exact(p50.max)} ms` : undefined}
-                    >
+                    <td key={cell} className="px-3 py-2 text-right">
                       {exact(p50?.median ?? null)}
+                      {p50 && (
+                        <RangeNote>
+                          {exact(p50.min)}–{exact(p50.max)}
+                        </RangeNote>
+                      )}
                     </td>
                   );
                 })}
@@ -199,8 +201,8 @@ function Takeaways({ headline, meta }: { headline: HeadlineData; meta: MetaData 
         {ranges.npu_fp16_vs_cpu_fp32.display} faster than CPU FP32.</>}
       </li>
       <li>
-        All numbers come from one device and are the median of {meta.repetitions} repetitions; hover a table cell for
-        the range across repetitions.
+        All numbers come from one device and are the median of {meta.repetitions} repetitions; the range across
+        repetitions is shown under each p50 value in the table.
       </li>
     </ul>
   );

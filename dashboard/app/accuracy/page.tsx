@@ -84,7 +84,7 @@ function comparisonText(c: AccuracyComparison, accuracy: AccuracyData, meta: Met
   const norm = c.normalization ? `, ${NORMALIZATION_LABELS[c.normalization]}` : "";
   const text = `${modelName(meta, c.model)}, ${COMPARISON_LABELS[c.comparison]}${norm}: ${c.display.top1_delta}, ${c.display.verdict}`;
   const folded = c.normalization === "external" ? accuracyComparison(accuracy, c.model, c.comparison, "folded") : undefined;
-  return folded ? `${text} (on the folded files, which the latency results use: ${folded.display.top1_delta}, ${folded.display.verdict})` : text;
+  return folded ? `${text}; on the folded files, which the latency results use: ${folded.display.top1_delta}, ${folded.display.verdict}` : text;
 }
 
 function Takeaways({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaData }) {
@@ -165,8 +165,8 @@ function Scatter({ points, meta, accuracy }: { points: AccuracyVsSpeedData; meta
       <p className="text-sm text-ink-secondary">
         Each point is one model in one configuration: its <Term id="p50">p50</Term> latency at batch 1 (on a{" "}
         <Term id="log-scale">log scale</Term>) against its top-1 accuracy. Further left is faster, higher is more
-        accurate. Hover a point for the exact values and the 95%{" "}
-        <Term id="confidence-interval">confidence interval</Term>.
+        accurate. The exact values and the 95%{" "}
+        <Term id="confidence-interval">confidence intervals</Term> are in the table below.
       </p>
       <AccuracyScatter
         models={models}
@@ -196,9 +196,12 @@ const TABLE_COLUMNS: { cell: Cell; normalization: "folded" | "external" }[] = [
 function AccuracyCell({ row }: { row: ClassificationRow | undefined }) {
   if (!row) return <span className="text-ink-secondary">–</span>;
   return (
-    <span title={`top-5 ${row.display.top5} (95% CI ${row.display.top5_ci95})`}>
+    <span>
       <span className="font-semibold">{row.display.top1}</span>
       <span className="block text-xs text-ink-secondary">{row.display.top1_ci95}</span>
+      <span className="block text-xs text-ink-secondary">
+        top-5 {row.display.top5} ({row.display.top5_ci95})
+      </span>
       <span className="block text-xs text-ink-secondary">
         {row.display.top1_delta_vs_cpu_fp32 ?? "baseline"}
       </span>
@@ -216,8 +219,8 @@ function AccuracyTable({ accuracy, meta }: { accuracy: AccuracyData; meta: MetaD
         <Term id="percentage-point">percentage points</Term>. The first four columns are the model files the latency
         results use (<Term id="folded-normalization">normalization folded</Term> into the first convolution); the
         last two are the INT8 files that expect normalized input (
-        <Term id="external-normalization">external normalization</Term>). Hover a cell for{" "}
-        <Term id="top-5">top-5</Term>.
+        <Term id="external-normalization">external normalization</Term>). Under each value are its 95% confidence interval,{" "}
+        <Term id="top-5">top-5</Term> accuracy with its interval, and the difference from CPU FP32.
       </p>
       <p className="text-sm leading-relaxed">
         All of these accuracies are measured on <Term id="imagenetv2">ImageNetV2</Term>, a test set collected to be

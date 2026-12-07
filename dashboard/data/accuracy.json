@@ -30,7 +30,7 @@
    "display": {
     "p_value": "0.777",
     "top1_agreement": "95.22%",
-    "top1_delta": "-0.05 points",
+    "top1_delta": "−0.05 points",
     "verdict": "not significant (McNemar p = 0.777)"
    },
    "images": 10000,
@@ -53,7 +53,7 @@
    "display": {
     "p_value": "0.055",
     "top1_agreement": "92.12%",
-    "top1_delta": "-0.37 points",
+    "top1_delta": "−0.37 points",
     "verdict": "not significant (McNemar p = 0.055)"
    },
    "images": 10000,
@@ -76,7 +76,7 @@
    "display": {
     "p_value": "0.042",
     "top1_agreement": "92.24%",
-    "top1_delta": "-0.38 points",
+    "top1_delta": "−0.38 points",
     "verdict": "significant (McNemar p = 0.042)"
    },
    "images": 10000,
@@ -99,7 +99,7 @@
    "display": {
     "p_value": "0.065",
     "top1_agreement": "99.68%",
-    "top1_delta": "-0.07 points",
+    "top1_delta": "−0.07 points",
     "verdict": "not significant (McNemar p = 0.065)"
    },
    "images": 10000,
@@ -122,7 +122,7 @@
    "display": {
     "p_value": "0.180",
     "top1_agreement": "99.65%",
-    "top1_delta": "-0.06 points",
+    "top1_delta": "−0.06 points",
     "verdict": "not significant (McNemar p = 0.180)"
    },
    "images": 10000,
@@ -214,7 +214,7 @@
    "display": {
     "p_value": "0.291",
     "top1_agreement": "94.66%",
-    "top1_delta": "-0.16 points",
+    "top1_delta": "−0.16 points",
     "verdict": "not significant (McNemar p = 0.291)"
    },
    "images": 10000,
@@ -237,7 +237,7 @@
    "display": {
     "p_value": "0.163",
     "top1_agreement": "95.05%",
-    "top1_delta": "-0.20 points",
+    "top1_delta": "−0.20 points",
     "verdict": "not significant (McNemar p = 0.163)"
    },
    "images": 10000,
@@ -375,7 +375,7 @@
    "display": {
     "p_value": "0.803",
     "top1_agreement": "93.95%",
-    "top1_delta": "-0.05 points",
+    "top1_delta": "−0.05 points",
     "verdict": "not significant (McNemar p = 0.803)"
    },
    "images": 10000,
@@ -398,7 +398,7 @@
    "display": {
     "p_value": "0.260",
     "top1_agreement": "94.74%",
-    "top1_delta": "-0.18 points",
+    "top1_delta": "−0.18 points",
     "verdict": "not significant (McNemar p = 0.260)"
    },
    "images": 10000,
@@ -421,7 +421,7 @@
    "display": {
     "p_value": "1.000",
     "top1_agreement": "99.80%",
-    "top1_delta": "-0.01 points",
+    "top1_delta": "−0.01 points",
     "verdict": "not significant (McNemar p = 1.000)"
    },
    "images": 10000,
@@ -551,7 +551,7 @@
    "display": {
     "top1": "59.19%",
     "top1_ci95": "58.22–60.15%",
-    "top1_delta_vs_cpu_fp32": "-0.37 points",
+    "top1_delta_vs_cpu_fp32": "−0.37 points",
     "top5": "81.83%",
     "top5_ci95": "81.06–82.57%"
    },
@@ -579,7 +579,7 @@
    "display": {
     "top1": "59.33%",
     "top1_ci95": "58.36–60.29%",
-    "top1_delta_vs_cpu_fp32": "-0.23 points",
+    "top1_delta_vs_cpu_fp32": "−0.23 points",
     "top5": "81.72%",
     "top5_ci95": "80.95–82.47%"
    },
@@ -607,7 +607,7 @@
    "display": {
     "top1": "59.49%",
     "top1_ci95": "58.52–60.45%",
-    "top1_delta_vs_cpu_fp32": "-0.07 points",
+    "top1_delta_vs_cpu_fp32": "−0.07 points",
     "top5": "81.92%",
     "top5_ci95": "81.15–82.66%"
    },
@@ -635,7 +635,7 @@
    "display": {
     "top1": "59.18%",
     "top1_ci95": "58.21–60.14%",
-    "top1_delta_vs_cpu_fp32": "-0.38 points",
+    "top1_delta_vs_cpu_fp32": "−0.38 points",
     "top5": "81.84%",
     "top5_ci95": "81.07–82.58%"
    },
@@ -663,7 +663,7 @@
    "display": {
     "top1": "59.13%",
     "top1_ci95": "58.16–60.09%",
-    "top1_delta_vs_cpu_fp32": "-0.43 points",
+    "top1_delta_vs_cpu_fp32": "−0.43 points",
     "top5": "81.80%",
     "top5_ci95": "81.03–82.54%"
    },
@@ -719,7 +719,7 @@
    "display": {
     "top1": "57.12%",
     "top1_ci95": "56.15–58.09%",
-    "top1_delta_vs_cpu_fp32": "-0.16 points",
+    "top1_delta_vs_cpu_fp32": "−0.16 points",
     "top5": "79.83%",
     "top5_ci95": "79.03–80.60%"
    },
@@ -747,7 +747,7 @@
    "display": {
     "top1": "57.27%",
     "top1_ci95": "56.30–58.24%",
-    "top1_delta_vs_cpu_fp32": "-0.01 points",
+    "top1_delta_vs_cpu_fp32": "−0.01 points",
     "top5": "79.86%",
     "top5_ci95": "79.06–80.63%"
    },
@@ -803,7 +803,7 @@
    "display": {
     "top1": "57.08%",
     "top1_ci95": "56.11–58.05%",
-    "top1_delta_vs_cpu_fp32": "-0.20 points",
+    "top1_delta_vs_cpu_fp32": "−0.20 points",
     "top5": "79.85%",
     "top5_ci95": "79.05–80.62%"
    },
@@ -831,7 +831,7 @@
    "display": {
     "top1": "57.21%",
     "top1_ci95": "56.24–58.18%",
-    "top1_delta_vs_cpu_fp32": "-0.07 points",
+    "top1_delta_vs_cpu_fp32": "−0.07 points",
     "top5": "79.81%",
     "top5_ci95": "79.01–80.59%"
    },
@@ -887,7 +887,7 @@
    "display": {
     "top1": "62.72%",
     "top1_ci95": "61.77–63.66%",
-    "top1_delta_vs_cpu_fp32": "-0.05 points",
+    "top1_delta_vs_cpu_fp32": "−0.05 points",
     "top5": "84.14%",
     "top5_ci95": "83.41–84.84%"
    },
@@ -943,7 +943,7 @@
    "display": {
     "top1": "62.76%",
     "top1_ci95": "61.81–63.70%",
-    "top1_delta_vs_cpu_fp32": "-0.01 points",
+    "top1_delta_vs_cpu_fp32": "−0.01 points",
     "top5": "84.05%",
     "top5_ci95": "83.32–84.75%"
    },
@@ -971,7 +971,7 @@
    "display": {
     "top1": "62.59%",
     "top1_ci95": "61.64–63.53%",
-    "top1_delta_vs_cpu_fp32": "-0.18 points",
+    "top1_delta_vs_cpu_fp32": "−0.18 points",
     "top5": "84.17%",
     "top5_ci95": "83.44–84.87%"
    },
@@ -999,7 +999,7 @@
    "display": {
     "top1": "62.60%",
     "top1_ci95": "61.65–63.54%",
-    "top1_delta_vs_cpu_fp32": "-0.17 points",
+    "top1_delta_vs_cpu_fp32": "−0.17 points",
     "top5": "84.12%",
     "top5_ci95": "83.39–84.82%"
    },
@@ -1149,7 +1149,7 @@
   }
  ],
  "significance_level": 0.05,
- "site_data_version": "1.1.0",
+ "site_data_version": "1.2.0",
  "source": {
   "accuracy_sha256": "a2d77db0223821a663bde1dbfc361827096384c3dd534f0b46da6942eb974ed5",
   "provenance_sha256": "89253a388eff3094bff94e6f5cb2ca238b2a8d627755ad93471420a69eb02548"
@@ -1177,7 +1177,7 @@
    "comparison": "cpu_int8_vs_cpu_fp32",
    "display": {
     "p_value": "0.055–0.803",
-    "top1_delta": "-0.37 to -0.05 points"
+    "top1_delta": "−0.37 to −0.05 points"
    },
    "models": [
     "mobilenetv2",
@@ -1195,7 +1195,7 @@
    "comparison": "npu_fp16_vs_cpu_fp32",
    "display": {
     "p_value": "0.065–1.000",
-    "top1_delta": "-0.07 to +0.00 points"
+    "top1_delta": "−0.07 to +0.00 points"
    },
    "models": [
     "mobilenetv2",
