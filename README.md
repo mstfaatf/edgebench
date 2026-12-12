@@ -177,9 +177,13 @@ example:
 .\build\arm64-release\bin\Release\edgebench.exe run --model models\mobilenetv2\mobilenetv2_fp32_b1.onnx --provider npu --npu-fp16
 ```
 
+`--htp-vtcm-mb <MB>` (NPU runs only) sets the size of the HTP's on-chip scratch
+memory through the QNN EP's `vtcm_mb` option. Without it nothing is passed and
+the EP's default applies; the published results do not use it.
+
 [docs/npu.md](docs/npu.md) explains what an NPU result contains and how to read
 it: device and bundle checks, strict mode, precision, the provider options
-(including `--htp-graph-finalization-mode`), cold, build and cached
+(including `--htp-graph-finalization-mode` and `--htp-vtcm-mb`), cold, build and cached
 initialization, the EP context cache, accelerator time against latency, and
 why INT8 image models at batch 8 compute something different from batch 1.
 

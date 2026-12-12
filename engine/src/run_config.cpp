@@ -83,6 +83,8 @@ std::vector<ConfigError> validate(const RunConfig& c) {
             add("htp-performance-mode", only_npu);
         if (c.htp_graph_finalization_mode)
             add("htp-graph-finalization-mode", only_npu);
+        if (c.htp_vtcm_mb)
+            add("htp-vtcm-mb", only_npu);
         if (c.ep_cache != EpCacheMode::off)
             add("ep-cache", only_npu + " (the CPU provider has no EP context cache)");
         if (c.init_breakdown)
@@ -109,6 +111,9 @@ std::vector<ConfigError> validate(const RunConfig& c) {
             "unsupported mode '" + *c.htp_graph_finalization_mode +
                 "'; supported modes: " + htp_graph_finalization_modes_list());
     }
+
+    if (c.htp_vtcm_mb)
+        range("htp-vtcm-mb", *c.htp_vtcm_mb, 1, kMaxHtpVtcmMb);
 
     if (c.suite) {
         const auto hex64 = [](const std::string& v) {

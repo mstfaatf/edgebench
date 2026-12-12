@@ -53,6 +53,7 @@ one inference without measuring or writing anything.
 | `--no-strict` | off | NPU only: allow nodes the NPU cannot run to fall back to the CPU (recorded as `config.strict_mode` false, with `strict_mode_off` and `cpu_fallback_nodes` warnings). By default such a session is refused (exit 5) |
 | `--npu-fp16` | off | NPU only: run an FP32 model with FP16 compute (`enable_htp_fp16_precision` = `1`). Required for FP32 models, a usage error for INT8 models |
 | `--htp-performance-mode MODE` | `burst` | NPU only: the QNN EP's `htp_performance_mode`: `burst`, `balanced`, `default`, `high_performance`, `high_power_saver`, `low_balanced`, `low_power_saver`, `power_saver`, `extreme_power_saver`, `sustained_high_performance` |
+| `--htp-vtcm-mb MB` | not passed | NPU only: the QNN EP's `vtcm_mb` option, the size in MB of the HTP's on-chip scratch memory (VTCM), an integer from 1 to 64. Passed and recorded (in `config.ep_options`) only when given; without it nothing is passed and the run is exactly as before. The upper limit is a sanity bound: the device's size cannot be read before a session exists, and the EP refuses a larger value when it creates the session (on this machine's HTP v73 with 8 MB, 9 and above fail with `EP_FAIL` "Failed to initialize qnn_model_wrapper"). The published results do not use it. See [npu.md](npu.md#provider-options) |
 | `--htp-graph-finalization-mode MODE` | not passed | NPU only: the QNN EP's `htp_graph_finalization_optimization_mode`, the values it documents: `0` (EP default), `1` (faster preparation, less optimized graph), `2` (longer preparation, more optimized graph), `3` (longest preparation). Passed and recorded only when given; without it the EP's default applies. See [npu.md](npu.md#provider-options) |
 | `--ep-cache MODE` | `off` | NPU only: EP context cache. `off`: every session is compiled from the model. `build`: delete this key's cache entry, build it once before the trials, create every timed session from it. `use`: create the timed sessions from the entry whose key matches; build it first if there is none. See [EP context cache and initialization](#ep-context-cache-and-initialization) |
 | `--ep-cache-dir PATH` | `%LOCALAPPDATA%\EdgeBench\qnn-context` | NPU only: the cache directory (created if missing; must be writable, exit 6 otherwise), one subdirectory per cache key. Only with `--ep-cache build`/`use` or `--init-breakdown` |
@@ -86,6 +87,7 @@ other QNN EP option stays at the EP's default:
 | `config.ep_options` | `htp_performance_mode` | `--htp-performance-mode` (default `burst`) |
 | `config.ep_options` | `enable_htp_fp16_precision` | `1`, only with `--npu-fp16` |
 | `config.ep_options` | `htp_graph_finalization_optimization_mode` | `--htp-graph-finalization-mode`, only when given |
+| `config.ep_options` | `vtcm_mb` | `--htp-vtcm-mb`, only when given |
 | `config.session_config` | `session.disable_cpu_ep_fallback` | `1` (strict mode), `0` with `--no-strict` |
 | `config.session_config` | `ep.context_enable` | `0`: the session writes no EP context |
 | `config.session_config` | `ep.context_embed_mode` | `0`, only with `--ep-cache build`/`use` or `--init-breakdown` (see below) |
@@ -960,7 +962,7 @@ to fail internally and that a test cannot provoke.
 | ONNX Runtime loads the model but its metadata cannot be decoded | `invalid_onnx` | 1 | yes, `model_load` | not triggerable |
 | The placement session fails | as reported by ONNX Runtime | 3 | yes, `session_creation`, all trials kept | `FailurePaths.PlacementFailureFailsTheRun` |
 | The placement session logs no placement | `placement_unavailable` | 1 | yes, `session_creation` | not triggerable |
-| `--npu-fp16`, `--no-strict`, `--htp-performance-mode` or `--htp-graph-finalization-mode` without `--provider npu`; unknown `--htp-performance-mode`; `--htp-graph-finalization-mode` other than `0` to `3` | `usage_error` | 2 | no | `NpuCli.NpuOptionsWithTheCpuProviderAreUsageErrors`, `NpuCli.UnknownPerformanceModeIsAUsageError`, `NpuCli.GraphFinalizationModeIsParsedAndValidated` |
+| `--npu-fp16`, `--no-strict`, `--htp-performance-mode`, `--htp-graph-finalization-mode` or `--htp-vtcm-mb` without `--provider npu`; unknown `--htp-performance-mode`; `--htp-graph-finalization-mode` other than `0` to `3` | `usage_error` | 2 | no | `NpuCli.NpuOptionsWithTheCpuProviderAreUsageErrors`, `NpuCli.UnknownPerformanceModeIsAUsageError`, `NpuCli.GraphFinalizationModeIsParsedAndValidated`, `NpuCli.VtcmSizeIsParsedAndValidated` |
 | NPU: FP32 model without `--npu-fp16` | `npu_fp32_needs_fp16` | 2 | no | `Cli.RunNpuPrecisionRulesAreUsageErrors`, `ComputePrecision.Fp32WithoutTheFlagIsRefused` |
 | NPU: `--npu-fp16` with an INT8 model | `npu_fp16_needs_fp32_model` | 2 | no | `ComputePrecision.TheFlagOnAnInt8ModelIsAUsageError` |
 | NPU: other stored precision (FP16, mixed, dynamic or QOperator quantization) | `npu_precision_unsupported` | 2 | no | `ComputePrecision.OtherStoredPrecisionsAreNotSupported` |

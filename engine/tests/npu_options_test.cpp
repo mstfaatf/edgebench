@@ -118,6 +118,48 @@ TEST(QnnEpOptions, FinalizationModeOnlyWhenGiven) {
     EXPECT_EQ(options.at("htp_graph_finalization_optimization_mode"), "1");
 }
 
+TEST(QnnEpOptions, VtcmSizeOnlyWhenGiven) {
+    eb::RunConfig c = npu_config();
+    const auto defaults = eb::qnn_ep_options(c, LR"(C:\bundle\QnnHtp.dll)");
+    EXPECT_FALSE(defaults.contains("vtcm_mb"));
+    EXPECT_EQ(defaults.size(), 2u);
+    c.htp_vtcm_mb = 4;
+    const auto options = eb::qnn_ep_options(c, LR"(C:\bundle\QnnHtp.dll)");
+    EXPECT_EQ(options.size(), 3u);
+    EXPECT_EQ(options.at("vtcm_mb"), "4");
+    // The value reaches the compile-relevant set, so batch equivalence is not
+    // assumed for it.
+    EXPECT_EQ(eb::compile_relevant_ep_options(options),
+              (std::map<std::string, std::string>{{"vtcm_mb", "4"}}));
+}
+
+TEST(NpuCli, VtcmSizeIsParsedAndValidated) {
+    const eb::test::TempModel model("m.onnx");
+    for (const char* mb : {"1", "2", "8", "64"}) {
+        const eb::ParseResult r = parse({"--provider", "npu", "--htp-vtcm-mb", mb}, model);
+        ASSERT_FALSE(r.exit) << mb << ": " << r.err;
+        ASSERT_TRUE(r.run.htp_vtcm_mb) << mb;
+        EXPECT_EQ(*r.run.htp_vtcm_mb, std::stoi(mb));
+    }
+    EXPECT_FALSE(parse({"--provider", "npu"}, model).run.htp_vtcm_mb);
+    for (const char* bad : {"0", "-1", "65", "abc", "2.5", ""}) {
+        const eb::ParseResult r = parse({"--provider", "npu", "--htp-vtcm-mb", bad}, model);
+        ASSERT_TRUE(r.exit) << bad;
+        EXPECT_EQ(*r.exit, ExitCode::usage_error);
+    }
+    const eb::ParseResult cpu = parse({"--provider", "cpu", "--htp-vtcm-mb", "4"}, model);
+    ASSERT_TRUE(cpu.exit);
+    EXPECT_EQ(*cpu.exit, ExitCode::usage_error);
+    EXPECT_TRUE(contains(cpu.err, "is only allowed with --provider npu")) << cpu.err;
+    // validate() applies the same range to a programmatically built config.
+    eb::RunConfig c = npu_config();
+    c.htp_vtcm_mb = 0;
+    const std::vector<eb::ConfigError> errors = eb::validate(c);
+    EXPECT_TRUE(std::any_of(errors.begin(), errors.end(), [](const eb::ConfigError& e) {
+        return e.field == "htp-vtcm-mb" && contains(e.message, "between 1 and 64");
+    }));
+}
+
 TEST(QnnEpOptions, CompileRelevantOptionsLeaveOutTheOutputNeutralOnes) {
     // Backend path, performance mode and the FP16 flag (part of the compute
     // precision) are not compile-relevant; the defaults give an empty set.

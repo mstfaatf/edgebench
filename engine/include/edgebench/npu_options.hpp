@@ -46,6 +46,15 @@ inline constexpr std::array<std::string_view, 4> kHtpGraphFinalizationModes = {"
 
 bool is_htp_graph_finalization_mode(std::string_view mode);
 
+/// The QNN EP provider option --htp-vtcm-mb sets: the VTCM (the HTP's on-chip
+/// scratch memory) size in MB. Without the flag the option is not passed. The
+/// value is an integer from 1 to kMaxHtpVtcmMb. The bound is a sanity limit, not
+/// the device's size: the size cannot be queried before a session exists, and
+/// the EP refuses a value above the device's (8 MB on HTP v73) when it creates
+/// the session.
+inline constexpr std::string_view kHtpVtcmOption = "vtcm_mb";
+inline constexpr int kMaxHtpVtcmMb = 64;
+
 /// Comma-separated list of kHtpGraphFinalizationModes.
 std::string htp_graph_finalization_modes_list();
 
@@ -60,7 +69,8 @@ std::string effective_htp_performance_mode(const RunConfig& config);
 /// QNN EP provider options for `config`: backend_path (absolute path of the HTP
 /// backend, never a bare name), htp_performance_mode, and
 /// enable_htp_fp16_precision = 1 only with --npu-fp16, and
-/// htp_graph_finalization_optimization_mode only with --htp-graph-finalization-mode.
+/// htp_graph_finalization_optimization_mode only with --htp-graph-finalization-mode,
+/// and vtcm_mb only with --htp-vtcm-mb.
 std::map<std::string, std::string> qnn_ep_options(const RunConfig& config,
                                                   const std::filesystem::path& backend_path);
 

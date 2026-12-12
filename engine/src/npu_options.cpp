@@ -62,6 +62,8 @@ std::map<std::string, std::string> qnn_ep_options(const RunConfig& config,
         options["enable_htp_fp16_precision"] = "1";
     if (config.htp_graph_finalization_mode)
         options[std::string(kHtpGraphFinalizationOption)] = *config.htp_graph_finalization_mode;
+    if (config.htp_vtcm_mb)
+        options[std::string(kHtpVtcmOption)] = std::to_string(*config.htp_vtcm_mb);
     return options;
 }
 

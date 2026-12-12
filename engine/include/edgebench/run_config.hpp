@@ -99,6 +99,8 @@ struct RunConfig {
     /// --htp-graph-finalization-mode (htp_graph_finalization_optimization_mode);
     /// unset: not passed, the EP's default applies.
     std::optional<std::string> htp_graph_finalization_mode;
+    /// --htp-vtcm-mb (vtcm_mb), in MB; unset: not passed, the EP's default applies.
+    std::optional<int> htp_vtcm_mb;
     EpCacheMode ep_cache = EpCacheMode::off;
     /// --ep-cache-dir; default: default_ep_cache_dir() (%LOCALAPPDATA%\EdgeBench\qnn-context).
     std::optional<std::filesystem::path> ep_cache_dir;

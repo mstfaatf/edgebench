@@ -61,6 +61,7 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
     std::string model, provider = "cpu", binding = "iobinding", input = "random", graph = "all";
     std::string label, name, format = "summary", output_dir = defaults.output_dir.string();
     std::string htp_mode(kDefaultHtpPerformanceMode), finalization_mode;
+    int vtcm_mb = 0;
     std::string ep_cache = "off", ep_cache_dir, priority = "normal";
     int profile_iterations = kDefaultProfileIterations;
     bool no_strict = false;
@@ -167,6 +168,12 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
             ->type_name("MODE")
             ->check(choice([](std::string_view v) { return is_htp_graph_finalization_mode(v); },
                            htp_graph_finalization_modes_list(), "HTP graph finalization mode"));
+    CLI::Option* vtcm_opt =
+        run->add_option("--htp-vtcm-mb", vtcm_mb,
+                        "NPU: QNN HTP VTCM size in MB (vtcm_mb), 1 to 64, passed only when given "
+                        "[default: not passed, the EP's default]; the EP refuses a size above "
+                        "the device's")
+            ->type_name("MB");
     run->add_option("--ep-cache", ep_cache,
                     "NPU: EP context cache. off: compile every session from the model; build: "
                     "rebuild the cache once, then create every timed session from it; use: create "
@@ -330,6 +337,8 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
             cfg.htp_performance_mode = htp_mode;
         if (finalization_opt->count() > 0)
             cfg.htp_graph_finalization_mode = finalization_mode;
+        if (vtcm_opt->count() > 0)
+            cfg.htp_vtcm_mb = vtcm_mb;
         cfg.ep_cache = *parse_ep_cache_mode(ep_cache);
         if (cache_dir_opt->count() > 0)
             cfg.ep_cache_dir =

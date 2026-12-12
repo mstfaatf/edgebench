@@ -91,6 +91,7 @@ result says with `runtime.qnn.unlisted_ep_options` `ep_default`:
 | `htp_performance_mode` | `burst` | `--htp-performance-mode` |
 | `enable_htp_fp16_precision` | `1` | `--npu-fp16` only |
 | `htp_graph_finalization_optimization_mode` | `0`, `1`, `2` or `3` | `--htp-graph-finalization-mode` only |
+| `vtcm_mb` | an integer from 1 to 64 | `--htp-vtcm-mb` only |
 
 **Graph finalization.** `--htp-graph-finalization-mode` sets how much the HTP
 backend optimizes the graph when it finalizes it, with the values the QNN EP
@@ -103,6 +104,19 @@ and decides which batch-equivalence facts apply to the run (below). Mode 1 is
 what makes the INT8 image models compute the same outputs at batch 8 as at
 batch 1, at a latency cost ([Batch size and INT8 outputs](#options)); it is an
 option for experiments, not the default.
+
+**VTCM size.** `--htp-vtcm-mb` sets the size, in MB, of the HTP's on-chip
+scratch memory (VTCM) that the backend may use. Without the option nothing is
+passed and the backend's default applies, which is what every published result
+measures; the published results do not use this option. It only affects NPU
+runs (with `--provider cpu` it is a usage error). The accepted range is 1 to 64
+as a sanity bound: the device's size cannot be read before a session exists, so
+a value above it is refused by the EP when it creates the session. On the HTP
+v73 of the Snapdragon X Plus (8 MB), values from 1 to 8 created sessions and 9
+and above failed with `EP_FAIL` ("Failed to initialize qnn_model_wrapper").
+The value is recorded in `config.ep_options`, is part of the EP context cache
+key, and, like any compile-relevant option, means the batch-equivalence facts
+measured without it are not assumed to apply.
 
 ## Initialization
 
@@ -176,7 +190,7 @@ device's, and without the `vtcm_mb` option it stores 0. Compiling with the
 device's VTCM size makes the verdict optimal with bit-identical outputs and the
 same initialization and latency, but nothing reports the device's VTCM size
 before a context exists, and a value larger than the device's makes the context
-unusable, so edgebench does not set it. The note does not affect the results:
+unusable, so edgebench does not set it unless asked (`--htp-vtcm-mb`). The note does not affect the results:
 the context's outputs are verified equal to a compiled session's. The
 compatibility info and verdict are in `config.ep_context_cache.compatibility`
 ([cli.md](cli.md#ep-context-cache-and-initialization)).
