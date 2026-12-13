@@ -27,6 +27,16 @@ bool is_htp_graph_finalization_mode(std::string_view mode) {
                      mode) != kHtpGraphFinalizationModes.end();
 }
 
+Error with_vtcm_failure_hint(Error error, const RunConfig& config) {
+    if (!config.htp_vtcm_mb || error.kind != "session_creation_failed")
+        return error;
+    error.message += " NPU session creation failed with --htp-vtcm-mb " +
+                     std::to_string(*config.htp_vtcm_mb) +
+                     "; the value may exceed this device's VTCM size (8 MB on HTP v73 Snapdragon "
+                     "X). Try a smaller value or omit the flag.";
+    return error;
+}
+
 std::string htp_graph_finalization_modes_list() {
     std::string out;
     for (std::string_view mode : kHtpGraphFinalizationModes) {

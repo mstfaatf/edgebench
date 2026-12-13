@@ -55,6 +55,13 @@ bool is_htp_graph_finalization_mode(std::string_view mode);
 inline constexpr std::string_view kHtpVtcmOption = "vtcm_mb";
 inline constexpr int kMaxHtpVtcmMb = 64;
 
+/// For a session creation that failed with --htp-vtcm-mb set: `error` with a hint
+/// appended to its message (the original text is kept) that the value may exceed
+/// the device's VTCM size. Errors that are not plain session creation failures
+/// (backend not loadable, strict refusal, ...) and runs without --htp-vtcm-mb
+/// are returned unchanged.
+Error with_vtcm_failure_hint(Error error, const RunConfig& config);
+
 /// Comma-separated list of kHtpGraphFinalizationModes.
 std::string htp_graph_finalization_modes_list();
 

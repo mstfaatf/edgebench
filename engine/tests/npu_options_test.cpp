@@ -596,6 +596,28 @@ TEST(QnnSessionFailure, OnlyStrictModeFailuresAreRefusals) {
     EXPECT_EQ(other.exit_code, ExitCode::ort_runtime_error);
 }
 
+TEST(QnnSessionFailure, VtcmHintIsAddedOnlyWithTheFlagAndKeepsTheEpText) {
+    const std::string ep_text = "Failed to initialize qnn_model_wrapper";
+    const eb::Error failed = eb::ort_error("session_creation_failed", "creating the session",
+                                           ORT_EP_FAIL, ep_text);
+    eb::RunConfig with;
+    with.htp_vtcm_mb = 16;
+    const eb::Error hinted = eb::with_vtcm_failure_hint(failed, with);
+    EXPECT_TRUE(contains(hinted.message, ep_text)) << hinted.message;
+    EXPECT_TRUE(contains(hinted.message, "--htp-vtcm-mb 16")) << hinted.message;
+    EXPECT_TRUE(contains(hinted.message, "8 MB on HTP v73")) << hinted.message;
+    EXPECT_TRUE(contains(hinted.message, "Try a smaller value or omit the flag"));
+    EXPECT_EQ(hinted.exit_code, failed.exit_code);
+    EXPECT_EQ(hinted.kind, failed.kind);
+
+    // Without the flag nothing changes.
+    EXPECT_EQ(eb::with_vtcm_failure_hint(failed, eb::RunConfig{}).message, failed.message);
+    // Other failures (strict refusal, backend not loadable) are not touched.
+    const eb::Error refusal =
+        eb::classify_qnn_session_failure(ort_fail(kStrictRefusal), true, {});
+    EXPECT_EQ(eb::with_vtcm_failure_hint(refusal, with).message, refusal.message);
+}
+
 TEST(QnnSessionFailure, BackendLoadFailureIsExit4EvenThoughOrtReportsARefusal) {
     // Logged by the QNN EP when QnnHtp.dll cannot be loaded: it then claims no node,
     // and ONNX Runtime reports the strict refusal for the whole graph.

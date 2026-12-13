@@ -121,7 +121,8 @@ std::optional<std::string> backend_build_id(Runtime& runtime, Ort::ConstEpDevice
 Error classify(Error e, const RunConfig& config, const std::vector<std::string>& logged) {
     if (e.exit_code != ExitCode::ort_runtime_error || !e.ort_error_code)
         return e;  // not an ONNX Runtime error, e.g. a model with dynamic shapes
-    return classify_qnn_session_failure(std::move(e), config.strict, logged);
+    return with_vtcm_failure_hint(classify_qnn_session_failure(std::move(e), config.strict, logged),
+                                  config);
 }
 
 }  // namespace
