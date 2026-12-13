@@ -264,6 +264,9 @@ export default function DownloadsPage() {
           the datasets. They are not stored in the repository and are not offered on this site. Each has its own terms, which are
           listed in <SourceFile file="thirdPartyNotices" />; read them before you download or reuse any of them.
         </p>
+        <p className="leading-relaxed">
+          To report a problem, send results from your own device or change the code, see <SourceFile file="contributing" />.
+        </p>
       </Section>
     </div>
   );

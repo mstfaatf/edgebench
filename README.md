@@ -270,6 +270,12 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 | `ml/` | Model training/export pipelines (planned) |
 | `docs/` | Documentation |
 
+## Contributing
+
+Bug reports, tests, documentation, new models and results from other Snapdragon devices
+are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the scope, how to run the
+checks, how to add a model or an execution provider and how to share results.
+
 ## License
 
 EdgeBench's code is released under the [MIT License](LICENSE). The published

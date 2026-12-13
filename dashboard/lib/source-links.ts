@@ -94,6 +94,7 @@ export const SOURCE_FILES = {
   compareWithPublished: "scripts/compare_with_published.py",
   verifyProvenance: "scripts/verify_provenance.py",
   requirementsCi: "requirements-ci.txt",
+  contributing: "CONTRIBUTING.md",
   license: "LICENSE",
   dataLicense: "benchmarks/results/published/LICENSE",
   thirdPartyNotices: "THIRD_PARTY_NOTICES.md",
