@@ -46,6 +46,13 @@ profiling sessions exist: any such module outside the bundle directory stops the
 run with `module_outside_bundle` (exit 4). Each check is recorded with its stage
 in `execution.verification_details.module_checks`.
 
+The bundle also holds the HTP skel libraries (`libQnnHtpV68Skel.so`, `libQnnHtpV73Skel.so`,
+`libQnnHtpV81Skel.so`) and the catalog files (`libqnnhtpv73.cat`, `libqnnhtpv81.cat`).
+They are loaded on the NPU side, not into the edgebench process, so they never show up
+in the host module lists that the checks above read. They are pinned and checked by
+`edgebench doctor` like the DLLs, because a bundle without them makes the backend fall
+back to the driver store copies and every NPU run then stops with `module_outside_bundle`.
+
 ## Strict mode
 
 By default an NPU session is strict: `session.disable_cpu_ep_fallback` is `1`,

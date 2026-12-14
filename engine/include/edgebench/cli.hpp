@@ -20,6 +20,7 @@ struct DoctorOptions {
     std::optional<std::filesystem::path> ep_cache_dir;  // --ep-cache-dir
     bool prune_cache = false;                           // --prune-cache
     bool quick = false;                                 // --quick
+    bool require_npu = false;                           // --require-npu
 };
 
 struct SuiteOptions {

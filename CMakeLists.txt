@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(edgebench
-  VERSION 0.1.0
+  VERSION 1.0.0
   DESCRIPTION "CPU vs NPU inference benchmarking for Windows on Snapdragon"
   HOMEPAGE_URL "https://github.com/mstfaatf/edgebench"
   LANGUAGES CXX)

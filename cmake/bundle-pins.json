@@ -36,7 +36,12 @@
         {"name": "QnnHtpV68Stub.dll", "size_bytes": 582352, "sha256": "099514e391dfc7d2e876b2f585aa29db4769e1e4bcf1bab28f453500a62262f7"},
         {"name": "QnnHtpV73Stub.dll", "size_bytes": 600272, "sha256": "54bfe8c94ba4ece08decaad64d2099ef95e08f79c36d2ea4341eaf5b6c1cc04f"},
         {"name": "QnnHtpV81Stub.dll", "size_bytes": 600784, "sha256": "a739cab9fe8af0c85138367812eb55d50ca6726bcedc16ee1d8dd28d68f32d51"},
-        {"name": "QnnSystem.dll", "size_bytes": 3714768, "sha256": "cba68638b80ded912a58425dd00bbb9c60b57fe84ec2395a5aaf47b1745794f1"}
+        {"name": "QnnSystem.dll", "size_bytes": 3714768, "sha256": "cba68638b80ded912a58425dd00bbb9c60b57fe84ec2395a5aaf47b1745794f1"},
+        {"name": "libQnnHtpV68Skel.so", "size_bytes": 13385308, "sha256": "63d756cb824cecf85241913079a925a69b1398da43c432d9370cb0e148503cca"},
+        {"name": "libQnnHtpV73Skel.so", "size_bytes": 13432016, "sha256": "e62cfd3e822b8a4ac06350f419912180ac4a3f2d3538e09e62874dfcedb92c44"},
+        {"name": "libQnnHtpV81Skel.so", "size_bytes": 14628604, "sha256": "7e7f3400b302d023e406b6f2581950ce4e6c456a0f460167fb3cae3c232c6610"},
+        {"name": "libqnnhtpv73.cat", "size_bytes": 12212, "sha256": "e6ad154bd9be415bf6a19aa20da705c50138d72159ffb83978031cefd8f53dee"},
+        {"name": "libqnnhtpv81.cat", "size_bytes": 12216, "sha256": "c1650c2170c71d6a9717fbef82e1bf1c4e5e7923e361ec4b9c35acd973a80717"}
       ],
       "x64": []
     }

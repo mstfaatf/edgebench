@@ -127,6 +127,48 @@ TEST(DoctorQnnBundle, FilesAndRegistration) {
     EXPECT_EQ(c.exit_code, ExitCode::ort_load_failure);
 }
 
+TEST(DoctorQnnBundle, FilesThatWereNeverInstalledWarnUnlessTheNpuIsRequired) {
+    const auto p = pins({"onnxruntime_providers_qnn.dll", "QnnHtp.dll", "QnnSystem.dll"});
+    std::vector<eb::BundleFile> none = matching(p);
+    for (eb::BundleFile& f : none)
+        f.present = false;
+    EXPECT_TRUE(eb::qnn_files_not_installed(none, p));
+    EXPECT_FALSE(eb::qnn_files_not_installed(matching(p), p));
+    EXPECT_FALSE(eb::qnn_files_not_installed({}, {}));  // a build without QNN pins
+
+    // Default: a warning that names get_qnn.ps1; the report's exit code stays 0.
+    eb::DoctorCheck c = eb::check_qnn_bundle(none, p, {});
+    EXPECT_EQ(c.status, CheckStatus::warn);
+    EXPECT_EQ(c.code, "qnn_not_installed");
+    EXPECT_NE(c.summary.find("NPU not installed"), std::string::npos) << c.summary;
+    EXPECT_NE(c.hint.find("get_qnn.ps1"), std::string::npos) << c.hint;
+    EXPECT_EQ(eb::overall_exit_code({c}), ExitCode::success);
+
+    // --require-npu: today's exit code 4.
+    c = eb::check_qnn_bundle(none, p, {}, true);
+    EXPECT_EQ(c.status, CheckStatus::fail);
+    EXPECT_EQ(c.code, "qnn_not_installed");
+    EXPECT_EQ(c.exit_code, ExitCode::ort_load_failure);
+    EXPECT_EQ(eb::overall_exit_code({c}), ExitCode::ort_load_failure);
+
+    // A partly installed bundle is damaged, not "not installed": a failure either way.
+    std::vector<eb::BundleFile> partial = matching(p);
+    partial[1].present = false;
+    for (const bool require : {false, true}) {
+        c = eb::check_qnn_bundle(partial, p, {true, std::nullopt}, require);
+        EXPECT_EQ(c.status, CheckStatus::fail);
+        EXPECT_EQ(c.code, "qnn_bundle_mismatch");
+    }
+}
+
+TEST(VcRuntime, AdviceNamesTheMissingFilesAndTheInstaller) {
+    EXPECT_EQ(eb::vc_runtime_advice({}), "");
+    const std::string advice = eb::vc_runtime_advice({"MSVCP140_1.dll", "VCRUNTIME140.dll"});
+    EXPECT_NE(advice.find("MSVCP140_1.dll, VCRUNTIME140.dll"), std::string::npos) << advice;
+    EXPECT_NE(advice.find("Microsoft Visual C++ Redistributable (ARM64)"), std::string::npos);
+    EXPECT_NE(advice.find("https://aka.ms/vs/17/release/vc_redist.arm64.exe"), std::string::npos);
+}
+
 TEST(DoctorBackendVersions, AgreementAndDisagreement) {
     eb::BackendVersionFacts f;
     f.backend_build = "v2.52.0.261104115025";
@@ -172,6 +214,27 @@ TEST(DoctorDevices, NpuSelectionOutcomes) {
     eb::DoctorCheck c = eb::check_devices(f);
     EXPECT_EQ(c.status, CheckStatus::warn);
     EXPECT_EQ(c.code, "no_qnn_ep_devices");
+    EXPECT_EQ(c.exit_code, ExitCode::success);  // a warning does not set an exit code
+
+    // --require-npu: the same runner is a failure with exit code 4.
+    c = eb::check_devices(f, true);
+    EXPECT_EQ(c.status, CheckStatus::fail);
+    EXPECT_EQ(c.code, "no_qnn_ep_devices");
+    EXPECT_EQ(c.exit_code, ExitCode::ort_load_failure);
+
+    // GPU-only QNN devices: no NPU either.
+    f.devices = std::vector<eb::EpDeviceInfo>{cpu, device("QNNExecutionProvider", "GPU", 0x4D4F4351)};
+    f.selection = eb::select_qnn_npu(*f.devices);
+    EXPECT_EQ(eb::check_devices(f).status, CheckStatus::warn);
+    c = eb::check_devices(f, true);
+    EXPECT_EQ(c.status, CheckStatus::fail);
+    EXPECT_EQ(c.code, "no_npu_device");
+    EXPECT_EQ(c.exit_code, ExitCode::ort_load_failure);
+
+    // With an NPU --require-npu changes nothing.
+    f.devices = std::vector<eb::EpDeviceInfo>{cpu, npu};
+    f.selection = eb::select_qnn_npu(*f.devices);
+    EXPECT_EQ(eb::check_devices(f, true).status, CheckStatus::pass);
 
     f.devices = std::vector<eb::EpDeviceInfo>{cpu, npu, npu};
     f.selection = eb::select_qnn_npu(*f.devices);
@@ -183,6 +246,7 @@ TEST(DoctorDevices, NpuSelectionOutcomes) {
     eb::DeviceFacts x64;  // CPU-only build
     x64.devices = std::vector<eb::EpDeviceInfo>{cpu};
     EXPECT_EQ(eb::check_devices(x64).status, CheckStatus::pass);
+    EXPECT_EQ(eb::check_devices(x64, true).status, CheckStatus::fail);  // --require-npu
 
     eb::DeviceFacts broken;
     broken.enumeration_error = error(ExitCode::ort_runtime_error, "ep_enumeration_failed");

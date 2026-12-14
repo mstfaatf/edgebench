@@ -34,6 +34,13 @@ TEST(OrtLoader, LoadsTheBundledLibrary) {
         eb::is_same_path(eb::loaded_module_path(L"onnxruntime.dll").native(), r.dll_path.native()));
 }
 
+TEST(OrtLoader, VcRuntimeFilesOnnxRuntimeNeedsArePresent) {
+    // This process imports the same runtime, so on any machine that runs the tests
+    // nothing is missing; a missing file would be named by the loader's message.
+    EXPECT_TRUE(eb::missing_vc_runtime_files(fs::path()).empty());
+    EXPECT_TRUE(eb::missing_vc_runtime_files(fs::temp_directory_path()).empty());
+}
+
 TEST(OrtLoader, IsIdempotent) {
     const eb::OrtLoadResult a = eb::load_onnxruntime();
     const eb::OrtLoadResult b = eb::load_onnxruntime();

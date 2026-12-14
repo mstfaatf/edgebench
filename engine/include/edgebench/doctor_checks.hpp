@@ -79,6 +79,11 @@ DoctorCheck check_ort_bundle(const OrtLoadResult& load, const std::vector<Bundle
                              const std::vector<LoadedModule>& modules,
                              const std::vector<LoadedModule>& outside, bool emulated);
 
+/// True if the build pins QNN files and none of them is present: the NPU was never
+/// installed (check_qnn_bundle reports it as a warning unless the NPU is required).
+bool qnn_files_not_installed(const std::vector<BundleFile>& files,
+                             const std::vector<FilePin>& pins);
+
 /// The QNN execution provider registration, as tried by doctor.
 struct QnnRegistration {
     bool attempted = false;
@@ -87,10 +92,12 @@ struct QnnRegistration {
 
 /// qnn_bundle: the QNN EP plugin and backend files against their pins, and the
 /// registration of the plugin. not_applicable in builds without the QNN EP
-/// (no QNN pins: x64). A missing or mismatched file or a failed registration
-/// fails with exit code 4.
+/// (no QNN pins: x64). None of the pinned files present means the QNN files were
+/// never installed (the release zip does not bundle them): a warning that names
+/// get_qnn.ps1, or with `require_npu` a failure with exit code 4. Some files
+/// missing, a mismatched file or a failed registration fails with exit code 4.
 DoctorCheck check_qnn_bundle(const std::vector<BundleFile>& files, const std::vector<FilePin>& pins,
-                             const QnnRegistration& registration);
+                             const QnnRegistration& registration, bool require_npu = false);
 
 /// What the QNN EP reported about its backend before any session.
 struct BackendVersionFacts {
@@ -119,7 +126,9 @@ struct DeviceFacts {
 /// devices: every EP device and the NPU an NPU run would select. Enumeration
 /// failures and more than one NPU fail (exit code 3, as for `run`); no NPU warns
 /// (CPU runs still work).
-DoctorCheck check_devices(const DeviceFacts& facts);
+/// With `require_npu`, a missing NPU (no QNN EP devices, no NPU device, or a build without
+/// the QNN EP) is a failure with exit code 4 instead of a warning.
+DoctorCheck check_devices(const DeviceFacts& facts, bool require_npu = false);
 
 /// One probe model run once on the NPU.
 struct ProbeOutcome {

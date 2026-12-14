@@ -2,7 +2,7 @@
 
 ```text
 edgebench run --model <file.onnx> [options]    benchmark a model
-edgebench doctor [--json] [--quick] [--prune-cache] [--ep-cache-dir PATH] [--load-sample-ms N]
+edgebench doctor [--json] [--quick] [--require-npu] [--prune-cache] [--ep-cache-dir PATH] [--load-sample-ms N]
                                                 check everything a run depends on
 edgebench suite CONFIG [--dry-run] [--output-dir PATH] [--fail-fast] [--skip-preflight] [--python PATH]
 edgebench suite --resume DIR [CONFIG] [--fail-fast] [--skip-preflight] [--python PATH]
@@ -781,6 +781,7 @@ one summary line, details below it, and for a warning or failure what is wrong
 | `--load-sample-ms N` | Length of the background CPU load sample, default `1000`; `0` skips it (`background_load` is N/A) |
 | `--ep-cache-dir PATH` | The EP context cache directory to check, default `%LOCALAPPDATA%\EdgeBench\qnn-context` |
 | `--prune-cache` | Delete the stale cache entries (see `ep_cache_dir`), with the same manifest-only deletion as runs: only files a manifest edgebench wrote lists |
+| `--require-npu` | Treat a missing NPU as a failure (exit 4): missing QNN files, or no single NPU device for runs (no QNN EP device, none of type NPU; a build without the QNN EP). Without it, a missing NPU device is only a warning, and a bundle with none of the pinned QNN files (the release zip, before `get_qnn.ps1` ran) reports `qnn_bundle` as a warning, "NPU not installed: run get_qnn.ps1", and exits 0 if the CPU path is healthy. A bundle with only some of the files, or with changed ones, fails either way. Use it wherever NPU runs are about to follow (`get_qnn.ps1` does; so does the suite's `doctor` pre-flight check) |
 | `--quick` | Skip the three checks that use the NPU backend (`backend_versions`, `npu_probe`, `npu_context`, reported N/A, `skipped (--quick)`): about 1 s instead of about 8 s |
 
 The checks, in report order. They also run in an order that respects the QNN
@@ -790,10 +791,10 @@ about compatibility info after one (see [architecture.md](architecture.md)).
 
 | Check | What it checks | Warn / fail, and what to do |
 |---|---|---|
-| `ort_bundle` | `onnxruntime.dll` loads from the executable's directory (long path, file version, C API version), every pinned ONNX Runtime file matches its size and SHA256 in [`cmake/bundle-pins.json`](../cmake/bundle-pins.json), and every ONNX Runtime / QNN module loaded by all the checks comes from the bundle | Fail (exit 4): ONNX Runtime cannot be loaded (the loader's error kind, e.g. `dll_not_found`, `version_mismatch`), `bundle_file_mismatch`, `module_outside_bundle`. Rebuild, or rerun `scripts/fetch_deps.ps1 -Force` and rebuild. Warn: `process_emulated` (use the native build) |
-| `qnn_bundle` | The QNN EP plugin, `QnnHtp.dll`, `QnnHtpPrepare.dll`, the HTP stubs and `QnnSystem.dll` against their pins (and their file versions); the plugin registers with ONNX Runtime | N/A in x64 builds (no QNN EP). Fail (exit 4): `qnn_bundle_mismatch` (a missing or changed file), or the registration's error kind |
+| `ort_bundle` | `onnxruntime.dll` loads from the executable's directory (long path, file version, C API version), every pinned ONNX Runtime file matches its size and SHA256 in [`cmake/bundle-pins.json`](../cmake/bundle-pins.json), and every ONNX Runtime / QNN module loaded by all the checks comes from the bundle | Fail (exit 4): ONNX Runtime cannot be loaded (the loader's error kind, e.g. `dll_not_found`, `version_mismatch`), `bundle_file_mismatch`, `module_outside_bundle`. Rebuild, or rerun `scripts/fetch_deps.ps1 -Force` and rebuild. If `onnxruntime.dll` cannot load because a dependency is missing, the message also names any missing Microsoft Visual C++ runtime file (`MSVCP140.dll`, `MSVCP140_1.dll`, `VCRUNTIME140.dll`: `onnxruntime.dll` imports all three) and the installer to run, the Microsoft Visual C++ Redistributable (ARM64), <https://aka.ms/vs/17/release/vc_redist.arm64.exe> (without that runtime `edgebench.exe` itself cannot start, so doctor cannot report anything). Warn: `process_emulated` (use the native build) |
+| `qnn_bundle` | The QNN EP plugin, `QnnHtp.dll`, `QnnHtpPrepare.dll`, the HTP stubs, `QnnSystem.dll`, and the HTP skel libraries and catalog files against their pins (and their file versions); the plugin registers with ONNX Runtime | N/A in x64 builds (no QNN EP). Warn: `qnn_not_installed` (none of the pinned files is present; exit 0; with `--require-npu` this is a failure, exit 4). Fail (exit 4): `qnn_bundle_mismatch` (some files missing, or a changed file), or the registration's error kind |
 | `backend_versions` | The backend build id and SDK version the QNN EP reports before any session, as recorded in results (`runtime.qnn`), against the SDK version the QNN EP release declares and the version resource of `QnnHtp.dll` | Never fails. Warn: `qnn_sdk_version_disagreement`, `qnn_backend_version_disagreement` (check that the bundle comes from the pinned release), `backend_build_unavailable`. N/A without an NPU |
-| `devices` | Every EP device ONNX Runtime enumerates, and the NPU an NPU run would select (the single `QNNExecutionProvider` device of type NPU) | Fail (exit 3): `multiple_npu_devices`, `ep_enumeration_failed`. Warn: `no_qnn_ep_devices`, `no_npu_device` (CPU runs still work) |
+| `devices` | Every EP device ONNX Runtime enumerates, and the NPU an NPU run would select (the single `QNNExecutionProvider` device of type NPU) | Fail (exit 3): `multiple_npu_devices`, `ep_enumeration_failed`. Warn: `no_qnn_ep_devices`, `no_npu_device` (CPU runs still work); with `--require-npu` these are failures (exit 4), as is a build without the QNN EP (`qnn_ep_not_in_build`) |
 | `npu_probe` | Two tiny probe models, built into the executable ([`engine/resources/doctor/`](../engine/resources/doctor/)): a 3x3 convolution as static INT8 QDQ, and in FP32 run with FP16 compute (`--npu-fp16` semantics). Each runs once in a strict NPU session, with the generated input of `run` (SplitMix64, seed 0), and its output must be byte-identical to the expected output made with the Python reference sessions (`scripts/make_probe_references.py`). The modules are checked while each session exists | Fail: a session failure with its `run` exit code (backend 4, strict refusal 5, other ONNX Runtime errors 3), `npu_probe_mismatch` (1: the NPU computes something else than the reference: check the QNN files and the NPU driver), `module_outside_bundle` (4) |
 | `npu_context` | An EP context of the INT8 probe built in a temporary directory under `%TEMP%` (never in the user's cache), loaded, and run: its output must equal the compiled session's. Reports the HTP arch from the context's compatibility info. The EP's verdict on it is not available: it can only be asked before the first QNN session | Fail: the error's exit code (a context that cannot be loaded: 3), `ep_context_outputs_differ` (1: do not use `--ep-cache`). Warn: `htp_arch_unavailable`, `temporary_directory_left` |
 | `ep_cache_dir` | The cache directory: exists (missing is fine: the first `--ep-cache` run creates it), writable, size, entries, and stale entries: their key's ONNX Runtime, QNN EP or QNN SDK version, HTP backend file version or device differs from this machine's, so no run will ever use them (the rule runs use, applied to every model and configuration) | Fail (exit 6): `ep_cache_dir_not_writable` (pass a writable `--ep-cache-dir`). Warn: `stale_cache_entries` (delete them with `--prune-cache`), `cache_directories_without_manifest` (never touched by edgebench: remove them yourself) |
@@ -808,7 +809,7 @@ the exit code of the first failing check in report order, which is the code
 |---|---|
 | 1 | `npu_probe_mismatch`, `ep_context_outputs_differ` |
 | 3 | `multiple_npu_devices`, `ep_enumeration_failed`, probe or context sessions ONNX Runtime refuses (`ep_context_load_failed` included) |
-| 4 | ONNX Runtime load failures, `bundle_file_mismatch`, `qnn_bundle_mismatch`, `module_outside_bundle`, QNN EP registration failures, backend load failures |
+| 4 | ONNX Runtime load failures, `no_qnn_ep_devices` / `no_npu_device` / `qnn_ep_not_in_build` (only with `--require-npu`), `bundle_file_mismatch`, `qnn_bundle_mismatch`, `qnn_not_installed` (only with `--require-npu`), `module_outside_bundle`, QNN EP registration failures, backend load failures |
 | 5 | A strict-mode refusal of a probe |
 | 6 | `ep_cache_dir_not_writable` |
 
@@ -835,7 +836,7 @@ bundle C:\dev\edgebench\build\arm64-release\bin\Release
 
 PASS  ort_bundle        onnxruntime 1.32.0 (C API 32) from the bundle, 2 files match their SHA256 pins, 4 ONNX Runtime / QNN modules loaded, all from the bundle
                         file version 1.32.0.20261112.3.fab30a4, C:\dev\edgebench\build\arm64-release\bin\Release\onnxruntime.dll
-PASS  qnn_bundle        7 QNN files match their SHA256 pins; the QNN execution provider registers
+PASS  qnn_bundle        12 QNN files match their SHA256 pins; the QNN execution provider registers
                         onnxruntime_providers_qnn.dll, QnnHtp.dll, QnnHtpPrepare.dll, QnnHtpV68Stub.dll, QnnHtpV73Stub.dll, QnnHtpV81Stub.dll, QnnSystem.dll
                         QnnHtp.dll version 2.52.0.261104115025
 PASS  backend_versions  backend build v2.52.0.261104115025, SDK 2.52.0 (reported by the QNN EP before any session)
@@ -1023,11 +1024,12 @@ values: `QnnBackendInfoNpu.WithoutAContextTheHtpArchIsUnavailable`).
 | ONNX Runtime cannot be loaded (`ort_bundle`) | loader kind | 4 | `Doctor.MissingDllIsReported`, `Doctor.MissingDllJson`, `Doctor.WrongDllVersionIsReported`, `Doctor.DllWithoutOrtEntryPointIsReported`, `Doctor.CorruptDllIsReported` |
 | A bundled ONNX Runtime file differs from its pin (`ort_bundle`) | `bundle_file_mismatch` | 4 | `Doctor.AModifiedBundleFileFailsItsPin`, `DoctorOrtBundle.PassWarnAndFail` |
 | An ONNX Runtime/QNN module is loaded from outside the bundle (`ort_bundle`, `npu_probe`) | `module_outside_bundle` | 4 | `DoctorOrtBundle.PassWarnAndFail`, `DoctorNpuProbe.Outcomes` (not triggerable end to end: the loader refuses a foreign `onnxruntime.dll` first) |
-| ARM64 build with a QNN file missing or changed (x64: `qnn_bundle` N/A, exit 0) | `qnn_bundle_mismatch` | 4 | `Doctor.MissingQnnFilesFailOnlyBuildsThatBundleThem`, `DoctorNpu.ExitCodesFollowTheFirstFailure`, `DoctorQnnBundle.FilesAndRegistration` |
+| ARM64 build with none of the QNN files (x64: `qnn_bundle` N/A) | `qnn_not_installed` | 0 (warning); 4 with `--require-npu` | `Doctor.MissingQnnFilesWarnUnlessTheNpuIsRequired`, `DoctorQnnBundle.FilesThatWereNeverInstalledWarnUnlessTheNpuIsRequired` |
+| ARM64 build with some QNN files missing or one changed (x64: `qnn_bundle` N/A, exit 0) | `qnn_bundle_mismatch` | 4 | `DoctorNpu.ExitCodesFollowTheFirstFailure`, `DoctorQnnBundle.FilesAndRegistration` |
 | ONNX Runtime refuses to register the QNN EP library | `ep_registration_failed` | 4 | `Doctor.QnnEpThatIsNotAnEpLibraryIsReported` (x64), `DoctorQnnBundle.FilesAndRegistration` |
 | EP devices cannot be enumerated | `ep_enumeration_failed` | 3 | `DoctorDevices.NpuSelectionOutcomes` (not triggerable end to end) |
 | More than one QNN NPU | `multiple_npu_devices` | 3 | `DoctorDevices.NpuSelectionOutcomes` (not triggerable on real hardware) |
-| No QNN EP device, none of type NPU | warning `no_qnn_ep_devices`, `no_npu_device` | 0 | `DoctorDevices.NpuSelectionOutcomes`, CI doctor step (ARM64 runner) |
+| No QNN EP device, none of type NPU | warning `no_qnn_ep_devices`, `no_npu_device` | 0; 4 with `--require-npu` | `DoctorDevices.NpuSelectionOutcomes`, CI doctor step (ARM64 runner, which does not pass `--require-npu`) |
 | A probe session is refused or fails | the session's kind | 3, 4 or 5 | `DoctorNpuProbe.Outcomes` (not triggerable end to end: the probe models are built in) |
 | A probe output differs from the expected one | `npu_probe_mismatch` | 1 | `DoctorNpuProbe.Outcomes`, `DoctorNpuProbe.ByteComparison` (not triggerable end to end) |
 | The probe's EP context cannot be loaded, or computes other outputs | `ep_context_load_failed`, `ep_context_outputs_differ` | 3, 1 | `DoctorNpuContext.Outcomes` (not triggerable end to end) |

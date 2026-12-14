@@ -45,6 +45,22 @@ std::string_view to_string(OrtLoadError error);
 /// One-line advice on how to fix a load error (empty for OrtLoadError::none).
 std::string_view load_error_hint(OrtLoadError error);
 
+/// The Microsoft Visual C++ runtime DLLs onnxruntime.dll imports (checked with
+/// dumpbin /dependents): the release zip does not bundle them.
+inline constexpr const char* kVcRuntimeFiles[] = {"MSVCP140.dll", "MSVCP140_1.dll",
+                                                  "VCRUNTIME140.dll"};
+
+/// Where to get them.
+inline constexpr const char* kVcRedistArm64Url = "https://aka.ms/vs/17/release/vc_redist.arm64.exe";
+
+/// The kVcRuntimeFiles that cannot be loaded from `bundle_dir` or the system
+/// directory (empty: all present).
+std::vector<std::string> missing_vc_runtime_files(const std::filesystem::path& bundle_dir);
+
+/// What to tell the user when `missing` (from missing_vc_runtime_files) is not
+/// empty: names the files and the installer. Empty string for an empty list.
+std::string vc_runtime_advice(const std::vector<std::string>& missing);
+
 /// A loaded DLL: file name and absolute path (results schema: runtime.loaded_modules[]).
 struct LoadedModule {
     std::string name;  // UTF-8 file name, e.g. "onnxruntime.dll"

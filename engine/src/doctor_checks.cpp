@@ -216,8 +216,20 @@ DoctorCheck check_ort_bundle(const OrtLoadResult& load, const std::vector<Bundle
     return c;
 }
 
+bool qnn_files_not_installed(const std::vector<BundleFile>& files,
+                             const std::vector<FilePin>& pins) {
+    if (pins.empty())
+        return false;
+    for (const FilePin& p : pins) {
+        const BundleFile* f = find_file(files, p.name);
+        if (f && f->present)
+            return false;
+    }
+    return true;
+}
+
 DoctorCheck check_qnn_bundle(const std::vector<BundleFile>& files, const std::vector<FilePin>& pins,
-                             const QnnRegistration& registration) {
+                             const QnnRegistration& registration, bool require_npu) {
     DoctorCheck c = make("qnn_bundle");
     c.details = {{"files", files_json(files, pins)},
                  {"registration", !registration.attempted ? "not_attempted"
@@ -230,6 +242,19 @@ DoctorCheck check_qnn_bundle(const std::vector<BundleFile>& files, const std::ve
         }
         not_applicable(c,
                        "this build has no QNN execution provider (the NPU needs an ARM64 build)");
+        return c;
+    }
+    if (qnn_files_not_installed(files, pins)) {
+        const std::string summary =
+            "NPU not installed: none of the " + std::to_string(pins.size()) +
+            " QNN files is next to the executable (CPU runs do not need them)";
+        const std::string hint =
+            "Run get_qnn.ps1 (next to edgebench.exe in the release zip, scripts/get_qnn.ps1 in the "
+            "repository) to download the pinned QNN files under Qualcomm's license.";
+        if (require_npu)
+            fail(c, "qnn_not_installed", summary, ExitCode::ort_load_failure, hint);
+        else
+            warn(c, "qnn_not_installed", summary, hint);
         return c;
     }
     if (const std::vector<std::string> bad = bundle_file_problems(files, pins); !bad.empty()) {
@@ -304,7 +329,7 @@ DoctorCheck check_backend_versions(const BackendVersionFacts& f) {
     return c;
 }
 
-DoctorCheck check_devices(const DeviceFacts& f) {
+DoctorCheck check_devices(const DeviceFacts& f, bool require_npu) {
     DoctorCheck c = make("devices");
     json devices = nullptr;
     if (f.devices) {
@@ -334,6 +359,9 @@ DoctorCheck check_devices(const DeviceFacts& f) {
         c.summary = std::to_string(n) + " EP device(s)" +
                     (f.qnn_in_build ? "; no NPU selection: the QNN EP is not registered"
                                     : "; CPU only (this build has no QNN execution provider)");
+        if (require_npu && !f.qnn_in_build)
+            fail(c, "qnn_ep_not_in_build", "--require-npu: this build has no QNN execution provider",
+                 ExitCode::ort_load_failure);
         return c;
     }
     const NpuSelection& s = *f.selection;
@@ -345,6 +373,11 @@ DoctorCheck check_devices(const DeviceFacts& f) {
     if (s.failure == NpuSelectionFailure::multiple_npu_devices) {
         fail(c, std::string(to_string(*s.failure)), s.message, ExitCode::ort_runtime_error,
              std::string(hint(*s.failure)));
+        return c;
+    }
+    if (require_npu) {
+        fail(c, std::string(to_string(*s.failure)), "--require-npu: no NPU for runs: " + s.reason,
+             ExitCode::ort_load_failure, std::string(hint(*s.failure)));
         return c;
     }
     warn(c, std::string(to_string(*s.failure)),

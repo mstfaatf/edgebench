@@ -3,7 +3,7 @@
 The configurations are those of ``common/matrix.py``. Everything goes into one
 new directory ``<output-root>/<UTC stamp>/``:
 
-    doctor.json        `edgebench doctor --json`, run first
+    doctor.json        `edgebench doctor --json --require-npu`, run first
     plan.json          settings, every run's arguments, exit code and result file
     qnn-context/       the EP context cache of this matrix (--ep-cache-dir)
     cache_build/       one `--ep-cache build` result per NPU run (built just before it)
@@ -97,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
     cache_dir = root / "qnn-context"
     logs = root / "logs"
 
-    code, _, out = call(args.exe, ["doctor", "--json"], logs / "doctor.log")
+    code, _, out = call(args.exe, ["doctor", "--json", "--require-npu"], logs / "doctor.log")
     (root / "doctor.json").write_text(out, encoding="utf-8", newline="\n")
     try:
         doctor = json.loads(out)

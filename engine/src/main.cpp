@@ -207,6 +207,7 @@ int doctor_command(const eb::DoctorOptions& options) {
     config.ep_cache_dir = options.ep_cache_dir;
     config.prune_cache = options.prune_cache;
     config.quick = options.quick;
+    config.require_npu = options.require_npu;
     const eb::DoctorReport report = eb::run_doctor(config);
     if (options.json)
         std::printf("%s\n", eb::to_json(report).dump(2).c_str());

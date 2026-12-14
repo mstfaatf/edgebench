@@ -309,7 +309,7 @@ TEST(Doctor, AModifiedBundleFileFailsItsPin) {
     EXPECT_TRUE(contains(r.err, "error: [bundle_file_mismatch] ort_bundle: ")) << describe(r);
 }
 
-TEST(Doctor, MissingQnnFilesFailOnlyBuildsThatBundleThem) {
+TEST(Doctor, MissingQnnFilesWarnUnlessTheNpuIsRequired) {
     const CpuOnlyBundle bundle(kEdgebenchExe);
     const ProcessResult r =
         run_process(bundle.exe, {L"doctor", L"--json", L"--quick", L"--load-sample-ms", L"0"},
@@ -322,12 +322,29 @@ TEST(Doctor, MissingQnnFilesFailOnlyBuildsThatBundleThem) {
         EXPECT_EQ(qnn.at("status"), "not_applicable") << qnn.dump(2);
         return;
     }
-    EXPECT_EQ(r.exit_code, code(ExitCode::ort_load_failure)) << describe(r);
-    EXPECT_EQ(qnn.at("code"), "qnn_bundle_mismatch") << qnn.dump(2);
-    EXPECT_TRUE(contains(qnn.at("summary").get<std::string>(), "QnnHtp.dll: missing"))
-        << qnn.dump(2);
-    EXPECT_TRUE(contains(r.err, "error: [qnn_bundle_mismatch] qnn_bundle: ")) << describe(r);
-    EXPECT_TRUE(contains(r.err, "hint: ")) << describe(r);
+    // None of the QNN files is there: the NPU is "not installed", CPU runs work, exit 0.
+    EXPECT_EQ(r.exit_code, 0u) << describe(r);
+    EXPECT_EQ(qnn.at("status"), "warn") << qnn.dump(2);
+    EXPECT_EQ(qnn.at("code"), "qnn_not_installed") << qnn.dump(2);
+    EXPECT_TRUE(contains(qnn.at("summary").get<std::string>(), "NPU not installed")) << qnn.dump(2);
+    EXPECT_TRUE(contains(qnn.at("hint").get<std::string>(), "get_qnn.ps1")) << qnn.dump(2);
+    EXPECT_EQ(qnn.at("details").at("registration"), "not_attempted") << qnn.dump(2);
+    EXPECT_EQ(doctor_check(j, "ort_bundle").at("status"), "pass");
+    EXPECT_EQ(j.at("overall").at("status"), "warn");
+    EXPECT_EQ(j.at("overall").at("exit_code"), 0);
+
+    // --require-npu keeps the strict behaviour: exit 4 naming the same problem.
+    const ProcessResult strict = run_process(
+        bundle.exe,
+        {L"doctor", L"--json", L"--quick", L"--load-sample-ms", L"0", L"--require-npu"},
+        bundle.dir.path());
+    expect_no_crash(strict);
+    EXPECT_EQ(strict.exit_code, code(ExitCode::ort_load_failure)) << describe(strict);
+    const json js = json::parse(strict.out);
+    EXPECT_EQ(doctor_check(js, "qnn_bundle").at("status"), "fail");
+    EXPECT_EQ(doctor_check(js, "qnn_bundle").at("code"), "qnn_not_installed");
+    EXPECT_TRUE(contains(strict.err, "error: [qnn_not_installed] qnn_bundle: ")) << describe(strict);
+    EXPECT_TRUE(contains(strict.err, "hint: ")) << describe(strict);
 }
 
 TEST(Doctor, QnnEpThatIsNotAnEpLibraryIsReported) {

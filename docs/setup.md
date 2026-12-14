@@ -611,7 +611,7 @@ bundle directory, which is also exit code 4:
 
 | Error | Meaning | Fix |
 |---|---|---|
-| `dll_not_found` | No `onnxruntime.dll` next to the executable, or a DLL it depends on is missing | Rebuild, or copy `onnxruntime.dll` and `onnxruntime_providers_shared.dll` from `third_party/onnxruntime/lib` next to the `.exe` |
+| `dll_not_found` | No `onnxruntime.dll` next to the executable, or a DLL it depends on is missing (the message names missing Visual C++ runtime files and points to the Microsoft Visual C++ Redistributable, ARM64) | Rebuild, or copy `onnxruntime.dll` and `onnxruntime_providers_shared.dll` from `third_party/onnxruntime/lib` next to the `.exe` |
 | `load_failed` | The file exists but Windows cannot load it (wrong architecture, damaged) | Re-run `scripts\fetch_deps.ps1 -Force` and rebuild |
 | `entry_point_missing` | The DLL is not ONNX Runtime (no `OrtGetApiBase` export) | Replace it with the bundled copy |
 | `version_mismatch` | A different ONNX Runtime version, e.g. a copy of the one in `System32` | Replace it with the bundled copy |
@@ -718,6 +718,58 @@ from the published results ([site-data.md](site-data.md)).
 .\.venv\Scripts\python.exe scripts\build_site_data.py
 .\.venv\Scripts\python.exe scripts\build_results_tables.py
 ```
+
+## Release zip
+
+`scripts\package_release.ps1` builds the Windows ARM64 release zip
+(`dist\edgebench-<version>-win-arm64.zip`, with `dist\SHA256SUMS.txt`). Run it from a
+clean working tree, after `scripts\fetch_deps.ps1` and `scripts\prepare_autoencoder.py`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\package_release.ps1
+```
+
+It rebuilds `edgebench.exe` from scratch (Release), checks the ONNX Runtime files
+against `cmake\bundle-pins.json` and the autoencoder models against
+`models\manifest.json`, and assembles the package from an explicit list of files in
+the script, never from a pattern over the repository:
+
+| In the zip | From |
+|---|---|
+| `edgebench.exe`, `onnxruntime.dll`, `onnxruntime_providers_shared.dll` | the Release build |
+| `licenses\onnxruntime\LICENSE`, `ThirdPartyNotices.txt` | the ONNX Runtime package (`third_party\onnxruntime`) |
+| `get_qnn.ps1`, `bundle-pins.json` | `scripts\get_qnn.ps1`, `cmake\bundle-pins.json` |
+| `models\conv1d_autoencoder_{fp32,int8}_b1.onnx` and their `.recipe.json` | `models\conv1d_autoencoder` (our model, MIT) |
+| `README-release.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` | `release\`, the repository root |
+
+No image model, dataset, reference output or local result goes in. The QNN execution
+provider and backend libraries are not in the zip either: they are Qualcomm software
+that may not be redistributed on its own (see `THIRD_PARTY_NOTICES.md`). Users run
+`get_qnn.ps1`, which downloads the pinned onnxruntime-qnn release from GitHub, checks
+its SHA-256 and each pinned file against `bundle-pins.json`, prints where Qualcomm's
+license is (`Qualcomm_LICENSE.pdf`, copied next to `edgebench.exe`), copies exactly the
+pinned files (the plugin, the backend and stub libraries, and the HTP skel libraries and catalog files the NPU executes from), and runs `edgebench doctor --require-npu`. It reads the same
+`bundle-pins.json` as `fetch_deps.ps1` and the build; the pins are not repeated in
+the script. From a checkout, `scripts\get_qnn.ps1` installs the files next to
+`build\arm64-release\bin\Release\edgebench.exe`; `-Archive` uses a downloaded archive
+(offline), `-Destination` another directory.
+
+Without the QNN files `edgebench doctor` reports `qnn_bundle` as a warning ("NPU not
+installed: run get_qnn.ps1") and exits 0 if the CPU path is healthy; with
+`--require-npu` the same condition exits 4, and so does a machine without a single NPU device (plain `doctor` only warns there; the CI runners rely on that and never pass `--require-npu`). Scripts that are about to run on the NPU
+use `--require-npu` (`run_matrix.py`, the suite's `doctor` pre-flight check,
+`get_qnn.ps1`).
+
+The package needs the Microsoft Visual C++ Redistributable (ARM64): `onnxruntime.dll`
+imports `MSVCP140.dll`, `MSVCP140_1.dll` and `VCRUNTIME140.dll` (`dumpbin
+/dependents`), and `edgebench.exe` imports the first and the last. The zip does not
+bundle them; the README in the zip says where to get the installer, and a failed
+ONNX Runtime load names any of the three that is missing.
+
+The zip is written deterministically (sorted entries, the commit time as every
+timestamp, forward-slash names), so the same `edgebench.exe` gives the same zip bytes. Two separate clean builds
+produce different executables (the linker embeds a timestamp), so their zips differ
+in hash although the file list is the same.
 
 ## Continuous integration
 

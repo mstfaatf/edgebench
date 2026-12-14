@@ -244,6 +244,9 @@ ParseResult parse_command_line(const std::vector<std::string>& args) {
     doctor->add_flag("--quick", result.doctor.quick,
                      "Skip the checks that use the NPU (backend versions, probe sessions, EP "
                      "context): about a second instead of several");
+    doctor->add_flag("--require-npu", result.doctor.require_npu,
+                     "Fail (exit 4) when the QNN files are not installed, instead of warning that "
+                     "the NPU is not installed");
     doctor->add_flag("--prune-cache", result.doctor.prune_cache,
                      "Delete stale EP context cache entries (only files their manifest lists); "
                      "without it doctor deletes nothing");

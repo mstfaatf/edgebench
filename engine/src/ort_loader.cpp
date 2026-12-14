@@ -13,6 +13,7 @@
 #endif
 
 #include <algorithm>
+#include <cstring>
 #include <mutex>
 #include <optional>
 #include <system_error>
@@ -93,6 +94,35 @@ std::mutex g_load_mutex;
 std::optional<OrtLoadResult> g_loaded;  // set after the first successful load
 
 }  // namespace
+
+std::vector<std::string> missing_vc_runtime_files(const fs::path& bundle_dir) {
+    std::vector<std::string> missing;
+    for (const char* name : kVcRuntimeFiles) {
+        const std::wstring wide(name, name + std::strlen(name));
+        HMODULE m = nullptr;
+        std::error_code ec;
+        if (fs::is_regular_file(bundle_dir / wide, ec))
+            m = LoadLibraryExW((bundle_dir / wide).c_str(), nullptr,
+                               LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (!m)
+            m = LoadLibraryExW(wide.c_str(), nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (m)
+            FreeLibrary(m);
+        else
+            missing.emplace_back(name);
+    }
+    return missing;
+}
+
+std::string vc_runtime_advice(const std::vector<std::string>& missing) {
+    if (missing.empty())
+        return {};
+    std::string names;
+    for (const std::string& n : missing)
+        names += (names.empty() ? "" : ", ") + n;
+    return "The Microsoft Visual C++ runtime is missing or too old (not found: " + names +
+           "). Install the Microsoft Visual C++ Redistributable (ARM64): " + kVcRedistArm64Url;
+}
 
 std::string_view to_string(OrtLoadError error) {
     switch (error) {
@@ -285,7 +315,10 @@ OrtLoadResult load_onnxruntime(const fs::path& bundle_dir) {
         const std::string base = "LoadLibraryExW(" + dll + ") failed with error " +
                                  std::to_string(err) + ": " + system_error_text(err);
         if (err == ERROR_MOD_NOT_FOUND) {
-            return fail(OrtLoadError::dll_not_found, base + " (a DLL it depends on is missing)");
+            std::string advice = vc_runtime_advice(missing_vc_runtime_files(r.dll_path.parent_path()));
+            return fail(OrtLoadError::dll_not_found,
+                        base + " (a DLL it depends on is missing)" +
+                            (advice.empty() ? "" : ". " + advice));
         }
         return fail(OrtLoadError::load_failed, base);
     }

@@ -270,6 +270,14 @@ TEST(CliRun, NameFormatAndLoadSample) {
     expect_usage_error(parse(run_args(model, {"--load-sample-ms", "-1"})), "--load-sample-ms");
 }
 
+TEST(Cli, DoctorRequireNpu) {
+    EXPECT_FALSE(parse({"doctor"}).doctor.require_npu);
+    const eb::ParseResult r = parse({"doctor", "--require-npu", "--quick"});
+    ASSERT_FALSE(r.exit.has_value()) << r.err;
+    EXPECT_TRUE(r.doctor.require_npu);
+    expect_usage_error(parse({"run", "--require-npu"}), "--require-npu");
+}
+
 TEST(Cli, DoctorLoadSample) {
     eb::ParseResult r = parse({"doctor", "--load-sample-ms", "0"});
     ASSERT_FALSE(r.exit.has_value()) << r.err;

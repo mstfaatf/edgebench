@@ -34,6 +34,9 @@ struct DoctorConfig {
     /// Skip what needs the NPU backend (backend_versions, npu_probe, npu_context:
     /// reported not_applicable): about 1 s instead of about 8 s on an NPU machine.
     bool quick = false;
+    /// The QNN files not being installed fails the report (exit code 4) instead of
+    /// warning "NPU not installed". Without the QNN files only CPU runs work.
+    bool require_npu = false;
 };
 
 /// The summary of a check that --quick skipped.

@@ -25,6 +25,14 @@ part of an application, not on its own. EdgeBench does not redistribute these
 libraries; `fetch_deps.ps1` downloads them from the release above, and by doing
 so you accept Qualcomm's terms.
 
+The Windows ARM64 release zip bundles ONNX Runtime (MIT, with its license and
+`ThirdPartyNotices.txt` under `licenses\onnxruntime\`) but **not** the QNN
+execution provider or the QNN backend libraries. They are fetched by
+`get_qnn.ps1` from the release above, checked against the SHA-256 pins in
+`bundle-pins.json`, and used under Qualcomm's license (`Qualcomm_LICENSE.pdf` is
+copied next to `edgebench.exe`). The zip also needs the Microsoft Visual C++
+Redistributable (ARM64), which it does not bundle.
+
 ## C++ libraries (fetched by CMake)
 
 | Component | Version | License | Source |

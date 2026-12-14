@@ -201,6 +201,11 @@ DoctorReport run_doctor(const DoctorConfig& config) {
 
     t = Clock::now();
     const std::vector<BundleFile> qnn_files = read_bundle_files(r.bundle_dir, qnn_pins);
+    // None of the pinned QNN files present: the NPU was never installed (the release
+    // zip does not bundle them). That is not an error for CPU runs, so the registration
+    // is not tried; --require-npu keeps the strict behaviour.
+    const bool qnn_not_installed =
+        !config.require_npu && qnn_files_not_installed(qnn_files, qnn_pins);
     QnnRegistration registration;
     DeviceFacts devices;
     devices.qnn_in_build = !qnn_pins.empty();
@@ -231,7 +236,8 @@ DoctorReport run_doctor(const DoctorConfig& config) {
         if (!runtime) {
             npu_unavailable = no_npu_runtime;
         } else {
-            if (!qnn_pins.empty() || fs::is_regular_file(qnn_ep_library_path(r.bundle_dir))) {
+            if (!qnn_not_installed &&
+                (!qnn_pins.empty() || fs::is_regular_file(qnn_ep_library_path(r.bundle_dir)))) {
                 registration.attempted = true;
                 if (Result<EpLibrary*> reg = register_qnn_ep(*runtime); !reg)
                     registration.error = reg.error();
@@ -260,6 +266,8 @@ DoctorReport run_doctor(const DoctorConfig& config) {
 
             if (qnn_pins.empty())
                 npu_unavailable = "this build has no QNN execution provider";
+            else if (qnn_not_installed)
+                npu_unavailable = "NPU not installed: run get_qnn.ps1";
             else if (config.quick)
                 npu_unavailable = std::string(kSkippedByQuick);
             else if (!devices.qnn_registered)
@@ -533,9 +541,9 @@ DoctorReport run_doctor(const DoctorConfig& config) {
         r.checks.push_back(std::move(c));
     };
     add(check_ort_bundle(load, ort_files, ort_pins, modules, outside, r.system.emulated()), ort_ms);
-    add(check_qnn_bundle(qnn_files, qnn_pins, registration), qnn_ms);
+    add(check_qnn_bundle(qnn_files, qnn_pins, registration, config.require_npu), qnn_ms);
     add(check_backend_versions(npu.backend), npu.backend_ms);
-    add(check_devices(devices), devices_ms);
+    add(check_devices(devices, config.require_npu), devices_ms);
     add(check_npu_probe(npu.probe), npu.probe_ms);
     add(check_npu_context(npu.context), npu.context_ms);
     add(check_ep_cache_dir(cache), cache_ms);

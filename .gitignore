@@ -45,3 +45,6 @@ models/*
 
 # Scratch benchmark results (published runs live in benchmarks/results/published/)
 benchmarks/results/local/
+
+# Release packages (scripts/package_release.ps1)
+dist/
