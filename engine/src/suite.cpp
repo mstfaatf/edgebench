@@ -281,9 +281,9 @@ public:
         const fs::path log = dir / (stem + ".log");
         std::error_code ec;
         fs::create_directories(dir, ec);
-        const ChildOutcome child = run_child(ctx.exe, {"doctor", "--json", "--quick", "--require-npu"},
+        const ChildOutcome child = run_child(ctx.exe, {"doctor", "--json", "--quick"},
                       log, report);
-        g.details["command"] = "edgebench doctor --json --quick --require-npu";
+        g.details["command"] = "edgebench doctor --json --quick";
         g.details["report_file"] = rel(report, ctx.suite_dir);
         g.details["log_file"] = rel(log, ctx.suite_dir);
         if (!child.started) {

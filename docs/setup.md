@@ -757,8 +757,7 @@ the script. From a checkout, `scripts\get_qnn.ps1` installs the files next to
 Without the QNN files `edgebench doctor` reports `qnn_bundle` as a warning ("NPU not
 installed: run get_qnn.ps1") and exits 0 if the CPU path is healthy; with
 `--require-npu` the same condition exits 4, and so does a machine without a single NPU device (plain `doctor` only warns there; the CI runners rely on that and never pass `--require-npu`). Scripts that are about to run on the NPU
-use `--require-npu` (`run_matrix.py`, the suite's `doctor` pre-flight check,
-`get_qnn.ps1`).
+use `--require-npu` (`run_matrix.py`, `get_qnn.ps1`).
 
 The package needs the Microsoft Visual C++ Redistributable (ARM64): `onnxruntime.dll`
 imports `MSVCP140.dll`, `MSVCP140_1.dll` and `VCRUNTIME140.dll` (`dumpbin
