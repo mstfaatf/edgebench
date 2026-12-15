@@ -8,7 +8,7 @@ import { PlainEnglish } from "@/components/PlainEnglish";
 import { SourceFile } from "@/components/SourceLinks";
 import { Term } from "@/components/Term";
 import { getHeadline, getMeta, headlineModels, modelName, modelSpeedups } from "@/lib/data";
-import { DATASET_TAG, DATASET_TAG_URL, AUTHOR, REPO_URL, SITE_URL } from "@/lib/site";
+import { DATASET_TAG, DATASET_TAG_URL, AUTHOR, RELEASE_URL, RELEASE_VERSION, REPO_URL, SITE_URL } from "@/lib/site";
 
 const DESCRIPTION =
   "Who built EdgeBench, why, what the project consists of, which open-source projects and datasets it builds on, " +
@@ -184,8 +184,8 @@ export default function AboutPage() {
             speedups can be read next to what they cost.
           </li>
           <li>
-            Released version 1.0.0 of the program as a Windows ARM64 package (tag{" "}
-            <Ext href={`${REPO_URL}/tree/v1.0.0`}>v1.0.0</Ext>) and tagged the dataset as{" "}
+            Released version {RELEASE_VERSION} of the program as a Windows ARM64 package (
+            <Ext href={RELEASE_URL}>release v{RELEASE_VERSION}</Ext>) and tagged the dataset as{" "}
             <Ext href={DATASET_TAG_URL}>{DATASET_TAG}</Ext>.
           </li>
           <li>
@@ -218,11 +218,14 @@ export default function AboutPage() {
       </Section>
 
       <Section id="cite" title="Citing this work">
-        <p className="leading-relaxed">If you use the code, the data or the results, please cite them like this:</p>
+        <p className="leading-relaxed">
+          If you use the code, the data or the results, please cite them like this (the same details are in{" "}
+          <SourceFile file="citation" />, which GitHub turns into a &ldquo;Cite this repository&rdquo; button):
+        </p>
         <CodeBlock
           label="Suggested citation"
           wrap
-          code={`Atif, M. (2026). EdgeBench: CPU vs NPU inference on Windows on Snapdragon. ${REPO_URL}. Data: EdgeBench latency dataset (tag ${DATASET_TAG}). Website: ${SITE_URL}`}
+          code={`Atif, M. (2026). EdgeBench: CPU vs NPU inference on Windows on Snapdragon (Version ${RELEASE_VERSION}) [Computer software]. ${REPO_URL}. Data: EdgeBench latency dataset (tag ${DATASET_TAG}). Website: ${SITE_URL}`}
         />
       </Section>
     </div>

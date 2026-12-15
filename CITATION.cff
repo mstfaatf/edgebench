@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use EdgeBench, its data or its results, please cite it as below."
+title: "EdgeBench: CPU vs NPU inference on Windows on Snapdragon"
+type: software
+version: 1.0.0
+date-released: 2026-12-15
+license: MIT
+repository-code: "https://github.com/mstfaatf/edgebench"
+url: "https://edgebench-npu.vercel.app/"
+authors:
+  - family-names: Atif
+    given-names: Mustafa
+abstract: >-
+  An open-source tool that benchmarks ONNX Runtime inference on the CPU and on the
+  Qualcomm Hexagon NPU of a Snapdragon laptop, with the latency dataset it produced
+  (git tag latency-dataset-1.0.0, CC BY 4.0) and a results website. The measurements
+  come from one device, a Surface Laptop 7 with a Snapdragon X Plus.
+keywords:
+  - benchmarking
+  - onnx-runtime
+  - npu
+  - qnn
+  - snapdragon
+  - windows-on-arm

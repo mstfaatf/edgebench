@@ -136,8 +136,8 @@ rest ([cli.md](cli.md#what-run-measures)). Trials are ordered by a scheduler
 that, for several configurations, **rotates the order** every round, so that no
 configuration always runs first or last
 ([architecture.md](architecture.md#trial-loop-and-scheduling)). `edgebench run`
-benchmarks one configuration; benchmarking several configurations in one
-interleaved run is planned.
+benchmarks one configuration; `edgebench suite` runs several configurations,
+each in its own process and in a rotated order ([suite.md](suite.md)).
 
 Node placement (which execution provider runs each node) is recorded after the
 last trial in a separate session with verbose logging, so it can never warm up

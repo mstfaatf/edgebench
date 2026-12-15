@@ -479,6 +479,14 @@ def median(values: list[float]) -> float:
     return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
 
 
+def t_readme_latency(d: Data) -> str:
+    rows = []
+    for model in (*IMAGE_MODELS, AE):
+        cells = [ms(d.head(model, c)["p50_ms"]["median"]) for c in CELLS]
+        rows.append([d.names[model], *cells, times(d.speedup(model)["npu_int8_vs_cpu_fp32"])])
+    return table(["Model", *[d.names[c] for c in CELLS], "NPU INT8 vs CPU FP32"], rows)
+
+
 def t_readme_results(d: Data) -> str:
     rn, mn, ae = d.speedup("resnet18"), d.speedup("mobilenetv2"), d.speedup(AE)
     init = d.site("init")
@@ -507,8 +515,9 @@ def t_readme_results(d: Data) -> str:
         f"after {even['cold']} batch-1 calls from a cold start, or {even['cached']} from a "
         f"cached one.",
         f"- Under sustained load ({', '.join(sustained_models)}, run continuously for minutes) "
-        f"the CPU's latency rose by {drift['cpu']}, most likely from throttling, while the NPU's "
-        f"changed by only {drift['npu']}.",
+        f"the CPU's latency rose by {drift['cpu']} while the NPU's changed by only "
+        f"{drift['npu']}; no temperatures or clock speeds were recorded, so the cause is not "
+        f"measured.",
         "- INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on "
         "ImageNetV2).",
         "",
@@ -536,6 +545,7 @@ TABLES: dict[str, Callable[[Data], str]] = {
     "sustained": t_sustained,
     "spikes": t_spikes,
     "variability": t_variability,
+    "readme_latency": t_readme_latency,
     "readme_results": t_readme_results,
     "npu_finalization_published": t_finalization,
 }

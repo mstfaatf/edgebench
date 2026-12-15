@@ -9,6 +9,10 @@ export const SITE_URL = "https://edgebench-npu.vercel.app/";
 export const SOCIAL_IMAGE = "/brand/og-image.png";
 export const SOCIAL_IMAGE_ALT = "EdgeBench: CPU vs NPU ML inference on Windows on Snapdragon";
 
+/** The released program (Windows ARM64 zip, SHA256SUMS.txt) on GitHub. */
+export const RELEASE_VERSION = "1.0.0";
+export const RELEASE_URL = `${REPO_URL}/releases/tag/v${RELEASE_VERSION}`;
+
 /** The git tag of the published latency dataset the site shows. */
 export const DATASET_TAG = "latency-dataset-1.0.0";
 export const DATASET_TAG_URL = `${REPO_URL}/tree/${DATASET_TAG}`;

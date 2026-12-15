@@ -164,6 +164,10 @@ jobs:
           # The downloads page names the dataset tag and links every data file, and the data files are served.
           test -f out/downloads/index.html
           grep -qF "latency-dataset-1.0.0" out/downloads/index.html
+          # ...and links the release; the About page links the release (not only the tag) and the citation file.
+          grep -qF "https://github.com/mstfaatf/edgebench/releases/tag/v1.0.0" out/downloads/index.html || { echo "downloads page does not link the release"; exit 1; }
+          grep -qF "https://github.com/mstfaatf/edgebench/releases/tag/v1.0.0" out/about/index.html || { echo "about page does not link the release"; exit 1; }
+          grep -qF "blob/main/CITATION.cff" out/about/index.html || { echo "about page does not link CITATION.cff"; exit 1; }
           for f in data/*.json; do
             name=$(basename "$f")
             test -f "out/data/$name" || { echo "missing out/data/$name"; exit 1; }

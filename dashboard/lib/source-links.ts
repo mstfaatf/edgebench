@@ -95,6 +95,8 @@ export const SOURCE_FILES = {
   verifyProvenance: "scripts/verify_provenance.py",
   requirementsCi: "requirements-ci.txt",
   contributing: "CONTRIBUTING.md",
+  getQnn: "scripts/get_qnn.ps1",
+  citation: "CITATION.cff",
   license: "LICENSE",
   dataLicense: "benchmarks/results/published/LICENSE",
   thirdPartyNotices: "THIRD_PARTY_NOTICES.md",
@@ -142,14 +144,6 @@ export const SOURCE_FILES = {
 } as const;
 
 export type SourceKey = keyof typeof SOURCE_FILES;
-
-/**
- * Repository files that are planned but do not exist yet. They are not checked or linked; when the
- * file is added, move its entry into SOURCE_FILES and link it from the page that names it.
- */
-export const PLANNED_SOURCE_FILES = {
-  citation: "CITATION.cff",
-} as const;
 
 /**
  * Documentation pages, optionally with an anchor ("methodology.md#spikes"), relative to docs/.

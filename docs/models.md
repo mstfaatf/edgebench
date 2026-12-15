@@ -138,8 +138,8 @@ This is recorded in the file as ONNX metadata: `edgebench.normalization =
 external`, and the exact constants in `edgebench.input_preprocessing` (JSON with
 `mean` and `std`). `edgebench run` reads the first key and writes it to the
 result's `model.normalization`; the results schema has no field for the
-constants themselves, so they are read from the model file. A later variant with the
-normalization folded into the first convolution will carry `folded`, so the
+constants themselves, so they are read from the model file. The variants with the
+normalization folded into the first convolution carry `folded`, so the
 two can be told apart from the file alone.
 
 ### ONNX metadata

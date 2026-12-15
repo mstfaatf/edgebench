@@ -1,30 +1,46 @@
 # EdgeBench
 
+**CPU vs NPU machine-learning inference on Windows on Snapdragon, measured with ONNX Runtime.**
+
 [![CI](https://github.com/mstfaatf/edgebench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mstfaatf/edgebench/actions/workflows/ci.yml)
 [![Dashboard](https://github.com/mstfaatf/edgebench/actions/workflows/dashboard.yml/badge.svg?branch=main)](https://github.com/mstfaatf/edgebench/actions/workflows/dashboard.yml)
+[![Release](https://img.shields.io/github/v/release/mstfaatf/edgebench)](https://github.com/mstfaatf/edgebench/releases/latest)
+[![License: code MIT, data CC BY 4.0](https://img.shields.io/badge/license-code%20MIT%20%C2%B7%20data%20CC%20BY%204.0-blue)](#license)
+[![Live site](https://img.shields.io/badge/live%20site-edgebench--npu.vercel.app-e80244)](https://edgebench-npu.vercel.app/)
 
-CPU vs NPU ML inference benchmarking for Windows on Snapdragon, built on
-[ONNX Runtime](https://onnxruntime.ai/).
+**[Results website](https://edgebench-npu.vercel.app/)** ·
+**[Download v1.0.0 (Windows ARM64)](https://github.com/mstfaatf/edgebench/releases/tag/v1.0.0)** ·
+[Documentation](docs/) · [Cite](#citation)
 
-**Results website: <https://edgebench-npu.vercel.app/>** (charts, per-model pages,
-methodology, glossary and the data files).
+[![The EdgeBench results website, home page](docs/images/dashboard-home.png)](https://edgebench-npu.vercel.app/)
 
-EdgeBench measures how fast real models (image classifiers and a time-series
-autoencoder) run on the CPU and on the Qualcomm Hexagon NPU of a Snapdragon
-laptop. It records the configuration, the software versions, the loaded libraries and the state of the
-machine with every result, verifies where each node of the model actually ran,
-and writes results as schema-validated JSON plus CSV.
+EdgeBench measures how fast real models (three image classifiers and a time-series
+autoencoder) run on the CPU and on the Qualcomm Hexagon NPU of a Snapdragon laptop. With
+every result it records the configuration, the software versions, the libraries that were
+loaded and the state of the machine; it checks where each node of the model actually ran;
+and it writes schema-validated JSON plus CSV. The measurements, the data behind them and a
+website that presents them are all in this repository.
 
-## Results
+## Key results
 
-Highlights from one Surface Laptop 7 (Snapdragon X Plus); latency is the
-model call at batch 1, median of three repetitions:
+Latency is the model call only (no preprocessing), at batch 1, median of three
+repetitions, in milliseconds. NPU FP16 is the FP32 file computed in FP16 on the NPU, which
+has no FP32 compute.
+
+<!-- table:readme_latency -->
+| Model | CPU FP32 | CPU INT8 | NPU INT8 | NPU FP16 | NPU INT8 vs CPU FP32 |
+|---|---|---|---|---|---|
+| MobileNetV2 | 3.702 | 1.359 | 0.2607 | 0.5314 | 14.2× |
+| ResNet-18 | 12.57 | 3.236 | 0.3137 | 0.9849 | 40.1× |
+| EfficientNet-Lite0 | 5.845 | 1.656 | 0.2933 | 0.6441 | 19.9× |
+| Conv1D autoencoder | 0.0374 | 0.0489 | 0.0501 | 0.0514 | 0.75× |
+<!-- /table -->
 
 <!-- table:readme_results -->
 - At batch 1, NPU INT8 runs the image models 14.2–40.1× faster than CPU FP32 and 5.2–10.3× faster than CPU INT8 (p50 latency; ResNet-18 0.3137 ms on the NPU against 12.57 ms on the CPU, 40.1×; MobileNetV2 14.2×).
 - For a tiny model the NPU does not help: the Conv1D autoencoder takes 0.0501 ms on the NPU against 0.0374 ms on the CPU (0.75×), because the per-call overhead dominates.
 - Startup matters for short-lived programs: creating an NPU INT8 session for an image model takes 1,827–2,030 ms (compiling the model) or 214–222 ms from a cached EP context, against 24.5–38.0 ms on the CPU, so NPU INT8 only gets ahead of CPU FP32 after 151–524 batch-1 calls from a cold start, or 15–55 from a cached one.
-- Under sustained load (ResNet-18, run continuously for minutes) the CPU's latency rose by +6.5% to +10.7%, most likely from throttling, while the NPU's changed by only +0.1% to +0.4%.
+- Under sustained load (ResNet-18, run continuously for minutes) the CPU's latency rose by +6.5% to +10.7% while the NPU's changed by only +0.1% to +0.4%; no temperatures or clock speeds were recorded, so the cause is not measured.
 - INT8 on the NPU is as accurate as INT8 on the CPU (no significant difference on ImageNetV2).
 
 In short: an image-sized model loaded once and run many times belongs on the NPU; a one-off call, a program that exits after a few calls, or a tiny model is better off on the CPU. These results come from one laptop.
@@ -32,191 +48,127 @@ In short: an image-sized model loaded once and run many times belongs on the NPU
 Details, method and limitations: [docs/results.md](docs/results.md).
 <!-- /table -->
 
-## Status
+## Test setup
 
-- **CPU benchmarking works**: `edgebench run` benchmarks a model on the ONNX
-  Runtime CPU execution provider with repeated trials, statistics, system-state
-  recording and result files.
-- **NPU benchmarking works**: `edgebench run --provider npu` creates and
-  times sessions on the NPU through the Qualcomm QNN execution provider, in
-  strict mode by default, with the provider options and node placement recorded
-  ([docs/cli.md](docs/cli.md#npu-runs)); its outputs are bit-identical to the
-  Python ONNX Runtime references on the NPU ([docs/models.md](docs/models.md#what-the-c-tests-prove)).
-  Results (schema 1.2.0) record the effective compute precision, the nodes a
-  strict-mode refusal names, the loaded QNN backend's version, and whether the
-  batch size computes the same per-item outputs and predictions as batch 1
-  ([docs/models.md](docs/models.md#batch-equivalence)). An EP context cache,
-  keyed by everything a compiled context depends on and verified against a
-  compiled session, and a cold / context-build / cached initialization
-  breakdown are available ([docs/cli.md](docs/cli.md#ep-context-cache-and-initialization)).
-  The QNN SDK version and HTP architecture are recorded as the QNN execution
-  provider reports them at run time, and an optional separate profiled pass
-  records the accelerator time per inference
-  ([docs/cli.md](docs/cli.md#accelerator-time---profile-accelerator)).
-  See [NPU runs](#npu-runs) below.
-- **Accuracy results are published**: every model variant on ImageNetV2,
-  on the CPU and on the NPU (strict mode), with confidence intervals and paired
-  CPU vs NPU comparisons ([docs/accuracy.md](docs/accuracy.md)). On the same
-  INT8 file the NPU matches the CPU within 0.15 top-1 points. The Conv1D
-  autoencoder's anomaly-detection results on the NAB machine-temperature series
-  are published the same way ([docs/autoencoder.md](docs/autoencoder.md)).
-- **Latency results are published**: 79 configurations (four models on CPU
-  FP32, CPU INT8, NPU INT8 and NPU FP16 at batch 1, 4 and 8, plus the graph
-  finalization option, external-normalization INT8 and session initialization),
-  3 repetitions each from two gated suite runs on one Surface Laptop 7, in
-  `benchmarks/results/published/latency/` with their provenance. The dashboard's
-  datasets (`dashboard/data/`) are built from them
-  ([docs/site-data.md](docs/site-data.md)).
+| | |
+|---|---|
+| Device | Microsoft Surface Laptop, 7th Edition (Snapdragon X Plus, X1P64100) |
+| OS | Windows 11 ARM64 |
+| ONNX Runtime | 1.32.0 (CPU execution provider) |
+| QNN execution provider / QAIRT SDK | 2.8.0 / 2.52.0 (HTP v73) |
+| Conditions | AC power, "Best performance" power mode, idle machine checked before every run |
 
-## Dashboard
+**Only this one device has been tested.** Other Snapdragon X laptops should work but
+their numbers will differ, and nothing here says how any other chip or NPU behaves.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to share results from another device.
 
-The results website in [`dashboard/`](dashboard/) presents the published data:
-the headline CPU vs NPU comparison and a verdict on when each processor wins, a
-beginner's guide, a page per model (latency, batch sizes, session startup,
-latency spikes), accuracy against speed, graph variants, sustained load, the
-methodology, how the project is built, the downloadable data with commands to
-check it, and a glossary. It is a static Next.js site built from
-`dashboard/data/` and deployed on Vercel: <https://edgebench-npu.vercel.app/>. How
-to run it locally: [dashboard/README.md](dashboard/README.md).
+## Get it
 
-## Requirements
+### A. The release zip
 
-- Windows 11 on Snapdragon (ARM64). Tested on a Snapdragon X Plus (Surface
-  Laptop 7).
-- Visual Studio 2022 or newer with the C++ workload and the ARM64 build tools;
-  the CMake and Ninja bundled with Visual Studio are enough.
-- PowerShell, for `scripts/fetch_deps.ps1` (downloads ONNX Runtime and the QNN
-  execution provider).
-- Native ARM64 Python 3.12, only for preparing models and running the Python
-  scripts and tests.
-
-A CPU-only x64 build also exists, mainly for continuous integration; it is not
-used for measurements.
-
-## Quick start
-
-From the repository root, in a *Developer PowerShell for VS 2022* (which puts
-`cmake` on `PATH`; see [docs/setup.md](docs/setup.md) for other shells):
+The [v1.0.0 release](https://github.com/mstfaatf/edgebench/releases/tag/v1.0.0) holds
+`edgebench.exe`, ONNX Runtime, a small test model and a `SHA256SUMS.txt` to check the
+download. You need a Windows 11 ARM64 laptop with a Snapdragon X processor (the NPU runs
+need its NPU) and the
+[Microsoft Visual C++ Redistributable (ARM64)](https://aka.ms/vs/17/release/vc_redist.arm64.exe).
 
 ```powershell
-# Native dependencies (ONNX Runtime 1.32.0, QNN EP 2.8.0), pinned by SHA-256
-powershell -ExecutionPolicy Bypass -File scripts\fetch_deps.ps1
+# Unzip, open PowerShell in the folder, then:
+.\edgebench.exe doctor                      # checks the machine; works before the NPU files are installed
+.\edgebench.exe run --model models\conv1d_autoencoder_fp32_b1.onnx --provider cpu --output-dir results
+powershell -ExecutionPolicy Bypass -File .\get_qnn.ps1    # downloads the NPU files, then re-checks
+.\edgebench.exe run --model models\conv1d_autoencoder_int8_b1.onnx --provider npu --output-dir results
+```
 
-# Configure, build and test
+The Qualcomm QNN files are not in the zip: `get_qnn.ps1` downloads them from the official
+onnxruntime-qnn release, verifies their SHA-256 and shows Qualcomm's license notice first;
+by running it you accept that license. The image models are not in the zip either; they
+are built from their original weights with the scripts in this repository (see B). The
+autoencoder is tiny, so the NPU is not expected to win on it; treat that run as a check
+that the NPU path works.
+
+### B. Build from source
+
+Needs Visual Studio 2022 with the C++ ARM64 tools, PowerShell and, for preparing models
+and running the scripts, native ARM64 Python 3.12. In a Developer PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\fetch_deps.ps1   # ONNX Runtime + QNN EP, pinned by SHA-256
 cmake --preset arm64-release
 cmake --build --preset arm64-release
 ctest --preset arm64-release -L "unit|ort" --output-on-failure
-
-# Check the machine and the runtime
 .\build\arm64-release\bin\Release\edgebench.exe doctor
 ```
 
-Run `edgebench doctor` first on every machine, and again before any run whose
-numbers you want to trust: it checks the bundle against its pinned hashes, runs a
-tiny model on the NPU and compares the output bit for bit, and reports power and
-background load ([docs/cli.md](docs/cli.md#edgebench-doctor)).
-
-Until the Python environment (`.venv`, see the setup guide) exists, the tests
-that check written result files with the Python validator skip that check, and
-the `schema` test is not added; configure again after creating it.
-
-To benchmark a model you need an ONNX file with fixed input shapes. The
-[setup guide](docs/setup.md#preparing-data-and-models) creates FP32 models
-(MobileNetV2, ResNet-18 and EfficientNet-Lite0, batch sizes 1, 4 and 8; see [docs/models.md](docs/models.md)),
-their normalization-folded variants and their static INT8 QDQ versions with a
-Python environment (`scripts\export_models.py`, `scripts\fold_models.py`,
-`scripts\quantize_models.py`), and the files of the
-Conv1D time-series autoencoder from its committed source
-(`scripts\prepare_autoencoder.py`). Then:
+[docs/setup.md](docs/setup.md) covers the Python environment, downloading the datasets and
+making the model files; [docs/cli.md](docs/cli.md) lists every command and option. Examples:
 
 ```powershell
-.\build\arm64-release\bin\Release\edgebench.exe run --model models\mobilenetv2\mobilenetv2_fp32_b1.onnx
+# CPU, 4 threads, 3 trials of 200 iterations (defaults)
+edgebench run --model models\mobilenetv2\mobilenetv2_fp32_b1.onnx
+# NPU, INT8 as stored, strict mode (no CPU fallback) by default
+edgebench run --model models\mobilenetv2\mobilenetv2_int8_b1.onnx --provider npu --ep-cache use --init-breakdown --profile-accelerator
+# an FP32 model on the NPU needs FP16 compute
+edgebench run --model models\mobilenetv2\mobilenetv2_fp32_b1.onnx --provider npu --npu-fp16
+# a whole plan of runs, in rotated order, behind a pre-flight check of the machine
+edgebench suite benchmarks\configs\smoke.json
 ```
 
-Defaults: CPU, 4 intra-op threads, IoBinding, 3 trials of 200 measured
-iterations after 20 warm-up iterations, 2 s idle before every trial. An excerpt
-of the summary (FP32 MobileNetV2, Surface Laptop 7, plugged in, *Balanced*
-power mode):
+Results land in `benchmarks\results\local\` and never overwrite an earlier file. Check
+one with `python scripts\validate_results.py --strict <file>`. NPU specifics (strict mode,
+precision, `--htp-graph-finalization-mode`, `--htp-vtcm-mb`, the EP context cache) are in
+[docs/npu.md](docs/npu.md); suites are in [docs/suite.md](docs/suite.md).
 
-```text
-Provider    CPUExecutionProvider, 4 intra-op threads, binding iobinding_preallocated, graph optimization enable_all
-Trials      3 x 200 measured iterations (20 warm-up, 2000 ms cooldown), batch size 1
-Power       ac, mode Balanced, plan Balanced, battery saver off, battery 80%
-CPU load    pre-run 7.1% over 2.0 s, highest cooldown 7.5% (before trial 2), highest during trials 9.1% (trial 1, own process excluded)
+## How it works
 
-ms               mean        p50        p95        p99        min        max inferences/s
-trial 1        4.3883     4.0223     4.7335    15.0211     3.6030    26.1895        227.9
-trial 2        4.0326     3.9751     4.4864     4.7538     3.5880     4.8543        248.0
-trial 3        4.0293     4.0011     4.4871     4.7743     3.5916     5.1914        248.2
-aggregate      4.1501     4.0038     4.6084     5.2121     3.5880    26.1895        241.0
+A C++ engine on ONNX Runtime times only the model call, over repeated trials in a rotated
+order, and records the machine state around them. A set of Python scripts prepares the
+models (export, normalization folding, INT8 quantization), checks accuracy, and validates
+and publishes the results. A static website shows the published data. The method is
+explained on the site's [Methodology](https://edgebench-npu.vercel.app/methodology/)
+and [How it's built](https://edgebench-npu.vercel.app/how-its-built/) pages and in
+[docs/methodology.md](docs/methodology.md) and [docs/architecture.md](docs/architecture.md).
 
-Trial means 4.0293 .. 4.3883 ms, CV 4.97%
-Trial p50s  3.9751 .. 4.0223 ms, CV 0.59% (spread judged on these)
-Placement   55 nodes: CPUExecutionProvider 55 (all on the requested EP)
-```
+## Reproducing and verifying the results
 
-Results land in `benchmarks\results\local\` (not committed):
-`<name>_<UTC stamp>.json` (results schema 1.2.0), a directory with
-`latencies.csv` and `summary.csv`, and `<name>_latest.json`. Existing files
-are never overwritten. Check a result with:
+The published latency dataset is in `benchmarks/results/published/latency/` (tag
+`latency-dataset-1.0.0`), licensed CC BY 4.0. From a clone, on any computer with Python:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\validate_results.py --strict benchmarks\results\local\mobilenetv2_fp32_b1_cpu_iobinding_t4_latest.json
+python scripts\verify_provenance.py                 # every published file against its recorded SHA-256
+python scripts\validate_results.py --strict benchmarks\results\published
+python scripts\build_site_data.py --check           # the site's data files rebuild identically
+python scripts\build_results_tables.py --check      # so do the tables in this README and docs/results.md
 ```
 
-## NPU runs
+On a Snapdragon device, `edgebench suite benchmarks\configs\spot_check.json` repeats eight
+of the configurations and `scripts\compare_with_published.py` compares them with the
+published ranges. The [Downloads page](https://edgebench-npu.vercel.app/downloads/) has the same commands.
 
-Run `edgebench doctor` first: it checks the bundled QNN files, the NPU, a probe
-model on the NPU, the EP context cache and the power settings. Then, for
-example:
+## Known limitations and open questions
 
-```powershell
-# INT8 as stored; strict mode (no CPU fallback) is the default
-.\build\arm64-release\bin\Release\edgebench.exe run --model models\mobilenetv2\mobilenetv2_int8_b1.onnx --provider npu --ep-cache use --init-breakdown --profile-accelerator
-# an FP32 model needs FP16 compute: the NPU has no FP32
-.\build\arm64-release\bin\Release\edgebench.exe run --model models\mobilenetv2\mobilenetv2_fp32_b1.onnx --provider npu --npu-fp16
-```
-
-`--htp-vtcm-mb <MB>` (NPU runs only) sets the size of the HTP's on-chip scratch
-memory through the QNN EP's `vtcm_mb` option. Without it nothing is passed and
-the EP's default applies; the published results do not use it.
-
-[docs/npu.md](docs/npu.md) explains what an NPU result contains and how to read
-it: device and bundle checks, strict mode, precision, the provider options
-(including `--htp-graph-finalization-mode` and `--htp-vtcm-mb`), cold, build and cached
-initialization, the EP context cache, accelerator time against latency, and
-why INT8 image models at batch 8 compute something different from batch 1.
-
-## Experiment suites
-
-Benchmark plans run through `edgebench suite`: a JSON configuration lists the
-models and configurations (or a matrix of providers, precisions and batch
-sizes), run parameters, repetitions and cooldowns. Every run is its own
-`edgebench run` process, the configurations run in a rotated order, a
-pre-flight gate (AC power and Best performance, sleep settings, an idle
-machine, no other NPU users, doctor, and a sustained-load run that detects
-throttling) decides whether the results are publishable, the power state and
-background load are checked again before every run, every result is
-validated, and an interrupted suite resumes where it stopped.
-
-```powershell
-.\build\arm64-release\bin\Release\edgebench.exe suite benchmarks\configs\smoke.json --dry-run
-.\build\arm64-release\bin\Release\edgebench.exe suite benchmarks\configs\smoke.json
-```
-
-See [docs/suite.md](docs/suite.md).
-
-## Testing
-
-Tests carry CTest labels by what they need: `unit` (nothing), `ort` (the ONNX
-Runtime DLLs), `models` (locally prepared models), `npu` (the NPU) and
-`schema` (the Python environment). Continuous integration builds with
-`/W4 /WX` and runs `unit` and `ort` on Windows x64 and ARM64 runners, line
-coverage on x64, and on Linux the result and accuracy validators, the
-manifest and pipeline tests that need no model files, a check that the numbers
-quoted in the documentation match the published results, and the repository
-hygiene check. See [Test labels](docs/setup.md#test-labels) and
-[Continuous integration](docs/setup.md#continuous-integration).
+- **One device.** Every number comes from one laptop, one power mode and one two-day
+  measurement window.
+- **Cold NPU start.** Creating an NPU session from a model takes about two seconds at batch
+  1. The profiler accounts for only part of it; the rest (backend and device setup) is not
+  observable from the outside here. An EP context cache removes most of it.
+- **Folded normalization.** Folding the normalization into the first convolution makes
+  INT8 models faster on the NPU. Only the input stage differs between the files, but the
+  exact mechanism is not established, and the gain largely disappears under graph
+  finalization mode 1, for a reason that is also unknown.
+- **Batch 8 on the NPU.** INT8 image models at batch 7 and above compute slightly
+  different outputs from batch 1, traced to the final fully connected layer's
+  requantization; accuracy is unchanged ([docs/npu.md](docs/npu.md)). Why the change starts
+  at batch 7 is not known.
+- **Sustained load.** The CPU slows down over minutes of continuous work and the NPU does
+  not; no temperatures or clock speeds were recorded, so the cause is not measured.
+- **Autoencoder.** Its INT8 version flags more of the labelled anomalies than its FP32
+  version, but that difference comes from the calibrated INT8 input range, which clips
+  unusual values like a range check. It is not evidence about INT8 as such, and the
+  autoencoder is not a general anomaly detector.
+- **Accuracy** is measured on ImageNetV2, which is harder than the usual validation set,
+  so absolute top-1 is lower than commonly quoted; compare configurations with each
+  other. On the same INT8 file the NPU matches the CPU within 0.15 top-1 points.
 
 ## Documentation
 
@@ -259,6 +211,7 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 | Path | Contents |
 |---|---|
 | `engine/` | C++ engine: `edgebench_core` library, `edgebench` CLI, tests |
+| `release/` | The release package's README; `scripts/package_release.ps1` builds the zip |
 | `tools/` | Diagnostics: `ort_probe` (C++ CPU/NPU runner), QNN rejection check |
 | `scripts/` | Dependency fetch, data and model preparation, NPU checks, result validation |
 | `schemas/` | JSON Schema for result, accuracy, doctor, suite and model-recipe files, one file per version |
@@ -267,7 +220,7 @@ hygiene check. See [Test labels](docs/setup.md#test-labels) and
 | `models/` | Model manifest (committed), the committed autoencoder source in `models/sources/`; model files are made locally |
 | `benchmarks/` | Suite configurations (`configs/`) and results (`results/published/` is committed, `results/local/` is not) |
 | `dashboard/` | The static results website (Next.js) and the datasets it reads (`dashboard/data/`) |
-| `ml/` | Model training/export pipelines (planned) |
+| `ml/` | Short notes on model export, quantization and validation, each pointing to the scripts in `scripts/` |
 | `docs/` | Documentation |
 
 ## Contributing
@@ -289,3 +242,19 @@ Third-party components
 libraries, models and datasets) are downloaded at build or run time, not stored
 in the repository; their licenses are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Citation
+
+Cite EdgeBench with the metadata in [CITATION.cff](CITATION.cff) (GitHub's "Cite this
+repository" button reads it):
+
+> Atif, M. (2026). *EdgeBench: CPU vs NPU inference on Windows on Snapdragon* (Version 1.0.0)
+> [Computer software]. <https://github.com/mstfaatf/edgebench>
+
+The data is marked with the tag `latency-dataset-1.0.0`.
+
+## Author
+
+Built by [Mustafa Atif](https://edgebench-npu.vercel.app/about/)
+([GitHub](https://github.com/mstfaatf)). Security issues: see [SECURITY.md](SECURITY.md).
+

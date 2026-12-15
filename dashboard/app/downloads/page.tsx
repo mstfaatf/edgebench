@@ -6,7 +6,7 @@ import { PlainEnglish } from "@/components/PlainEnglish";
 import { DocLink, ReadMore, SourceFile, SourceFileAt, SourceFiles, sourceUrl } from "@/components/SourceLinks";
 import { Term } from "@/components/Term";
 import { getDatasetFiles, getMeta } from "@/lib/data";
-import { DATASET_ARCHIVE_URL, DATASET_TAG, DATASET_TAG_URL, REPO_URL } from "@/lib/site";
+import { DATASET_ARCHIVE_URL, DATASET_TAG, DATASET_TAG_URL, RELEASE_URL, RELEASE_VERSION, REPO_URL } from "@/lib/site";
 import { siteDataSchemaPath } from "@/lib/source-links";
 
 export function generateMetadata(): Metadata {
@@ -67,6 +67,7 @@ export default function DownloadsPage() {
         <nav aria-label="On this page" className="text-sm">
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {[
+              ["release", "The program"],
               ["dataset", "The published dataset"],
               ["site-data", "The site data"],
               ["verify", "Check the results yourself"],
@@ -82,6 +83,33 @@ export default function DownloadsPage() {
         </nav>
       </div>
 
+      <Section id="release" title="The program">
+        <p className="leading-relaxed">
+          Version {RELEASE_VERSION} of the benchmark program is a ready-to-run package for Windows on Snapdragon (ARM64), so you
+          can try it on your own machine without building anything. It is a zip file next to a{" "}
+          <span className="font-mono text-[0.9em]">SHA256SUMS.txt</span> file, which lets you check that the download is the
+          file that was published.
+        </p>
+        <ul className={LIST}>
+          <li>
+            <a href={RELEASE_URL} className={LINK}>
+              EdgeBench {RELEASE_VERSION} on GitHub
+            </a>{" "}
+            (the zip, <span className="font-mono text-[0.9em]">SHA256SUMS.txt</span> and the release notes)
+          </li>
+          <li>
+            Run <span className="font-mono text-[0.9em]">edgebench.exe doctor</span> first, then a CPU run. For the{" "}
+            <Term id="npu">NPU</Term>, the zip includes <SourceFile file="getQnn" />, which downloads Qualcomm&rsquo;s{" "}
+            <Term id="qnn">QNN</Term> files from their official release after showing their license notice; they are not
+            inside the zip.
+          </li>
+          <li>
+            The zip holds one small model. The image models are built from their original weights by the scripts in the
+            repository, as described in <DocLink doc="setupModels">preparing data and models</DocLink>.
+          </li>
+        </ul>
+      </Section>
+
       <Section id="dataset" title="The published dataset">
         <p className="leading-relaxed">
           The measurements are stored in the project&rsquo;s repository, exactly as the benchmark program wrote them. They
@@ -93,7 +121,7 @@ export default function DownloadsPage() {
         <ul className={LIST}>
           <li>
             <strong>Results.</strong> <SourceFile file="publishedResults" />: one folder per configuration with its{" "}
-            {meta.repetitions} result files, their latency tables and, for <Term id="npu">NPU</Term> runs, the{" "}
+            {meta.repetitions} result files, their latency tables and, for NPU runs, the{" "}
             <Term id="accelerator-time">accelerator</Term> profile.
           </li>
           <li>
@@ -259,8 +287,8 @@ export default function DownloadsPage() {
           &rdquo;.
         </p>
         <p className="leading-relaxed">
-          EdgeBench uses third-party components: <Term id="onnx-runtime">ONNX Runtime</Term>, Qualcomm&rsquo;s{" "}
-          <Term id="qnn">QNN</Term> libraries, the pretrained model weights and
+          EdgeBench uses third-party components: <Term id="onnx-runtime">ONNX Runtime</Term>, Qualcomm&rsquo;s
+          QNN libraries, the pretrained model weights and
           the datasets. They are not stored in the repository and are not offered on this site. Each has its own terms, which are
           listed in <SourceFile file="thirdPartyNotices" />; read them before you download or reuse any of them.
         </p>
