@@ -24,10 +24,8 @@ export function docUrl(page: string): string {
 export const AUTHOR = {
   name: "Mustafa Atif",
   github: "https://github.com/mstfaatf",
-  linkedin: "https://www.linkedin.com/in/mstfaatf",
-  email: "m.attifff@gmail.com",
   /** A one-line description shown under the name; null shows none. */
-  role: null as string | null,
+  role: "Third-year Computing student at Queen’s University (BCS Honours, 2028)" as string | null,
 } as const;
 
 export interface NavItem {

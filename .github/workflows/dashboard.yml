@@ -208,6 +208,10 @@ jobs:
           done
           grep -qF "https://edgebench-npu.vercel.app/about/" out/sitemap.xml || { echo "sitemap.xml does not list /about/"; exit 1; }
           echo "ok   About page, Person data only there, linked from every page, in the sitemap"
+          # No contact address is published, and the footer says visits are counted anonymously without cookies.
+          if grep -rliE "mailto:|linkedin" out --include=index.html; then echo "pages above publish an email or LinkedIn link"; exit 1; fi
+          grep -qF "counts visits anonymously, without cookies" out/about/index.html || { echo "no analytics notice on out/about/index.html"; exit 1; }
+          echo "ok   no email or LinkedIn link, analytics notice in the footer"
           # No page still carries the old summary label.
           if grep -rlF "In plain English" out; then
             echo "files above still contain the \"In plain English\" label"; exit 1

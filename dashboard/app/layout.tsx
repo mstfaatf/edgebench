@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import Link from "next/link";
 
 import { Logo } from "@/components/Logo";
@@ -89,6 +90,7 @@ function Footer() {
             GitHub
           </a>
         </p>
+        <p>This site counts visits anonymously, without cookies.</p>
       </div>
     </footer>
   );
@@ -104,6 +106,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Header />
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
         <Footer />
+        <Analytics />
       </body>
     </html>
   );

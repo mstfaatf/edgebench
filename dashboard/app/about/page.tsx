@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CodeBlock } from "@/components/CodeBlock";
-import { GitHubIcon, LinkedInIcon, MailIcon } from "@/components/Icons";
+import { GitHubIcon } from "@/components/Icons";
 import { PageSection as Section } from "@/components/PageSection";
 import { PlainEnglish } from "@/components/PlainEnglish";
 import { SourceFile } from "@/components/SourceLinks";
@@ -80,7 +80,7 @@ export default function AboutPage() {
     "@type": "Person",
     name: AUTHOR.name,
     url: new URL("/about/", SITE_URL).toString(),
-    sameAs: [AUTHOR.github, AUTHOR.linkedin],
+    sameAs: [AUTHOR.github],
   };
 
   return (
@@ -90,8 +90,8 @@ export default function AboutPage() {
       <div className="flex flex-col gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">About</h1>
         <PlainEnglish>
-          EdgeBench was built by {AUTHOR.name} to find out when the neural processor (<Term id="npu">NPU</Term>) of a Snapdragon
-          laptop really is faster than its ordinary processor (<Term id="cpu">CPU</Term>) for machine-learning work, and to
+          EdgeBench was built by {AUTHOR.name} to find out when the neural processor <span className="whitespace-nowrap">(<Term id="npu">NPU</Term>)</span> of a Snapdragon
+          laptop really is faster than its ordinary processor <span className="whitespace-nowrap">(<Term id="cpu">CPU</Term>)</span> for machine-learning work, and to
           publish the measurements, the method and the code so anyone can check the answer.
         </PlainEnglish>
         <nav aria-label="On this page" className="text-sm">
@@ -123,16 +123,6 @@ export default function AboutPage() {
             <li>
               <ContactLink href={AUTHOR.github} icon={<GitHubIcon className="h-5 w-5 shrink-0" />}>
                 GitHub: github.com/mstfaatf
-              </ContactLink>
-            </li>
-            <li>
-              <ContactLink href={AUTHOR.linkedin} icon={<LinkedInIcon className="h-5 w-5 shrink-0" />}>
-                LinkedIn: linkedin.com/in/mstfaatf
-              </ContactLink>
-            </li>
-            <li>
-              <ContactLink href={`mailto:${AUTHOR.email}`} icon={<MailIcon className="h-5 w-5 shrink-0" />}>
-                <span className="break-all">Email: {AUTHOR.email}</span>
               </ContactLink>
             </li>
           </ul>
