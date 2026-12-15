@@ -131,8 +131,7 @@ export function Verdict({ skipTerms = [], step }: { skipTerms?: GlossaryId[]; st
             >
               Run continuously for minutes (<T skip={skipTerms} id="sustained-load">sustained load</T>, {sustainedModels.join(", ")}
               ), the NPU’s latency changed by only {npuDrift.display.drift_ratio}, while the CPU’s rose by{" "}
-              {cpuDrift.display.drift_ratio}, most likely because the laptop warmed up and slowed its cores (
-              <T skip={skipTerms} id="throttling">throttling</T>).
+              {cpuDrift.display.drift_ratio}. No temperatures or clock speeds were recorded, so the cause is not measured.
             </Point>
           )}
           {npuGain && (

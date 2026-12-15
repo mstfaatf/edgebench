@@ -874,8 +874,8 @@ const ENTRIES = [
     short: "A processor lowering its clock speed when it gets hot, which makes the same work take longer.",
     long:
       "A laptop has limited cooling, so under long, heavy load the processor slows itself down to stay within its " +
-      "temperature and power limits. This is why CPU latency can rise during continuous work and why the published " +
-      "runs start from a cool machine.",
+      "temperature and power limits. It is one possible reason CPU latency can rise during continuous work. EdgeBench " +
+      "did not record temperatures or clock speeds, so it does not know whether it happened in its runs.",
     analogy: "The CPU lowering its clock speed when hot: the same instructions, fewer of them per second.",
     related: ["sustained-load", "thermal-recovery"],
   },

@@ -68,3 +68,5 @@ models/sources/** binary
 # recorded (in each result for its latency CSV, and in provenance.json), and the
 # QNN profile logs are binary.
 benchmarks/results/published/latency/** -text
+
+CITATION.cff text eol=lf

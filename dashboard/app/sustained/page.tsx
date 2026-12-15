@@ -206,14 +206,13 @@ export default function SustainedPage() {
 
       <Section id="why" title="Why the CPU slows down">
         <p className="leading-relaxed">
-          The most likely explanation is <Term id="throttling">throttling</Term>: when a chip heats up, the system lowers
-          its <Term id="clock-speed">clock speed</Term> to stay within temperature and power limits. It is the{" "}
-          <Term id="frequency-scaling">dynamic frequency scaling</Term> of a computer architecture course: the same
-          instructions, fewer cycles per second, so each call takes longer.
+          The data shows the CPU’s latency rising steadily, window after window, in both runs. Temperatures and{" "}
+          <Term id="clock-speed">clock speeds</Term> were not recorded, so the cause is not measured.
         </p>
         <p className="leading-relaxed">
-          That cause is not proven here. What the data shows is the CPU’s latency rising steadily, window after window,
-          in both runs. Temperatures and clock speeds were not recorded, so the measurements cannot confirm why. The
+          One possibility that was not tested is <Term id="throttling">throttling</Term>: a chip that heats up can lower
+          its clock speed to stay within temperature and power limits (<Term id="frequency-scaling">dynamic frequency scaling</Term>),
+          so the same instructions take longer. Other causes, such as background activity, were not ruled out either. The
           NPU was also run for less time ({npuLeg?.display.duration} against {cpuLeg?.display.duration}), so its flat
           line says nothing about longer runs.
         </p>

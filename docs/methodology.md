@@ -266,7 +266,7 @@ device happened to be. `edgebench suite` (docs/suite.md) keeps them separate:
   2 minutes) and reports how their windowed p50 latency drifts from the first
   window to the last. This drift is **recorded, never gated**: it is a fact
   about the device under sustained load (useful on its own), not a defect in
-  the burst-latency run that follows it. A machine can show real throttling on
+  the burst-latency run that follows it. A machine can show a drift on
   the CPU leg and still be perfectly fine for the NPU leg, or vice versa; failing
   the whole suite on either would conflate the two questions again.
 - During the suite, the same probe workload runs again at run boundaries
