@@ -144,6 +144,14 @@ export const SOURCE_FILES = {
 export type SourceKey = keyof typeof SOURCE_FILES;
 
 /**
+ * Repository files that are planned but do not exist yet. They are not checked or linked; when the
+ * file is added, move its entry into SOURCE_FILES and link it from the page that names it.
+ */
+export const PLANNED_SOURCE_FILES = {
+  citation: "CITATION.cff",
+} as const;
+
+/**
  * Documentation pages, optionally with an anchor ("methodology.md#spikes"), relative to docs/.
  * The check script verifies the page exists and that the anchor is a heading in it.
  */

@@ -19,7 +19,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
       className={
         vertical
           ? "flex flex-col text-base"
-          : "flex flex-nowrap gap-x-5 text-sm whitespace-nowrap"
+          : "flex flex-nowrap gap-x-4 text-sm whitespace-nowrap"
       }
     >
       {items.map((item) => {
@@ -44,7 +44,7 @@ function NavList({ items, pathname, vertical }: { items: NavItem[]; pathname: st
 }
 
 /**
- * The main navigation: an inline list from the xl breakpoint (1280 px) up, where all ten items fit on one line, and below it a menu
+ * The main navigation: an inline list from the xl breakpoint (1280 px) up, where all the items fit on one line, and below it a menu
  * button that opens a panel. The panel takes focus when it opens; Escape closes it and returns
  * focus to the button; a click outside, focus leaving the menu or a route change closes it.
  */

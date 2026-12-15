@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { SiteNav } from "@/components/SiteNav";
 import { cellColorStyles } from "@/lib/colors";
 import { getMeta } from "@/lib/data";
-import { DATASET_TAG, DATASET_TAG_URL, NAV, REPO_URL, SITE_URL, SOCIAL_IMAGE, SOCIAL_IMAGE_ALT } from "@/lib/site";
+import { AUTHOR, DATASET_TAG, DATASET_TAG_URL, NAV, REPO_URL, SITE_URL, SOCIAL_IMAGE, SOCIAL_IMAGE_ALT } from "@/lib/site";
 
 import "./globals.css";
 
@@ -76,6 +76,16 @@ function Footer() {
           </Link>{" "}
           · Source code and data on{" "}
           <a href={REPO_URL} className="text-accent hover:text-accent-hover underline-offset-2 hover:underline">
+            GitHub
+          </a>
+        </p>
+        <p>
+          Built by{" "}
+          <Link href="/about/" className="text-accent hover:text-accent-hover underline-offset-2 hover:underline">
+            {AUTHOR.name}
+          </Link>{" "}
+          ·{" "}
+          <a href={AUTHOR.github} rel="noopener" className="text-accent hover:text-accent-hover underline-offset-2 hover:underline">
             GitHub
           </a>
         </p>

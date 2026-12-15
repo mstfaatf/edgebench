@@ -194,6 +194,20 @@ jobs:
           grep -qF "https://edgebench-npu.vercel.app/models/resnet18/" out/sitemap.xml || { echo "sitemap.xml does not list the model pages"; exit 1; }
           grep -qF "Sitemap:" out/robots.txt || { echo "robots.txt has no Sitemap line"; exit 1; }
           echo "ok   Open Graph and Twitter tags, sitemap, robots.txt"
+          # The About page credits the author, carries the Person data on that page only, and every page links it
+          # from the footer and the navigation.
+          test -f out/about/index.html
+          grep -qF "Mustafa Atif" out/about/index.html || { echo "author not named on out/about/index.html"; exit 1; }
+          grep -qF '"@type":"Person"' out/about/index.html || { echo "no Person data on out/about/index.html"; exit 1; }
+          grep -qF "https://github.com/mstfaatf" out/about/index.html
+          if grep -rlF '"@type":"Person"' out --include=index.html | grep -v '^out/about/index.html$'; then
+            echo "Person data appears on pages other than /about"; exit 1
+          fi
+          for page in $(find out -name index.html); do
+            grep -qF 'href="/about/"' "$page" || { echo "no link to /about/ on $page"; exit 1; }
+          done
+          grep -qF "https://edgebench-npu.vercel.app/about/" out/sitemap.xml || { echo "sitemap.xml does not list /about/"; exit 1; }
+          echo "ok   About page, Person data only there, linked from every page, in the sitemap"
           # No page still carries the old summary label.
           if grep -rlF "In plain English" out; then
             echo "files above still contain the \"In plain English\" label"; exit 1

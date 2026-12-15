@@ -20,6 +20,16 @@ export function docUrl(page: string): string {
   return `${REPO_URL}/blob/main/docs/${page}`;
 }
 
+/** The author, as credited on the About page and in the footer. */
+export const AUTHOR = {
+  name: "Mustafa Atif",
+  github: "https://github.com/mstfaatf",
+  linkedin: "https://www.linkedin.com/in/mstfaatf",
+  email: "m.attifff@gmail.com",
+  /** A one-line description shown under the name; null shows none. */
+  role: null as string | null,
+} as const;
+
 export interface NavItem {
   label: string;
   href: string;
@@ -36,4 +46,5 @@ export const NAV: NavItem[] = [
   { label: "How it’s built", href: "/how-its-built" },
   { label: "Downloads", href: "/downloads" },
   { label: "Glossary", href: "/glossary" },
+  { label: "About", href: "/about" },
 ];

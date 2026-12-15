@@ -25,9 +25,9 @@ async function copyText(text: string): Promise<boolean> {
 
 /**
  * Commands in a block that scrolls sideways instead of wrapping (so a command stays one line and copies
- * exactly), with a copy button. The block is focusable so a keyboard user can scroll it.
+ * exactly), with a copy button. With `wrap`, long text (a citation) wraps instead. The block is focusable so a keyboard user can scroll it.
  */
-export function CodeBlock({ code, label }: { code: string; label: string }) {
+export function CodeBlock({ code, label, wrap = false }: { code: string; label: string; wrap?: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,7 +44,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
         tabIndex={0}
         role="region"
         aria-label={label}
-        className="overflow-x-auto p-3 pr-20 font-mono text-[0.8125rem] leading-relaxed"
+        className={`p-3 pr-20 font-mono text-[0.8125rem] leading-relaxed ${wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"}`}
       >
         <code>{code}</code>
       </pre>
